@@ -1,0 +1,22 @@
+permissions:
+  "@microsoft/aspire-cli":
+    build: true
+  "@openrouter/sdk":
+    build: false
+  "@tanstack/ai":
+    skills: true
+  "@tanstack/devtools-vite":
+    skills: true
+  "@tanstack/react-router":
+    skills: [react-router, router-query]
+  "@tanstack/react-start":
+    skills: [react-start]
+  drizzle-kit:
+    skills: true
+  esbuild:
+    build: false
+  varlock:
+    skills: true
+skills:
+  dirs:
+    - .agents/skills
