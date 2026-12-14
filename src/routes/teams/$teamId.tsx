@@ -7,31 +7,35 @@ type RosterSlot = {
   id: string;
 } | null;
 
+type Roster = [RosterSlot, RosterSlot, RosterSlot, RosterSlot, RosterSlot, RosterSlot]
+
 function TeamPage() {
   const [i, setI] = useState(0);
-  const [roster, setRoster] = useState<[RosterSlot, RosterSlot, RosterSlot, RosterSlot, RosterSlot, RosterSlot]>([null, null, null, null, null, null]);
+  const [roster, setRoster] = useState<Roster>([null, null, null, null, null, null]);
 
   return (
     <Group>
       <Stack>
-        {roster.map((slot, index) => slot === null ? <Button key={index} color="gray">N/A</Button> : <Button key={index} color={index === i ? 'blue' : 'red'} onClick={() => setI(index)}>{slot.id}</Button>)}
+        {roster.map((slot, index) => slot === null ? <Button key={index} color={index === i ? "black" : "gray"} onClick={() => setI(index)}>N/A</Button> : <Button key={index} color={index === i ? 'blue' : 'red'} onClick={() => setI(index)}>{slot.id}</Button>)}
       </Stack>
       <Stack>
         <PokemonSelect value={roster[i]?.id} onChange={(id) => {
           if (id === null) {
             setRoster((r) => {
-              r[i] = null;
-              return r;
+              const clone: Roster = [...r];
+              clone[i] = null;
+              return clone;
             })
             return;
           }
           setRoster((r) => {
-            if (r[i] === null) {
-              r[i] = { id };
-              return r;
+            const clone: Roster = [...r];
+            if (clone[i] === null) {
+              clone[i] = { id };
+              return clone;
             }
-            r[i].id = id;
-            return r;
+            clone[i].id = id;
+            return clone;
           })
         }} />
       </Stack>
