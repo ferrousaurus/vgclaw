@@ -9,6 +9,7 @@ import {
 } from "#vgclaw/lib/teams/advisor-tools/metagame.ts";
 import { previewTeamChange } from "#vgclaw/lib/teams/advisor-tools/preview.ts";
 import {
+  canonicalSlot,
   createFakeResolver,
   makeRoster,
   makeSlot,
@@ -17,7 +18,7 @@ import {
 
 const resolver = createFakeResolver();
 
-function doublesContext(roster = makeRoster([makeSlot("Venusaur")])) {
+function doublesContext(roster = makeRoster([canonicalSlot(makeSlot("Venusaur"))])) {
   return { roster, battleFormat: "doubles" as const };
 }
 
@@ -168,9 +169,9 @@ test("preview_team_change resolves editor identifiers, keeps immutable snapshots
     def: number;
   };
   assert.equal(slotAfter.id, "whimsicott");
-  assert.equal(slotAfter.ability.id, "https://pokeapi.co/api/v2/ability/158/");
-  assert.equal(slotAfter.item.id, "https://pokeapi.co/api/v2/item/275/");
-  assert.equal(slotAfter.moves[0]?.id, "https://pokeapi.co/api/v2/move/366/");
+  assert.equal(slotAfter.ability.id, "prankster");
+  assert.equal(slotAfter.item.id, "focussash");
+  assert.equal(slotAfter.moves[0]?.id, "tailwind");
   assert.equal(slotAfter.moves.length, 4);
   assert.equal(slotAfter.nature, "timid");
   const diff = preview.diff as Array<{ field: string; before: unknown; after: unknown }>;
@@ -551,7 +552,7 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
 });
 
 test("createAdvisorServerTools exports the seven read-only server tools bound to the roster snapshot", async () => {
-  const roster = makeRoster([makeSlot("Venusaur"), null, null, null, null, null]);
+  const roster = makeRoster([canonicalSlot(makeSlot("Venusaur")), null, null, null, null, null]);
   let fetched = false;
   const tools = createAdvisorServerTools(
     { roster, battleFormat: "singles" },

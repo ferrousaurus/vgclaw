@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { isRosterId } from "#vgclaw/lib/teams/identifiers.ts";
 
 type MoveSlot = { id: string } | null;
 
+/** IDs are VGClaw named identifiers (for example, "leftovers"); stats are native SPs. */
 export type RosterSlot = {
   id: string;
   ability: { id: string } | null;
@@ -54,7 +56,8 @@ const rosterSlotSchema = populatedSlotSchema.refine(
 
 const emptySlotSchema = z.null();
 
-export const rosterSchema: z.ZodType<Roster> = z.tuple([
+/** Read-boundary shape only: legacy saved teams can still contain provider URLs. */
+export const storedRosterSchema: z.ZodType<Roster> = z.tuple([
   z.union([rosterSlotSchema, emptySlotSchema]),
   z.union([rosterSlotSchema, emptySlotSchema]),
   z.union([rosterSlotSchema, emptySlotSchema]),
@@ -62,3 +65,28 @@ export const rosterSchema: z.ZodType<Roster> = z.tuple([
   z.union([rosterSlotSchema, emptySlotSchema]),
   z.union([rosterSlotSchema, emptySlotSchema]),
 ]);
+
+/** All new state and writes must use named IDs; reference availability is checked separately. */
+export const rosterSchema: z.ZodType<Roster> = storedRosterSchema.superRefine((roster, context) => {
+  roster.forEach((slot, index) => {
+    if (slot === null) return;
+    const references = [
+      { value: slot.id, path: [index, "id"] },
+      { value: slot.nature, path: [index, "nature"] },
+      ...(slot.ability ? [{ value: slot.ability.id, path: [index, "ability", "id"] }] : []),
+      ...(slot.item ? [{ value: slot.item.id, path: [index, "item", "id"] }] : []),
+      ...slot.moves.flatMap((move, moveIndex) =>
+        move ? [{ value: move.id, path: [index, "moves", moveIndex, "id"] }] : [],
+      ),
+    ];
+    for (const reference of references) {
+      if (!isRosterId(reference.value)) {
+        context.addIssue({
+          code: "custom",
+          path: reference.path,
+          message: "Use a canonical named roster ID, not a resource URL or display name.",
+        });
+      }
+    }
+  });
+});

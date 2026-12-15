@@ -85,6 +85,14 @@ function derivePokeApiSlug(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+function resolveCanonicalEditorId(
+  canonicalName: string,
+  dexLookup: (value: string) => { exists: boolean; name: string; id: string },
+): string {
+  const entry = dexLookup(canonicalName);
+  return entry.exists ? entry.id : normalizeName(canonicalName);
+}
+
 function buildAssetIndex(assetMap: Record<string, unknown>): Map<string, LocalAssetMatch> {
   const index = new Map<string, LocalAssetMatch>();
   for (const assetKey of Object.keys(assetMap)) {
@@ -364,7 +372,7 @@ async function resolvePokeApiBackedResource<T>(
         input: trimmed,
         canonicalName: local.canonicalName,
         assetKey: local.assetKey,
-        editorId: lookup.canonicalUrl,
+        editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
         editorUrl: lookup.canonicalUrl,
         entry: local.entry,
       };
@@ -393,7 +401,7 @@ async function resolvePokeApiBackedResource<T>(
         input: trimmed,
         canonicalName: local.canonicalName,
         assetKey: local.assetKey,
-        editorId: url,
+        editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
         editorUrl: url,
         entry: local.entry,
       };
@@ -421,7 +429,7 @@ async function resolvePokeApiBackedResource<T>(
       input: trimmed,
       canonicalName: local.canonicalName,
       assetKey: local.assetKey,
-      editorId: lookup.canonicalUrl,
+      editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
       editorUrl: lookup.canonicalUrl,
       entry: local.entry,
     };
@@ -451,7 +459,7 @@ async function resolvePokeApiBackedResource<T>(
       input: trimmed,
       canonicalName: local.canonicalName,
       assetKey: local.assetKey,
-      editorId: url,
+      editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
       editorUrl: url,
       entry: local.entry,
     };
@@ -480,7 +488,7 @@ async function resolvePokeApiBackedResource<T>(
     input: trimmed,
     canonicalName: local.canonicalName,
     assetKey: local.assetKey,
-    editorId: lookup.canonicalUrl,
+    editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
     editorUrl: lookup.canonicalUrl,
     entry: local.entry,
   };

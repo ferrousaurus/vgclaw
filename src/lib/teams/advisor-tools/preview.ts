@@ -262,7 +262,7 @@ export async function previewTeamChange(
     [
       "Preview is readOnly; it validates a proposed roster with rosterSchema and checkTeamLegality and never persists or applies changes.",
       "Replacing a populated slot with a different species resets the slot like the editor: hardy nature, zero points, empty moves/ability/item, empty nickname, non-shiny, and Dex-fixed gender.",
-      "Editor identifiers are resolved to local Dex species/nature ids and allowlisted PokeAPI move/ability/item URLs.",
+      "Editor identifiers are resolved to named VGClaw roster IDs; PokeAPI URLs remain lookup metadata only.",
     ],
     [
       "No changes are written to the team editor or database; the user must apply accepted changes in the editor.",

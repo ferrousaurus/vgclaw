@@ -74,14 +74,20 @@ export function importRoster(text: string): Roster {
   const slots: RosterSlot[] = team.team.map((set, index) =>
     importSet(set, index + 1, seenBaseSpecies),
   );
-  return [
+  const parsed = rosterSchema.safeParse([
     slots[0] ?? null,
     slots[1] ?? null,
     slots[2] ?? null,
     slots[3] ?? null,
     slots[4] ?? null,
     slots[5] ?? null,
-  ];
+  ]);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const path = issue && issue.path.length > 0 ? issue.path.map(String).join(".") : "roster";
+    throw new Error(`Invalid imported roster at ${path}: ${issue?.message ?? "invalid value"}.`);
+  }
+  return parsed.data;
 }
 
 type PopulatedSlot = NonNullable<RosterSlot>;
@@ -126,13 +132,8 @@ function exportSlot(
 
   let abilityName = "";
   if (slot.ability !== null) {
-    const abilityId = slot.ability.id;
-    const pokeApiAbility = /^https:\/\/pokeapi\.co\/api\/v2\/ability\/(\d+)\/?$/.exec(abilityId);
-    // The editor stores PokeAPI URLs; imported teams use Showdown IDs.
-    const ability = pokeApiAbility
-      ? dex.abilities.all().find((entry) => entry.num === Number(pokeApiAbility[1]))
-      : dex.abilities.get(abilityId);
-    if (!ability?.exists) {
+    const ability = dex.abilities.get(slot.ability.id);
+    if (!ability.exists) {
       throw new Error(`Slot ${slotNumber}: unknown ability ${quote(slot.ability.id)}.`);
     }
     abilityName = ability.name;
@@ -150,11 +151,8 @@ function exportSlot(
   const moves: string[] = [];
   for (const moveSlot of slot.moves) {
     if (moveSlot === null) continue;
-    const pokeApiMove = /^https:\/\/pokeapi\.co\/api\/v2\/move\/(\d+)\/?$/.exec(moveSlot.id);
-    const move = pokeApiMove
-      ? dex.moves.all().find((entry) => entry.num === Number(pokeApiMove[1]))
-      : dex.moves.get(moveSlot.id);
-    if (!move?.exists) {
+    const move = dex.moves.get(moveSlot.id);
+    if (!move.exists) {
       throw new Error(`Slot ${slotNumber}: unknown move ${quote(moveSlot.id)}.`);
     }
     if (seenMoveIds.has(move.id)) {

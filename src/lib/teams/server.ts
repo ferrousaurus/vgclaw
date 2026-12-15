@@ -7,6 +7,10 @@ import db from "#vgclaw/lib/db/client.ts";
 import { team } from "#vgclaw/lib/db/schema.ts";
 import { battleFormatSchema } from "#vgclaw/lib/teams/format.ts";
 import { rosterSchema, type Roster } from "#vgclaw/lib/teams/roster.ts";
+import {
+  normalizeStoredRoster,
+  RosterNormalizationError,
+} from "#vgclaw/lib/teams/stored-roster.ts";
 
 /**
  * Resolves the current user from the server-side session AND a fresh user
@@ -123,10 +127,16 @@ export const getTeam = createServerFn({ method: "GET" })
       return { status: "forbidden" } as const;
     }
 
-    return {
-      status: "ok",
-      team: { id: found.id, roster: found.roster, battleFormat: found.battleFormat },
-    } as const;
+    try {
+      const roster = await normalizeStoredRoster(found.roster);
+      return {
+        status: "ok",
+        team: { id: found.id, roster, battleFormat: found.battleFormat },
+      } as const;
+    } catch (error) {
+      if (!(error instanceof RosterNormalizationError)) throw error;
+      return { status: "invalid_roster", message: error.message } as const;
+    }
   });
 
 export const saveTeam = createServerFn({ method: "POST" })

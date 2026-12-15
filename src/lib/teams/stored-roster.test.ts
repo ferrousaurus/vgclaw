@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { PokeApiResourceResolver } from "#vgclaw/lib/teams/advisor-tools/pokeapi.ts";
+import { getRosterReference, isRosterId } from "#vgclaw/lib/teams/identifiers.ts";
+import { rosterSchema } from "#vgclaw/lib/teams/roster.ts";
+import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
+import {
+  normalizeStoredRoster,
+  RosterNormalizationError,
+} from "#vgclaw/lib/teams/stored-roster.ts";
+
+const noNetwork: PokeApiResourceResolver = async () => {
+  assert.fail("Canonical rosters and named URLs must not need network access.");
+};
+
+test("named identifiers allow numeric prefixes but reject provider IDs and URLs", () => {
+  assert.equal(isRosterId("10000000voltthunderbolt"), true);
+  for (const value of [
+    "",
+    "125",
+    "Sheer Force",
+    "sheer-force",
+    "https://pokeapi.co/api/v2/item/211/",
+  ]) {
+    assert.equal(isRosterId(value), false);
+  }
+});
+
+test("canonical roster state survives persistence and reload without changing stats", async () => {
+  const roster = importRoster(
+    "Feraligatr @ Leftovers\nAbility: Sheer Force\nEVs: 4 HP / 252 Atk / 252 Spe\nAdamant Nature\n- Waterfall",
+  );
+  const saved = JSON.parse(JSON.stringify(roster));
+  const loaded = await normalizeStoredRoster(saved, noNetwork);
+  assert.deepEqual(loaded, roster);
+  assert.notEqual(loaded, roster);
+  assert.equal(loaded[0]?.atk, 32);
+  assert.deepEqual(importRoster(exportRoster(loaded)), roster);
+});
+
+test("legacy numeric URLs resolve through PokeAPI names, never Dex numbers", async () => {
+  const roster = importRoster("Feraligatr\n- Waterfall");
+  assert.ok(roster[0]);
+  roster[0].ability = { id: "https://pokeapi.co/api/v2/ability/125/" };
+  roster[0].item = { id: "https://pokeapi.co/api/v2/item/211/" };
+  roster[0].moves[0] = { id: "https://pokeapi.co/api/v2/move/127/" };
+  const original = structuredClone(roster);
+  const calls: string[] = [];
+  const resolver: PokeApiResourceResolver = async ({ kind, locator }) => {
+    assert.equal(locator.type, "url");
+    const resources = {
+      ability: { name: "sheer-force", id: 125 },
+      item: { name: "leftovers", id: 211 },
+      move: { name: "waterfall", id: 127 },
+    };
+    const resource = resources[kind];
+    calls.push(kind);
+    return {
+      status: "ok",
+      kind,
+      ...resource,
+      canonicalUrl: `https://pokeapi.co/api/v2/${kind}/${resource.id}/`,
+    };
+  };
+  const loaded = await normalizeStoredRoster(roster, resolver);
+  assert.equal(loaded[0]?.ability?.id, "sheerforce");
+  assert.equal(loaded[0]?.item?.id, "leftovers");
+  assert.equal(loaded[0]?.moves[0]?.id, "waterfall");
+  assert.deepEqual(calls.sort(), ["ability", "item", "move"]);
+  assert.deepEqual(roster, original, "Loading must not overwrite the saved source.");
+  assert.match(exportRoster(loaded), /@ Leftovers/);
+  assert.equal(rosterSchema.safeParse(roster).success, false, "New writes must reject URLs.");
+  assert.equal(rosterSchema.safeParse(loaded).success, true);
+});
+
+test("canonical references stay editable when the current reference data does not know them", async () => {
+  const roster = importRoster("Feraligatr");
+  assert.ok(roster[0]);
+  roster[0].id = "unavailablespecies";
+  roster[0].nature = "unavailablenature";
+  roster[0].ability = { id: "unavailableability" };
+  roster[0].item = { id: "unavailableitem" };
+  roster[0].moves[0] = { id: "unavailablemove" };
+  assert.equal(rosterSchema.safeParse(roster).success, true);
+  assert.deepEqual(await normalizeStoredRoster(roster, noNetwork), roster);
+});
+
+test("named legacy URLs and display names normalize locally", async () => {
+  const roster = importRoster("Feraligatr");
+  assert.ok(roster[0]);
+  roster[0].ability = { id: "https://pokeapi.co/api/v2/ability/sheer-force/" };
+  roster[0].item = { id: "https://pokeapi.co/api/v2/item/leftovers/" };
+  roster[0].moves[0] = { id: "Ice Punch" };
+  const loaded = await normalizeStoredRoster(roster, noNetwork);
+  assert.equal(loaded[0]?.ability?.id, "sheerforce");
+  assert.equal(loaded[0]?.item?.id, "leftovers");
+  assert.equal(loaded[0]?.moves[0]?.id, "icepunch");
+  assert.deepEqual(getRosterReference("item", "never-melt-ice"), {
+    id: "nevermeltice",
+    name: "Never-Melt Ice",
+  });
+});
+
+test("unresolved or unsafe saved references fail without clearing or fetching arbitrary URLs", async () => {
+  const roster = importRoster("Feraligatr");
+  assert.ok(roster[0]);
+  let lookups = 0;
+  const unexpectedLookup: PokeApiResourceResolver = async () => {
+    lookups++;
+    return { status: "not_found" };
+  };
+  for (const id of [
+    "Not An Item",
+    "https://example.com/item/211/",
+    "https://pokeapi.co/api/v2/move/127/",
+    "https://pokeapi.co/api/v2/item/211/?redirect=1",
+  ]) {
+    roster[0].item = { id };
+    const original = structuredClone(roster);
+    await assert.rejects(() => normalizeStoredRoster(roster, unexpectedLookup), {
+      name: "Error",
+      message: /Slot 1: unable to resolve the saved held item/,
+    });
+    assert.deepEqual(roster, original);
+  }
+  assert.equal(lookups, 0, "Unsafe or unknown named references must not trigger lookups.");
+
+  roster[0].item = { id: "https://pokeapi.co/api/v2/item/211/" };
+  await assert.rejects(
+    () => normalizeStoredRoster(roster, async () => ({ status: "unavailable", reason: "timeout" })),
+    RosterNormalizationError,
+  );
+  await assert.rejects(() => normalizeStoredRoster([]), RosterNormalizationError);
+});
+
+test("repeated legacy URLs share one lookup while preserving move positions", async () => {
+  const roster = importRoster("Feraligatr\n- Waterfall");
+  assert.ok(roster[0]);
+  const id = "https://pokeapi.co/api/v2/move/127/";
+  roster[0].moves = [{ id }, null, { id }, null];
+  let calls = 0;
+  const loaded = await normalizeStoredRoster(roster, async () => {
+    calls++;
+    return { status: "ok", kind: "move", name: "waterfall", id: 127, canonicalUrl: id };
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(loaded[0]?.moves, [{ id: "waterfall" }, null, { id: "waterfall" }, null]);
+});

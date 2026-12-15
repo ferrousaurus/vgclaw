@@ -23,6 +23,7 @@ import {
   groupOffensive,
 } from "#vgclaw/lib/teams/advisor-tools/type-matchups.ts";
 import {
+  canonicalSlot,
   createFakeResolver,
   makeRoster,
   makeSlot,
@@ -62,11 +63,16 @@ test("normalization resolves local species/nature ids and flags absent/unknown/c
   assert.equal(numericItem.status, "ok");
   if (numericItem.status === "ok") {
     assert.equal(numericItem.canonicalName, "Leftovers");
-    assert.equal(numericItem.editorId, "https://pokeapi.co/api/v2/item/211/");
+    assert.equal(numericItem.editorId, "leftovers");
+    assert.equal(numericItem.editorUrl, "https://pokeapi.co/api/v2/item/211/");
   }
   const slugMove = await resolver.resolveMove("https://pokeapi.co/api/v2/move/close-combat/");
   assert.equal(slugMove.status, "ok");
-  if (slugMove.status === "ok") assert.equal(slugMove.canonicalName, "Close Combat");
+  if (slugMove.status === "ok") {
+    assert.equal(slugMove.canonicalName, "Close Combat");
+    assert.equal(slugMove.editorId, "closecombat");
+    assert.equal(slugMove.editorUrl, "https://pokeapi.co/api/v2/move/close-combat/");
+  }
   const credential = await resolver.resolveItem("https://user:pass@pokeapi.co/api/v2/item/211/");
   assert.equal(credential.status, "unknown_reference");
   assert.equal(parsePokeApiResourceUrl("https://user:pass@pokeapi.co/api/v2/item/211/"), null);
@@ -212,7 +218,12 @@ test("lookup_battle_data search mode filters Ice learners, special Ice moves, li
 
   const exact = await lookupBattleData({ query: "Sitrus Berry", kind: "item" }, resolver);
   assert.equal(exact.status, "found");
-  if (exact.status === "found") assert.equal(exact.canonicalName, "Sitrus Berry");
+  if (exact.status === "found") {
+    assert.equal(exact.canonicalName, "Sitrus Berry");
+    const data = exact.data as { editorId?: string; editorUrl?: string };
+    assert.equal(data.editorId, "sitrusberry");
+    assert.equal(data.editorUrl, "https://pokeapi.co/api/v2/item/sitrus-berry/");
+  }
   const exactRegulation = await lookupBattleData(
     { query: "Venusaur", kind: "species", regulation: "M-A" },
     resolver,
@@ -282,11 +293,13 @@ test("get_type_matchups team mode analyzes bound roster profiles and preserves u
 
 test("preview species replacement resets the slot then applies explicit patch fields and diff", async () => {
   const populated = {
-    ...makeSlot("Venusaur", {
-      moves: ["Protect", "Sludge Bomb", "Giga Drain", "Sleep Powder"],
-      nature: "timid",
-      points: { hp: 32, atk: 32, def: 2 },
-    }),
+    ...canonicalSlot(
+      makeSlot("Venusaur", {
+        moves: ["Protect", "Sludge Bomb", "Giga Drain", "Sleep Powder"],
+        nature: "timid",
+        points: { hp: 32, atk: 32, def: 2 },
+      }),
+    ),
     nickname: "V-Max",
     gender: "N" as const,
     shiny: true,
@@ -354,9 +367,9 @@ test("preview species replacement resets the slot then applies explicit patch fi
   assert.equal(explicitAfterReset.slotReset, true);
   const patchedSlot = explicitAfterReset.slotAfter as NonNullable<RosterSlot>;
   assert.equal(patchedSlot.id, "whimsicott");
-  assert.equal(patchedSlot.ability?.id, "https://pokeapi.co/api/v2/ability/158/");
-  assert.equal(patchedSlot.item?.id, "https://pokeapi.co/api/v2/item/275/");
-  assert.equal(patchedSlot.moves[0]?.id, "https://pokeapi.co/api/v2/move/366/");
+  assert.equal(patchedSlot.ability?.id, "prankster");
+  assert.equal(patchedSlot.item?.id, "focussash");
+  assert.equal(patchedSlot.moves[0]?.id, "tailwind");
   assert.equal(patchedSlot.moves[1], null);
   assert.equal(patchedSlot.nature, "timid");
   assert.equal(patchedSlot.hp, 32);
@@ -365,10 +378,7 @@ test("preview species replacement resets the slot then applies explicit patch fi
   const explicitDiff = explicitAfterReset.diff as Array<{ field: string; after: unknown }>;
   assert.ok(explicitDiff.some((change) => change.field === "moves[2]" && change.after === null));
   assert.ok(
-    explicitDiff.some(
-      (change) =>
-        change.field === "ability" && change.after === "https://pokeapi.co/api/v2/ability/158/",
-    ),
+    explicitDiff.some((change) => change.field === "ability" && change.after === "prankster"),
   );
   const explicitLegality = explicitAfterReset.legality as {
     teamStatus: string;
@@ -553,13 +563,13 @@ test("Pikalytics parser safely decodes entities and rejects impossible percentag
 });
 
 test("advisor tool registry attaches distinct teamSnapshotId, uses injected pokeApiResolver, and supports team matchup defaults", async () => {
-  const roster = makeRoster([makeSlot("Venusaur")]);
+  const roster = makeRoster([canonicalSlot(makeSlot("Venusaur"))]);
   const toolsA = createAdvisorServerTools({ roster, battleFormat: "singles" }, { resolver });
   const toolsSame = createAdvisorServerTools(
     { roster: JSON.parse(JSON.stringify(roster)), battleFormat: "singles" },
     { resolver },
   );
-  const modifiedRoster = makeRoster([makeSlot("Venusaur", { points: { hp: 1 } })]);
+  const modifiedRoster = makeRoster([canonicalSlot(makeSlot("Venusaur", { points: { hp: 1 } }))]);
   const toolsChanged = createAdvisorServerTools(
     { roster: modifiedRoster, battleFormat: "singles" },
     { resolver },
@@ -636,6 +646,6 @@ test("advisor tool registry attaches distinct teamSnapshotId, uses injected poke
   const preview = await runTool(injectedTools, 6, { slot: 1, patch: { ability: "Prankster" } });
   assert.equal(preview.status, "preview");
   const slotAfter = preview.slotAfter as { ability: { id: string } | null };
-  assert.equal(slotAfter.ability?.id, "https://pokeapi.co/api/v2/ability/158/");
+  assert.equal(slotAfter.ability?.id, "prankster");
   assert.equal(injectedCalled, true);
 });

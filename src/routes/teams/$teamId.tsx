@@ -5,7 +5,8 @@ import PokemonMoveSelect from "#vgclaw/components/PokemonMoveSelect.tsx";
 import PokemonSelect from "#vgclaw/components/PokemonSelect.tsx";
 import classes from "#vgclaw/components/teams/TeamEditor.module.css";
 import common from "#vgclaw/styles/EmeraldCommon.module.css";
-import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
+import { maxStatPoints, type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
+import { getRosterReference, type RosterReferenceKind } from "#vgclaw/lib/teams/identifiers.ts";
 import { battleFormatSchema, type BattleFormat } from "#vgclaw/lib/teams/format.ts";
 import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
 import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
@@ -29,7 +30,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 
-const maxStatPoints = 66;
 const stats = [
   ["hp", "HP"],
   ["atk", "Atk"],
@@ -122,6 +122,18 @@ function TeamPage() {
           <p className={common.dialogueBody}>
             This team is not associated with your Trainer account.
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (data.status === "invalid_roster") {
+    return (
+      <div className={`${common.stage} ${common.stageCentered}`}>
+        <div className={common.dialogueBox} role="alert">
+          <h1 className={common.dialogueTitle}>TEAM COULD NOT BE LOADED</h1>
+          <p className={common.dialogueBody}>{data.message}</p>
+          <p className={common.dialogueBody}>Reload this page to try again.</p>
         </div>
       </div>
     );
@@ -399,6 +411,7 @@ function TeamEditor({
   const selectedMovesCount = selected ? selected.moves.filter((m) => m !== null).length : 0;
   const selectedSpecies = selected ? Dex.species.get(selected.id) : null;
   const selectedSprite = selected ? getSlotSprite(selected, "gen3") : null;
+  const unavailableReferences = selected ? getUnavailableReferences(selected) : [];
 
   return (
     <div className={classes.stage}>
@@ -557,6 +570,12 @@ function TeamEditor({
           </section>
 
           <section className={classes.summaryPane} aria-label="Pokémon summary editor">
+            {unavailableReferences.length > 0 && (
+              <Alert color="yellow" role="status">
+                Reference data is unavailable for: {unavailableReferences.join(", ")}. These saved
+                values are retained. Choose replacements to update this Pokémon.
+              </Alert>
+            )}
             <div className={classes.sectionPanel}>
               <div className={`${classes.sectionHeader} ${classes.sectionHeaderInfo}`}>
                 <h2 className={classes.sectionHeading}>POKéMON INFO</h2>
@@ -1017,5 +1036,21 @@ function createRosterSlot(id: string): NonNullable<RosterSlot> {
 }
 
 function getSlotSprite(slot: NonNullable<RosterSlot>, gen: "gen3" | "gen5" | "gen5ani") {
+  if (!Dex.species.get(slot.id).exists) return null;
   return Sprites.getPokemon(slot.id, { gen, shiny: slot.shiny, gender: slot.gender ?? undefined });
+}
+
+function getUnavailableReferences(slot: NonNullable<RosterSlot>): string[] {
+  const references: Array<[RosterReferenceKind, string]> = [
+    ["species", slot.id],
+    ["nature", slot.nature],
+  ];
+  if (slot.ability) references.push(["ability", slot.ability.id]);
+  if (slot.item) references.push(["item", slot.item.id]);
+  for (const move of slot.moves) {
+    if (move) references.push(["move", move.id]);
+  }
+  return references.flatMap(([kind, id]) =>
+    getRosterReference(kind, id) === null ? [`${kind} (${id})`] : [],
+  );
 }

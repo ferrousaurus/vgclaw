@@ -13,6 +13,7 @@ import {
 } from "#vgclaw/lib/teams/advisor-tools/metagame.ts";
 import { createBoundedReferenceResolver } from "#vgclaw/lib/teams/advisor-tools/resolution-bounds.ts";
 import {
+  canonicalSlot,
   createFakeResolver,
   makeRoster,
   makeSlot,
@@ -144,16 +145,16 @@ test("bounded resolver coalesces duplicate in-flight and unavailable lookups", a
 
 test("preview shares one resolution budget and memoizes references across repeated inspections", async () => {
   const base = createFakeResolver();
-  let urlMoveCalls = 0;
+  let protectMoveCalls = 0;
   const counting: ReferenceResolver = {
     ...base,
     resolveMove: (input, options) => {
-      if (input === "https://pokeapi.co/api/v2/move/182/") urlMoveCalls += 1;
+      if (input === "protect") protectMoveCalls += 1;
       return base.resolveMove(input, options);
     },
   };
-  const venusaur = makeSlot("Venusaur");
-  venusaur.moves[0] = { id: "https://pokeapi.co/api/v2/move/182/" };
+  const venusaur = canonicalSlot(makeSlot("Venusaur"));
+  venusaur.moves[0] = { id: "protect" };
   const tools = createAdvisorServerTools(
     { roster: makeRoster([venusaur]), battleFormat: "doubles" },
     { resolver: counting },
@@ -165,12 +166,16 @@ test("preview shares one resolution budget and memoizes references across repeat
     patch: { species: "Whimsicott" },
   });
   assert.equal(preview.status, "preview");
-  assert.equal(urlMoveCalls, 1, "same URL reference should coalesce across preview inspections");
+  assert.equal(
+    protectMoveCalls,
+    1,
+    "same move reference should coalesce across preview inspections",
+  );
 
   const gated = gatedResolver();
   let fetches = 0;
   const slowTools = createAdvisorServerTools(
-    { roster: makeRoster([makeSlot("Venusaur")]), battleFormat: "doubles" },
+    { roster: makeRoster([canonicalSlot(makeSlot("Venusaur"))]), battleFormat: "doubles" },
     { resolver: gated.resolver, resolutionTimeoutMs: 30, maxConcurrentResolutions: 2 },
   );
   const startedAt = Date.now();
@@ -336,7 +341,7 @@ test("deadline crossing inside pump settles every queued resolution as unavailab
     input: "Tailwind",
     canonicalName: "Tailwind",
     assetKey: "Tailwind",
-    editorId: "https://pokeapi.co/api/v2/move/366/",
+    editorId: "tailwind",
     editorUrl: "https://pokeapi.co/api/v2/move/366/",
     entry: {
       type: "Flying",

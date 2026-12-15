@@ -52,36 +52,53 @@ test("imports a Gen 9 paste with CRLF, header, and ignored common metadata", () 
   ]);
 });
 
-test("exports Feraligatr with Sheer Force selected through PokeAPI", () => {
+test("exports the current canonical roster after editing an imported set", () => {
   const roster = importRoster("Feraligatr\nAbility: Sheer Force");
   assert.ok(roster[0]);
-  roster[0].ability = { id: "https://pokeapi.co/api/v2/ability/125/" };
+  roster[0] = {
+    ...roster[0],
+    nickname: "Gator",
+    ability: { id: "torrent" },
+    item: { id: "leftovers" },
+    nature: "adamant",
+    gender: "M",
+    shiny: true,
+    moves: [{ id: "waterfall" }, { id: "crunch" }, null, null],
+    hp: 1,
+    atk: 32,
+    spe: 32,
+  };
 
   const text = exportRoster(roster);
-  assert.match(text, /^Feraligatr\s*\n/);
-  assert.match(text, /^Ability: Sheer Force\s*$/m);
-  assert.equal(importRoster(text)[0]?.ability?.id, "sheerforce");
-
-  roster[0].ability = { id: "https://pokeapi.co/api/v2/ability/999999/" };
-  assert.throws(() => exportRoster(roster), /Slot 1: unknown ability/);
+  assert.match(text, /^Gator \(Feraligatr\) \(M\) @ Leftovers/m);
+  assert.match(text, /^Ability: Torrent\s*$/m);
+  assert.match(text, /^EVs: 4 HP \/ 252 Atk \/ 252 Spe\s*$/m);
+  assert.deepEqual(importRoster(text), roster);
 });
 
-test("exports PokeAPI move URLs and detects duplicates across identifier formats", () => {
+test("export rejects resource URLs instead of guessing provider number mappings", () => {
   const roster = importRoster("Feraligatr\nAbility: Sheer Force\n- Waterfall");
   assert.ok(roster[0]);
-  roster[0].moves[0] = { id: "https://pokeapi.co/api/v2/move/127/" };
-  assert.deepEqual(importRoster(exportRoster(roster))[0]?.moves, [
-    { id: "waterfall" },
-    null,
-    null,
-    null,
-  ]);
+  for (const field of ["ability", "item", "move"] as const) {
+    const invalid = structuredClone(roster);
+    assert.ok(invalid[0]);
+    const reference = { id: `https://pokeapi.co/api/v2/${field}/1/` };
+    if (field === "move") invalid[0].moves[0] = reference;
+    else invalid[0][field] = reference;
+    assert.throws(() => exportRoster(invalid), /canonical named roster ID/);
+  }
+});
 
-  roster[0].moves[1] = { id: "waterfall" };
-  assert.throws(() => exportRoster(roster), /Slot 1: duplicate move "Waterfall"/);
-
-  roster[0].moves[0] = { id: "https://pokeapi.co/api/v2/move/999999/" };
-  assert.throws(() => exportRoster(roster), /Slot 1: unknown move/);
+test("every native stat point survives export and reimport without double conversion", () => {
+  const roster = importRoster("Mewtwo");
+  assert.ok(roster[0]);
+  for (const stat of ["hp", "atk", "def", "spa", "spd", "spe"] as const) {
+    for (let points = 0; points <= 32; points++) {
+      roster[0][stat] = points;
+      assert.equal(importRoster(exportRoster(roster))[0]?.[stat], points, `${stat}: ${points}`);
+    }
+    roster[0][stat] = 0;
+  }
 });
 
 test("export and import round-trip populated fields and every stat point", () => {

@@ -37,6 +37,7 @@ export type InspectedMove = {
     | "resolution_unavailable";
   canonicalName?: string;
   entry?: MoveEntry;
+  editorId?: string;
   editorUrl?: string;
   issueCodes: string[];
 };
@@ -45,6 +46,7 @@ export type InspectedResource<T> = {
   status: "resolved" | "not_in_reference_snapshot" | "unknown_reference" | "resolution_unavailable";
   canonicalName?: string;
   entry?: T;
+  editorId?: string;
   editorUrl?: string;
   issueCodes: string[];
 };
@@ -206,6 +208,7 @@ export async function inspectRoster(
           ? {
               canonicalName: resolution.canonicalName,
               entry: resolution.entry,
+              editorId: resolution.editorId,
               editorUrl: resolution.editorUrl,
             }
           : {}),
@@ -249,6 +252,7 @@ export async function inspectRoster(
           ? {
               canonicalName: resolution.canonicalName,
               entry: resolution.entry,
+              editorId: resolution.editorId,
               editorUrl: resolution.editorUrl,
             }
           : {}),
@@ -312,6 +316,7 @@ export async function inspectRoster(
       if (resolution.status === "ok") {
         inspected.canonicalName = resolution.canonicalName;
         inspected.entry = resolution.entry;
+        inspected.editorId = resolution.editorId;
         inspected.editorUrl = resolution.editorUrl;
         const firstIndex = seenMoves.get(resolution.canonicalName);
         if (firstIndex !== undefined) {
@@ -490,14 +495,14 @@ export function buildSlotReport(slot: InspectedSlot) {
       ? {
           status: slot.ability.status,
           canonicalName: slot.ability.canonicalName ?? null,
-          editorId: slot.ability.editorUrl ?? slot.ability.raw,
+          editorId: slot.ability.editorId ?? slot.ability.raw,
         }
       : null,
     item: slot.item
       ? {
           status: slot.item.status,
           canonicalName: slot.item.canonicalName ?? null,
-          editorId: slot.item.editorUrl ?? slot.item.raw,
+          editorId: slot.item.editorId ?? slot.item.raw,
           category: slot.item.entry?.category ?? null,
         }
       : null,
@@ -507,7 +512,7 @@ export function buildSlotReport(slot: InspectedSlot) {
       canonicalName: move.canonicalName ?? null,
       type: move.entry?.type ?? null,
       category: move.entry?.category ?? null,
-      editorId: move.editorUrl ?? move.raw,
+      editorId: move.editorId ?? move.raw,
     })),
     nature: slot.nature,
     megaForm: slot.megaForm

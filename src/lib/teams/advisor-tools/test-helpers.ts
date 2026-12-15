@@ -12,6 +12,7 @@ import {
   type PokeApiResourceKind,
   type PokeApiResourceResolver,
 } from "#vgclaw/lib/teams/advisor-tools/pokeapi.ts";
+import { getRosterReference } from "#vgclaw/lib/teams/identifiers.ts";
 
 export function slugifyName(name: string): string {
   return name
@@ -22,6 +23,25 @@ export function slugifyName(name: string): string {
 }
 export function pokeApiSlugUrl(kind: PokeApiResourceKind, name: string): string {
   return canonicalPokeApiUrl(kind, slugifyName(name));
+}
+function canonicalReferenceId(
+  kind: "ability" | "item" | "move" | "nature" | "species",
+  value: string,
+): string {
+  const parsed = parsePokeApiResourceUrl(value);
+  return getRosterReference(kind, parsed?.segment ?? value)?.id ?? value;
+}
+export function canonicalSlot(slot: NonNullable<RosterSlot>): NonNullable<RosterSlot> {
+  return {
+    ...slot,
+    id: canonicalReferenceId("species", slot.id),
+    ability: slot.ability ? { id: canonicalReferenceId("ability", slot.ability.id) } : null,
+    item: slot.item ? { id: canonicalReferenceId("item", slot.item.id) } : null,
+    moves: slot.moves.map((move) =>
+      move ? { id: canonicalReferenceId("move", move.id) } : null,
+    ) as NonNullable<RosterSlot>["moves"],
+    nature: canonicalReferenceId("nature", slot.nature),
+  };
 }
 const numericNames: Record<PokeApiResourceKind, Record<string, string>> = {
   move: {

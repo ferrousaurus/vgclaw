@@ -95,6 +95,7 @@ export async function lookupBattleData(
   const matches: Array<{
     kind: LookupKind;
     canonicalName: string;
+    editorId?: string;
     editorUrl?: string;
     entry: unknown;
     resolution: unknown;
@@ -137,6 +138,7 @@ export async function lookupBattleData(
       matches.push({
         kind,
         canonicalName: resolution.canonicalName,
+        editorId: resolution.editorId,
         editorUrl: resolution.editorUrl,
         entry: resolution.entry,
         resolution,
@@ -159,6 +161,7 @@ export async function lookupBattleData(
       matches: matches.map((match) => ({
         kind: match.kind,
         canonicalName: match.canonicalName,
+        ...(match.editorId ? { editorId: match.editorId } : {}),
         ...(match.editorUrl ? { editorUrl: match.editorUrl } : {}),
       })),
       meta: baseMeta,
@@ -561,6 +564,7 @@ function buildLookupDetail(
     return {
       kind: "move",
       canonicalName: resolved.canonicalName,
+      editorId: resolved.editorId,
       editorUrl: resolved.editorUrl,
       type: resolved.entry.type,
       category: resolved.entry.category,
@@ -584,6 +588,7 @@ function buildLookupDetail(
     return {
       kind: "ability",
       canonicalName: resolved.canonicalName,
+      editorId: resolved.editorId,
       editorUrl: resolved.editorUrl,
       effect: resolved.entry.effect,
       stabModifier: resolved.entry.stabModifier ?? null,
@@ -602,6 +607,7 @@ function buildLookupDetail(
   return {
     kind: "item",
     canonicalName: resolved.canonicalName,
+    editorId: resolved.editorId,
     editorUrl: resolved.editorUrl,
     category: resolved.entry.category,
     effect: resolved.entry.effect,

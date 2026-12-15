@@ -1,14 +1,32 @@
 import { pokemonRetrieveOptions } from "#vgclaw/clients/pokeapi/@tanstack/react-query.gen.ts";
 import { getPokemonApiId } from "#vgclaw/lib/teams/champions-species.ts";
+import { getRosterReference, isRosterId } from "#vgclaw/lib/teams/identifiers.ts";
 import { Select, type SelectProps } from "@mantine/core";
-import { Dex } from "@pkmn/dex";
 import { useQuery } from "@tanstack/react-query";
-import { startCase } from "es-toolkit";
 
 export type PokemonMoveSelectProps = Omit<SelectProps, "data"> & {
   pokemon: string;
   excludedMoveIds?: readonly string[];
 };
+
+type MoveOption = { value: string; label: string; disabled?: boolean };
+
+function getSelectedMove(value: SelectProps["value"] | SelectProps["defaultValue"]) {
+  if (typeof value !== "string") return null;
+  const reference = getRosterReference("move", value);
+  if (reference && reference.id === value) {
+    return { value, label: reference.name };
+  }
+  if (isRosterId(value)) {
+    return { value, label: `Unrecognized move (${value})`, disabled: true };
+  }
+  return null;
+}
+
+function withSelectedMove(options: MoveOption[], selected: MoveOption | null) {
+  if (!selected || options.some(({ value }) => value === selected.value)) return options;
+  return [...options, selected];
+}
 
 export default function PokemonMoveSelect({
   pokemon,
@@ -17,20 +35,30 @@ export default function PokemonMoveSelect({
 }: PokemonMoveSelectProps) {
   const { isPending, isError, error, data } = useQuery({
     ...pokemonRetrieveOptions({ path: { id: getPokemonApiId(pokemon) } }),
-    select: (d) =>
-      d.moves.map(({ move }) => {
-        const entry = Dex.moves.get(move.name);
-        return { value: move.url, label: entry.exists ? entry.name : startCase(move.name) };
-      }),
+    select: (d) => {
+      const options = new Map<string, MoveOption>();
+      for (const { move } of d.moves) {
+        const reference = getRosterReference("move", move.name);
+        if (!reference) continue;
+        options.set(reference.id, { value: reference.id, label: reference.name });
+      }
+      return [...options.values()];
+    },
   });
 
+  const selectedValue = props.value !== undefined ? props.value : props.defaultValue;
+  const selected = getSelectedMove(selectedValue);
+
   if (isPending) {
-    return <Select {...props} data={[]} placeholder="Loading..." />;
+    return <Select {...props} data={withSelectedMove([], selected)} placeholder="Loading..." />;
   }
 
   if (isError) {
-    return <Select {...props} data={[]} placeholder={`Error: ${error}`} />;
+    return (
+      <Select {...props} data={withSelectedMove([], selected)} placeholder={`Error: ${error}`} />
+    );
   }
 
-  return <Select {...props} data={data.filter(({ value }) => !excludedMoveIds.includes(value))} />;
+  const available = data.filter(({ value }) => !excludedMoveIds.includes(value));
+  return <Select {...props} data={withSelectedMove(available, selected)} />;
 }
