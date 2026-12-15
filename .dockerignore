@@ -1,0 +1,16 @@
+node_modules
+dist
+dist-ssr
+.output
+.git
+.agents
+.aspire
+.tanstack
+.zed
+.vscode
+.idea
+.env*
+!.env.schema
+**/.DS_Store
+**/*.log
+**/*.tsbuildinfo

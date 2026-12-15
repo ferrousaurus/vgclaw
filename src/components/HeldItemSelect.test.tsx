@@ -16,12 +16,24 @@ const venusaurite = { name: "venusaurite", url: "https://pokeapi.co/api/v2/item/
 test("held items include active berries, ordinary held items, and Mega Stones", () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(itemAttributeRetrieveOptions({ path: { id: "holdable" } }).queryKey, {
+    id: 5,
+    name: "holdable",
+    descriptions: [],
+    names: [],
     items: [leftovers],
   });
   client.setQueryData(itemAttributeRetrieveOptions({ path: { id: "holdable-active" } }).queryKey, {
+    id: 4,
+    name: "holdable-active",
+    descriptions: [],
+    names: [],
     items: [sitrusBerry, leftovers],
   });
   client.setQueryData(itemCategoryRetrieveOptions({ path: { id: "mega-stones" } }).queryKey, {
+    id: 45,
+    name: "mega-stones",
+    names: [],
+    pocket: { name: "battle", url: "https://pokeapi.co/api/v2/item-pocket/7/" },
     items: [venusaurite],
   });
 

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "aspire run",
     "vite:dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b tsconfig.app.json tsconfig.node.json && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "fmt": "oxfmt",
@@ -37,6 +37,7 @@
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
+    "srvx": "^1.0.9",
     "varlock": "^1.26.0",
     "vscode-jsonrpc": "^8.2.0",
     "zod": "^4.6.7"
