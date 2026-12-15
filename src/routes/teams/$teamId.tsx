@@ -4,26 +4,26 @@ import PokemonAbilitySelect from "#vgclaw/components/PokemonAbilitySelect.tsx";
 import PokemonMoveSelect from "#vgclaw/components/PokemonMoveSelect.tsx";
 import PokemonSelect from "#vgclaw/components/PokemonSelect.tsx";
 import classes from "#vgclaw/components/teams/TeamEditor.module.css";
-import common from "#vgclaw/styles/EmeraldCommon.module.css";
-import { maxStatPoints, type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
-import { getRosterReference, type RosterReferenceKind } from "#vgclaw/lib/teams/identifiers.ts";
 import { battleFormatSchema, type BattleFormat } from "#vgclaw/lib/teams/format.ts";
+import { getRosterReference, type RosterReferenceKind } from "#vgclaw/lib/teams/identifiers.ts";
+import { maxStatPoints, type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
 import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
+import common from "#vgclaw/styles/EmeraldCommon.module.css";
 import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  Group,
-  Modal,
-  SegmentedControl,
-  Select,
-  Slider,
-  Stack,
-  Text,
-  Textarea,
-  TextInput,
+    Alert,
+    Box,
+    Button,
+    Dialog,
+    Group,
+    Modal,
+    SegmentedControl,
+    Select,
+    Slider,
+    Stack,
+    Text,
+    Textarea,
+    TextInput,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { Dex } from "@pkmn/dex";
@@ -513,7 +513,7 @@ function TeamEditor({
             </div>
             <span className={classes.metaBadge}>PARTY {populatedCount}/6</span>
             <span className={`${classes.metaBadge} ${classes.metaBadgeHighlight}`}>
-              {activeIndex === 0 ? "SLOT 1 · LEAD" : `SLOT ${activeIndex + 1}`}
+              SLOT {activeIndex + 1}
             </span>
             {saveStatus === "saving" && (
               <span className={classes.metaBadge} role="status" aria-live="polite">
@@ -597,7 +597,7 @@ function TeamEditor({
                     <span className={classes.slotBody}>
                       <span className={classes.slotTopRow}>
                         <span className={`${classes.slotTag} ${isLead ? classes.slotTagLead : ""}`}>
-                          {isLead ? "LEAD" : `SLOT ${index + 1}`}
+                          SLOT {index + 1}
                         </span>
                         {slot && (
                           <span className={classes.slotTag}>
@@ -634,7 +634,7 @@ function TeamEditor({
               <div className={`${classes.sectionHeader} ${classes.sectionHeaderInfo}`}>
                 <h2 className={classes.sectionHeading}>POKéMON INFO</h2>
                 <span className={classes.sectionHeaderMeta}>
-                  {activeIndex === 0 ? "LEAD SLOT" : `SLOT ${activeIndex + 1}`}
+                  SLOT {activeIndex + 1}
                 </span>
               </div>
               <div className={classes.sectionBody}>
@@ -921,8 +921,8 @@ function TeamEditor({
 
         <footer className={classes.messageBox} role="status" aria-live="polite">
           {selected
-            ? `Editing ${selectedSpecies?.name} in Slot ${activeIndex + 1}${activeIndex === 0 ? " (LEAD)" : ""}. ${selectedPointsLeft} stat points remaining.`
-            : `Choose a POKéMON to place in Slot ${activeIndex + 1}${activeIndex === 0 ? " (LEAD)" : ""}.`}
+            ? `Editing ${selectedSpecies?.name} in Slot ${activeIndex + 1}. ${selectedPointsLeft} stat points remaining.`
+            : `Choose a POKéMON to place in Slot ${activeIndex + 1}.`}
         </footer>
       </div>
 
