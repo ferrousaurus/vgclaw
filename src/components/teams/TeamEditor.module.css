@@ -13,7 +13,7 @@
   );
   color: #202820;
   display: grid;
-  grid-template-columns: minmax(0, 1120px) 360px;
+  grid-template-columns: minmax(0, 840px) minmax(360px, 1fr);
   gap: 16px;
   align-items: start;
   justify-content: center;
@@ -824,6 +824,7 @@
 
 /* Right AI Advisor Chat Frame (reuses .frame + .topBar) */
 .chatFrame {
+  max-width: none;
   position: sticky;
   top: 16px;
   height: min(760px, calc(100dvh - 40px));
@@ -975,6 +976,12 @@
 }
 
 /* Responsive Breakpoints */
+@media (min-width: 1121px) {
+  .workspace {
+    grid-template-columns: 270px minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 1120px) {
   .stage {
     grid-template-columns: minmax(0, 1120px);
