@@ -1,6 +1,6 @@
 import { authClient } from "#vgclaw/lib/auth-client.ts";
 import { Alert, Button, Modal, Stack, Text } from "@mantine/core";
-import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 
 export type AuthModalProps = {
   opened: boolean;
@@ -10,22 +10,8 @@ export type AuthModalProps = {
 const DISCORD_SIGN_IN_ERROR = "Unable to sign in with Discord. Please try again.";
 
 export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  function handleClose() {
-    if (isSubmitting) return;
-    setErrorMessage(null);
-    onClose();
-  }
-
-  async function handleDiscordSignIn() {
-    if (isSubmitting) return;
-
-    setErrorMessage(null);
-    setIsSubmitting(true);
-
-    try {
+  const discordSignIn = useMutation({
+    mutationFn: async () => {
       const result = await authClient.signIn.social({
         provider: "discord",
         callbackURL: window.location.href,
@@ -33,13 +19,22 @@ export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>)
 
       const hasRedirect = Boolean(result?.data?.redirect && result.data.url);
       if (result?.error || !hasRedirect) {
-        setErrorMessage(DISCORD_SIGN_IN_ERROR);
-        setIsSubmitting(false);
+        throw new Error(DISCORD_SIGN_IN_ERROR);
       }
-    } catch {
-      setErrorMessage(DISCORD_SIGN_IN_ERROR);
-      setIsSubmitting(false);
-    }
+    },
+    retry: false,
+  });
+  const isSubmitting = discordSignIn.isPending || discordSignIn.isSuccess;
+
+  function handleClose() {
+    if (isSubmitting) return;
+    discordSignIn.reset();
+    onClose();
+  }
+
+  function handleDiscordSignIn() {
+    if (isSubmitting) return;
+    discordSignIn.mutate();
   }
 
   return (
@@ -70,9 +65,9 @@ export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>)
           you can check your approval status from the header menu.
         </Alert>
 
-        {errorMessage && (
+        {discordSignIn.isError && (
           <Alert color="red" role="alert" aria-live="assertive">
-            {errorMessage}
+            {DISCORD_SIGN_IN_ERROR}
           </Alert>
         )}
 
