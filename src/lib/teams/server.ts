@@ -1,0 +1,125 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeaders } from "@tanstack/react-start/server";
+import { and, desc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { auth } from "#vgclaw/lib/auth.ts";
+import db from "#vgclaw/lib/db/client.ts";
+import { team } from "#vgclaw/lib/db/schema.ts";
+import { rosterSchema, type Roster } from "#vgclaw/lib/teams/roster.ts";
+
+/**
+ * Resolves the current user id from the server-side session only.
+ * Never trusts a client-supplied user id.
+ */
+async function currentUserId(): Promise<string | null> {
+  const session = await auth.api.getSession({ headers: getRequestHeaders() });
+  return session?.user?.id ?? null;
+}
+
+const teamIdValidator = z.object({ teamId: z.string() });
+
+/**
+ * Guards against malformed team ids (e.g. "/teams/not-a-uuid").
+ * A non-UUID id would make Postgres throw 22P02 on cast, so treat it the
+ * same as a missing or unowned team without touching the database.
+ */
+function isMalformedTeamId(teamId: string): boolean {
+  return !z.uuid().safeParse(teamId).success;
+}
+
+export const checkTeamSession = createServerFn({ method: "GET" }).handler(async () => {
+  const userId = await currentUserId();
+
+  if (userId === null) {
+    return { status: "unauthenticated" } as const;
+  }
+
+  return { status: "ok" } as const;
+});
+
+export const listTeams = createServerFn({ method: "GET" }).handler(async () => {
+  const userId = await currentUserId();
+
+  if (userId === null) {
+    return { status: "unauthenticated" } as const;
+  }
+
+  const teams = await db
+    .select({ id: team.id, roster: team.roster })
+    .from(team)
+    .where(eq(team.userId, userId))
+    .orderBy(desc(team.createdAt), team.id);
+
+  return { status: "ok", teams } as const;
+});
+
+export const createTeam = createServerFn({ method: "POST" }).handler(async () => {
+  const userId = await currentUserId();
+
+  if (userId === null) {
+    return { status: "unauthenticated" } as const;
+  }
+
+  const roster: Roster = [null, null, null, null, null, null];
+  const [created] = await db.insert(team).values({ userId, roster }).returning();
+
+  return { status: "ok", team: { id: created.id, roster: created.roster } } as const;
+});
+
+export const getTeam = createServerFn({ method: "GET" })
+  .validator(teamIdValidator)
+  .handler(async ({ data }) => {
+    const userId = await currentUserId();
+
+    if (userId === null) {
+      return { status: "unauthenticated" } as const;
+    }
+
+    if (isMalformedTeamId(data.teamId)) {
+      return { status: "forbidden" } as const;
+    }
+
+    const [found] = await db
+      .select()
+      .from(team)
+      .where(and(eq(team.id, data.teamId), eq(team.userId, userId)));
+
+    // A team the user does not own is indistinguishable from a missing one.
+    if (found === undefined) {
+      return { status: "forbidden" } as const;
+    }
+
+    return { status: "ok", team: { id: found.id, roster: found.roster } } as const;
+  });
+
+export const saveTeam = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      teamId: z.string(),
+      roster: rosterSchema,
+    }),
+  )
+  .handler(async ({ data }) => {
+    const userId = await currentUserId();
+
+    if (userId === null) {
+      return { status: "unauthenticated" } as const;
+    }
+
+    if (isMalformedTeamId(data.teamId)) {
+      return { status: "forbidden" } as const;
+    }
+
+    const [updated] = await db
+      .update(team)
+      .set({ roster: data.roster })
+      .where(and(eq(team.id, data.teamId), eq(team.userId, userId)))
+      .returning();
+
+    // A team the user does not own is indistinguishable from a missing one.
+    if (updated === undefined) {
+      return { status: "forbidden" } as const;
+    }
+
+    return { status: "ok", team: { id: updated.id, roster: updated.roster } } as const;
+  });

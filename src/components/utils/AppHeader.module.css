@@ -1,0 +1,223 @@
+.headerBar {
+  height: 100%;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: var(--em-topbar-bg);
+  color: var(--em-ink-light);
+}
+
+.leftGroup {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.brandLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--em-ink-light);
+  padding: 4px 2px;
+}
+
+.brandLink:focus-visible {
+  outline: 3px solid var(--em-gold);
+  outline-offset: 2px;
+}
+
+.brandEmblem {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  background-color: var(--em-gold);
+  border: 2px solid var(--em-border-dark);
+  box-shadow: inset 2px 2px 0 var(--em-gold-hi);
+  flex-shrink: 0;
+}
+
+.brandText {
+  font-size: 1.45rem;
+  letter-spacing: 0.04em;
+  text-shadow: 2px 2px 0 #0d1c14;
+  line-height: 1;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: #cde4d4;
+  padding: 5px 10px;
+  border: 2px solid transparent;
+  font-size: 1.08rem;
+  letter-spacing: 0.03em;
+  text-shadow: 1px 1px 0 #0d1c14;
+  line-height: 1.1;
+  transition:
+    background-color 80ms linear,
+    border-color 80ms linear;
+}
+
+.navLink:hover {
+  background-color: #264f3b;
+  border-color: var(--em-border-dark);
+  color: #ffffff;
+}
+
+.navLink:focus-visible {
+  outline: 3px solid var(--em-gold);
+  outline-offset: 1px;
+}
+
+.navLinkActive {
+  background-color: #2c5c44;
+  border-color: var(--em-gold);
+  box-shadow:
+    inset 1px 1px 0 var(--em-frame-hi),
+    0 0 0 1px var(--em-border-dark);
+  color: #ffffff;
+}
+
+.navCursor {
+  color: var(--em-gold);
+  font-size: 0.85rem;
+  line-height: 1;
+  display: none;
+}
+
+.navLinkActive .navCursor {
+  display: inline-block;
+}
+
+.accountButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  background-color: #264f3b;
+  border: 2px solid var(--em-border-dark);
+  box-shadow:
+    inset 1px 1px 0 #4d8868,
+    inset -1px -1px 0 #142a1f;
+  color: var(--em-ink-light);
+  font-family: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  max-width: 220px;
+}
+
+.accountButton:hover:not(:disabled) {
+  background-color: #2f6149;
+}
+
+.accountButton:focus-visible {
+  outline: 3px solid var(--em-gold);
+  outline-offset: 2px;
+}
+
+.accountButtonLoading {
+  padding: 4px;
+  cursor: wait;
+}
+
+.avatarFrame {
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--em-border-dark);
+  background-color: #163023;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.trainerName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 1px 1px 0 #0d1c14;
+}
+
+.signInButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background-color: #295c72;
+  border: 2px solid var(--em-border-dark);
+  box-shadow:
+    inset 2px 2px 0 #5ca4c0,
+    inset -2px -2px 0 #173846;
+  color: #fff8d0;
+  font-family: inherit;
+  font-size: 1.05rem;
+  letter-spacing: 0.03em;
+  text-shadow: 1px 1px 0 #0d1a22;
+  cursor: pointer;
+}
+
+.signInButton:hover {
+  background-color: #326e88;
+}
+
+.signInButton:focus-visible {
+  outline: 3px solid var(--em-gold);
+  outline-offset: 2px;
+}
+
+.menuName {
+  font-size: 1.08rem;
+  color: var(--em-ink);
+  line-height: 1.2;
+}
+
+.menuEmail {
+  font-size: 0.92rem;
+  color: var(--em-ink-muted);
+  line-height: 1.2;
+}
+
+@media (max-width: 600px) {
+  .headerBar {
+    padding: 0 10px;
+  }
+
+  .leftGroup {
+    gap: 10px;
+  }
+
+  .brandText {
+    font-size: 1.25rem;
+  }
+
+  .navLink {
+    padding: 4px 7px;
+    font-size: 0.96rem;
+  }
+
+  .trainerName {
+    display: none;
+  }
+
+  .accountButton {
+    padding: 4px;
+  }
+
+  .signInButton {
+    padding: 5px 9px;
+    font-size: 0.95rem;
+  }
+}

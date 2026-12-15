@@ -22,7 +22,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@pkmn/mods/*": ["node_modules/@pkmn/mods/build/*"]
+      "@pkmn/mods/*": ["./node_modules/@pkmn/mods/build/*"]
     }
   },
   "include": ["src", "env.d.ts", "drizzle.config.ts"]

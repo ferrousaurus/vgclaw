@@ -1,7 +1,5 @@
-import { Box } from "@mantine/core";
+import { HomePage, type HomePageProps } from "#vgclaw/routes/index.tsx";
 
-export type HomePageProps = Record<string, never>;
+export type { HomePageProps };
 
-export default function HomePage(_props: Readonly<HomePageProps>) {
-  return <Box />;
-}
+export default HomePage;

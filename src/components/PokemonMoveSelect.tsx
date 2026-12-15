@@ -1,16 +1,27 @@
 import { pokemonRetrieveOptions } from "#vgclaw/clients/pokeapi/@tanstack/react-query.gen.ts";
+import { getPokemonApiId } from "#vgclaw/lib/teams/champions-species.ts";
 import { Select, type SelectProps } from "@mantine/core";
+import { Dex } from "@pkmn/dex";
 import { useQuery } from "@tanstack/react-query";
+import { startCase } from "es-toolkit";
 
 export type PokemonMoveSelectProps = Omit<SelectProps, "data"> & {
   pokemon: string;
+  excludedMoveIds?: readonly string[];
 };
 
-export default function PokemonMoveSelect({ pokemon, ...props }: PokemonMoveSelectProps) {
+export default function PokemonMoveSelect({
+  pokemon,
+  excludedMoveIds = [],
+  ...props
+}: PokemonMoveSelectProps) {
   const { isPending, isError, error, data } = useQuery({
-    ...pokemonRetrieveOptions({ path: { id: pokemon } }),
+    ...pokemonRetrieveOptions({ path: { id: getPokemonApiId(pokemon) } }),
     select: (d) =>
-      d.moves.map((m) => ({ value: m.move.url, label: m.move.name })) satisfies SelectProps["data"],
+      d.moves.map(({ move }) => {
+        const entry = Dex.moves.get(move.name);
+        return { value: move.url, label: entry.exists ? entry.name : startCase(move.name) };
+      }),
   });
 
   if (isPending) {
@@ -21,5 +32,5 @@ export default function PokemonMoveSelect({ pokemon, ...props }: PokemonMoveSele
     return <Select {...props} data={[]} placeholder={`Error: ${error}`} />;
   }
 
-  return <Select {...props} data={data} />;
+  return <Select {...props} data={data.filter(({ value }) => !excludedMoveIds.includes(value))} />;
 }

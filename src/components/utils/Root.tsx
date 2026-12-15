@@ -1,5 +1,6 @@
 import { HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
+import { AppShell, ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
+import AppHeader from "./AppHeader.tsx";
 import Providers from "./Providers.tsx";
 
 export default function RootComponent() {
@@ -11,7 +12,14 @@ export default function RootComponent() {
       </head>
       <body>
         <Providers>
-          <Outlet />
+          <AppShell header={{ height: 56 }} padding={0}>
+            <AppShell.Header>
+              <AppHeader />
+            </AppShell.Header>
+            <AppShell.Main>
+              <Outlet />
+            </AppShell.Main>
+          </AppShell>
         </Providers>
         <Scripts />
       </body>

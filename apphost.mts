@@ -37,6 +37,9 @@ const drizzleMigrate = await builder
 const app = await builder
   .addViteApp("vgclaw", ".", { runScriptName: "vite:dev" })
   .withPnpm()
+  .withHttpEndpointCallback(async (endpoint) => {
+    await endpoint.port.set(5173);
+  })
   .withReference(redis)
   .waitFor(redis)
   .withEnvironment("REDIS_URL", await redis.uriExpression())

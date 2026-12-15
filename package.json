@@ -38,6 +38,8 @@
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "varlock": "^1.26.0",
     "vscode-jsonrpc": "^8.2.0",
     "zod": "^4.6.7"

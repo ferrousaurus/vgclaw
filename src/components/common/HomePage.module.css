@@ -1,0 +1,146 @@
+.homeFrame {
+  width: 100%;
+  max-width: 680px;
+}
+
+.titleBanner {
+  padding: 24px 20px;
+  background: linear-gradient(180deg, #1b5e4c 0%, #154438 100%);
+  border: 2px solid var(--em-border-dark);
+  box-shadow:
+    inset 2px 2px 0 #489c84,
+    inset -2px -2px 0 #0e2e26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.wordmark {
+  margin: 0;
+  font-size: 3rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: #f8d038;
+  text-shadow:
+    3px 3px 0 #102018,
+    -1px -1px 0 #102018;
+  line-height: 1;
+}
+
+.versionLockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  background-color: #277240;
+  border: 2px solid var(--em-border-dark);
+  box-shadow:
+    inset 2px 2px 0 #48a468,
+    inset -2px -2px 0 #194d2a;
+  color: #ffffff;
+  font-size: 1.08rem;
+  letter-spacing: 0.08em;
+  text-shadow: 1px 1px 0 #0d1c14;
+}
+
+.menuStage {
+  padding: 14px;
+  background-color: #5a66b8;
+  border: 2px solid var(--em-border-dark);
+  box-shadow:
+    inset 2px 2px 0 #8b94ff,
+    inset -2px -2px 0 #363e7a;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.menuRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  text-decoration: none;
+  background-color: var(--em-paper-white);
+  border: 2px solid var(--em-border-dark);
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 var(--em-paper-lo);
+  color: var(--em-ink);
+  transition:
+    transform 80ms steps(2),
+    background-color 80ms linear;
+}
+
+.menuRow:hover,
+.menuRow:focus-visible {
+  background-color: #f4fae8;
+  border-color: var(--em-gold);
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 #c8deb8,
+    0 0 0 2px var(--em-border-dark);
+  transform: translateX(3px);
+  outline: none;
+}
+
+.menuCursor {
+  width: 14px;
+  flex-shrink: 0;
+  color: #c83828;
+  font-size: 1.05rem;
+  line-height: 1;
+  opacity: 0;
+}
+
+.menuRow:hover .menuCursor,
+.menuRow:focus-visible .menuCursor {
+  opacity: 1;
+}
+
+.menuContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.menuTitle {
+  font-size: 1.3rem;
+  color: #1c3d2d;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+}
+
+.menuDesc {
+  font-size: 1.05rem;
+  color: var(--em-ink-muted);
+  line-height: 1.25;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuRow {
+    transition: none;
+  }
+
+  .menuRow:hover,
+  .menuRow:focus-visible {
+    transform: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .wordmark {
+    font-size: 2.35rem;
+  }
+
+  .menuStage {
+    padding: 10px;
+  }
+
+  .menuRow {
+    padding: 10px;
+  }
+}

@@ -1,4 +1,14 @@
-# React + TypeScript + Vite
+# VGClaw
+
+## Set up Discord sign-in
+
+1. **Create an application** in the [Discord Developer Portal](https://discord.com/developers/applications).
+2. **Set your credentials.** On the Discord application's **OAuth2** page, copy the client ID and client secret. Set `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` in `.env.local` for development or in your hosting environment for deployments.
+3. **Register the callback.** Under **OAuth2 → Redirects**, add `http://localhost:5173/api/auth/callback/discord` for local development. Aspire pins the VGClaw HTTP endpoint to port `5173` and sets `BETTER_AUTH_URL` to that endpoint. For deployments, register your `BETTER_AUTH_URL` followed by `/api/auth/callback/discord` instead.
+
+Discord sign-in creates an account for new users. This change does not migrate existing password accounts to Discord.
+
+## React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
