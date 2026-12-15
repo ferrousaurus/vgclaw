@@ -725,7 +725,7 @@ function TeamEditor({
           threadId={`team-${teamId}`}
           className={classes.chatBody}
           teamAdvisor={{ roster, battleFormat }}
-          emptyHint="Ask about movesets, type matchups, items, or strategy. The Advisor can check your current party (including unsaved edits) when needed to give team feedback."
+          emptyHint="Ask for a team review, a slot candidate, or a moveset comparison. The Advisor can check your current party, including unsaved edits, and preview changes without editing your team. Reference-data checks do not guarantee current regulation legality."
         />
       </aside>
     </div>

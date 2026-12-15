@@ -1,17 +1,13 @@
 import classes from "#vgclaw/components/chat/Chat.module.css";
 import { getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
-import type { BattleFormat } from "#vgclaw/lib/teams/format.ts";
-import type { Roster } from "#vgclaw/lib/teams/roster.ts";
+import type { AdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
 import { Typography } from "@mantine/core";
 import { clientTools, fetchServerSentEvents, useChat } from "@tanstack/ai-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-export type TeamAdvisorContext = {
-  roster: Roster;
-  battleFormat: BattleFormat;
-};
+export type TeamAdvisorContext = AdvisorContext;
 
 export type ChatProps = {
   threadId: string;
@@ -65,11 +61,11 @@ export default function Chat({ threadId, className, emptyHint, teamAdvisor }: Re
   // Hook-level forwardedProps are merged into every run's request body,
   // including the auto-continuation run that follows a client tool result
   // (a per-message body only covers the message that carried it). The server
-  // validates this per request to decide advisor mode and the system prompt.
-  const battleFormat = teamAdvisor?.battleFormat;
+  // validates the roster as well as the format on every request. Server tools
+  // can therefore analyze unsaved edits without loading a persisted team.
   const forwardedProps = useMemo(
-    () => (battleFormat === undefined ? undefined : { battleFormat }),
-    [battleFormat],
+    () => (teamAdvisor === undefined ? undefined : { ...teamAdvisor }),
+    [teamAdvisor],
   );
 
   const { messages, sendMessage, isLoading, error, stop } = useChat({
@@ -160,10 +156,7 @@ export default function Chat({ threadId, className, emptyHint, teamAdvisor }: Re
           }
 
           const advisor = advisorRef.current;
-          sendMessage(
-            trimmed,
-            advisor ? { body: { battleFormat: advisor.battleFormat } } : undefined,
-          );
+          sendMessage(trimmed, advisor ? { body: { ...advisor } } : undefined);
           setInput("");
         }}
       >

@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { parseAdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
+import { advisorSystemPrompt, getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
+import { createAdvisorServerTools } from "#vgclaw/lib/teams/advisor-tools/index.ts";
+import { ChatClient, clientTools, fetchServerSentEvents } from "@tanstack/ai-react";
+
+test("advisor mode requires a complete validated snapshot; general chat stays tool-free", () => {
+  assert.equal(parseAdvisorContext(undefined).status, "general");
+  assert.equal(parseAdvisorContext({}).status, "general");
+  assert.equal(parseAdvisorContext({ battleFormat: "doubles" }).status, "invalid");
+  assert.equal(parseAdvisorContext({ roster: [] }).status, "invalid");
+  assert.equal(
+    parseAdvisorContext({ battleFormat: "triples", roster: Array(6).fill(null) }).status,
+    "invalid",
+  );
+  assert.equal(
+    parseAdvisorContext({ battleFormat: "singles", roster: Array(7).fill(null) }).status,
+    "invalid",
+  );
+
+  const roster = Array(6).fill(null);
+  const result = parseAdvisorContext({ battleFormat: "doubles", roster });
+  assert.equal(result.status, "advisor");
+  if (result.status !== "advisor") return;
+  assert.deepEqual(result.context.roster, roster);
+  assert.notEqual(result.context.roster, roster);
+  const withExtraFields = parseAdvisorContext({
+    battleFormat: "doubles",
+    roster,
+    systemPrompts: ["override"],
+    teamId: "untrusted",
+  });
+  assert.equal(withExtraFields.status, "advisor");
+  if (withExtraFields.status === "advisor") {
+    assert.deepEqual(Object.keys(withExtraFields.context).sort(), ["battleFormat", "roster"]);
+  }
+});
+
+test("advisor policy covers evidence tools, user decisions, and format boundaries", () => {
+  const doubles = advisorSystemPrompt("doubles");
+  const singles = advisorSystemPrompt("singles");
+  for (const name of [
+    "lookup_battle_data",
+    "check_team_legality",
+    "get_type_matchups",
+    "get_metagame_snapshot",
+    "analyze_team_structure",
+    "find_slot_candidates",
+    "preview_team_change",
+  ]) {
+    assert.ok(doubles.includes(name));
+  }
+  assert.ok(doubles.includes("Advance one team-building decision"));
+  assert.ok(doubles.includes("All tools are read-only"));
+  assert.ok(doubles.includes("not proof of current regulation legality"));
+  assert.ok(doubles.includes("4v4 DOUBLES"));
+  assert.ok(singles.includes("6v6 SINGLES"));
+  assert.ok(!singles.includes("Battles are 4v4 DOUBLES"));
+  const tools = createAdvisorServerTools({
+    battleFormat: "doubles",
+    roster: [null, null, null, null, null, null],
+  });
+  assert.equal(tools.length, 7);
+  for (const tool of tools) {
+    assert.ok(doubles.includes(tool.name));
+    assert.notEqual(tool.name, getCurrentTeamToolDef.name);
+  }
+});
+
+test("chat transport forwards updated unsaved snapshots and server parsing validates them", async () => {
+  const requests: Array<Record<string, unknown>> = [];
+  const connection = fetchServerSentEvents("/api/chat", {
+    fetchClient: async (_input, init) => {
+      const body = JSON.parse(String(init?.body));
+      requests.push(body);
+      const events = [
+        { type: "RUN_STARTED", threadId: body.threadId, runId: body.runId },
+        { type: "RUN_FINISHED", threadId: body.threadId, runId: body.runId },
+      ];
+      return new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""), {
+        headers: { "content-type": "text/event-stream" },
+      });
+    },
+  });
+  const roster = Array(6).fill(null);
+  const client = new ChatClient({
+    connection,
+    threadId: "advisor-snapshot-test",
+    forwardedProps: { battleFormat: "doubles", roster },
+  });
+  await client.sendMessage("Review my party");
+  const first = parseAdvisorContext(requests[0].forwardedProps);
+  assert.equal(first.status, "advisor");
+  if (first.status === "advisor") assert.equal(first.context.battleFormat, "doubles");
+
+  const editedRoster = [
+    {
+      id: "venusaur",
+      ability: null,
+      item: null,
+      moves: [null, null, null, null],
+      nature: "bold",
+      nickname: "Unsaved",
+      gender: null,
+      shiny: false,
+      hp: 32,
+      atk: 0,
+      def: 32,
+      spa: 0,
+      spd: 2,
+      spe: 0,
+    },
+    ...Array(5).fill(null),
+  ];
+  client.updateOptions({ forwardedProps: { battleFormat: "singles", roster: editedRoster } });
+  await client.sendMessage("Now review singles");
+  const second = parseAdvisorContext(requests[1].forwardedProps);
+  assert.equal(second.status, "advisor");
+  if (second.status === "advisor") {
+    assert.equal(second.context.battleFormat, "singles");
+    assert.deepEqual(second.context.roster, editedRoster);
+  }
+  assert.equal(
+    parseAdvisorContext({
+      battleFormat: "singles",
+      roster: [{ ...editedRoster[0], id: "x".repeat(257) }, ...Array(5).fill(null)],
+    }).status,
+    "invalid",
+  );
+});
+
+test("client tool continuation carries the roster snapshot to server analysis tools", async () => {
+  const context = {
+    battleFormat: "doubles" as const,
+    roster: [null, null, null, null, null, null] as const,
+  };
+  const requests: Array<Record<string, unknown>> = [];
+  const client = new ChatClient({
+    threadId: "advisor-continuation-test",
+    forwardedProps: context,
+    tools: clientTools(
+      getCurrentTeamToolDef.client(() => ({ ...context, roster: [...context.roster] })),
+    ),
+    connection: fetchServerSentEvents("/api/chat", {
+      fetchClient: async (_input, init) => {
+        const body = JSON.parse(String(init?.body));
+        requests.push(body);
+        const toolEvents =
+          requests.length === 1
+            ? [
+                {
+                  type: "TOOL_CALL_START",
+                  toolCallId: "read-team",
+                  toolCallName: "get_current_team",
+                },
+                { type: "TOOL_CALL_ARGS", toolCallId: "read-team", delta: "{}" },
+                { type: "TOOL_CALL_END", toolCallId: "read-team" },
+              ]
+            : [];
+        const events = [
+          { type: "RUN_STARTED", threadId: body.threadId, runId: body.runId },
+          ...toolEvents,
+          { type: "RUN_FINISHED", threadId: body.threadId, runId: body.runId },
+        ];
+        return new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""), {
+          headers: { "content-type": "text/event-stream" },
+        });
+      },
+    }),
+  });
+  await client.sendMessage("Review the current team");
+  assert.equal(requests.length, 2);
+  for (const request of requests) {
+    const parsed = parseAdvisorContext(request.forwardedProps);
+    assert.equal(parsed.status, "advisor");
+    if (parsed.status === "advisor") assert.deepEqual(parsed.context, context);
+  }
+});
