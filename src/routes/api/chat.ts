@@ -1,12 +1,10 @@
+import { getAccountAccess } from "#vgclaw/lib/account-access.ts";
+import { parseAdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
+import { createAdvisorServerTools } from "#vgclaw/lib/teams/advisor-tools/index.ts";
+import { advisorSystemPrompt, getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
 import { chat, chatParamsFromRequest, toServerSentEventsResponse } from "@tanstack/ai";
 import { openRouterText } from "@tanstack/ai-openrouter";
 import { createFileRoute } from "@tanstack/react-router";
-import { getAccountAccess } from "#vgclaw/lib/account-access.ts";
-import { advisorSystemPrompt, getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
-import { parseAdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
-import { createAdvisorServerTools } from "#vgclaw/lib/teams/advisor-tools/index.ts";
-
-const model = "meta/muse-ember-1.1:free" as Parameters<typeof openRouterText>[0];
 
 const jsonError = (status: number, code: string) =>
   new Response(JSON.stringify({ error: code }), {
@@ -38,6 +36,8 @@ export const Route = createFileRoute("/api/chat")({
         if (advisor.status === "invalid") {
           return jsonError(400, "invalid_advisor_context");
         }
+
+        const model = (request.headers.get("X-Model") ?? "meta/muse-ember-1.1:free") as Parameters<typeof openRouterText>[0];
 
         const stream = chat({
           adapter: openRouterText(model),

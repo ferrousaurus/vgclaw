@@ -20,17 +20,6 @@ export type ReadinessOptions = {
 
 const DEFAULT_PROBE_TIMEOUT_MS = 3000;
 
-const jsonResponse = (body: HealthResponseBody | ReadinessResponseBody, status: number) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-    },
-  });
-
-export const healthyResponse = () => jsonResponse({ status: "healthy", app: "healthy" }, 200);
-
 const runProbe = async (probe: DependencyProbe, timeoutMs: number): Promise<HealthStatus> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<HealthStatus>((resolve) => {
@@ -78,13 +67,19 @@ export const readinessResponse = async ({
     runProbe(redis, timeoutMs),
   ]);
   const healthy = dbStatus === "healthy" && redisStatus === "healthy";
-  return jsonResponse(
-    {
+  return new Response(
+    JSON.stringify({
       status: healthy ? "healthy" : "unhealthy",
       app: "healthy",
       db: dbStatus,
       redis: redisStatus,
+    }),
+    {
+      status: healthy ? 200 : 503,
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+      },
     },
-    healthy ? 200 : 503,
   );
 };

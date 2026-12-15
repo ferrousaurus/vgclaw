@@ -835,14 +835,141 @@
   min-height: 0;
 }
 
+/* Mobile AI Advisor FAB & Non-Modal Dialog */
+.advisorFab {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 190;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 14px;
+  background-color: #277240;
+  border: 3px solid #12241a;
+  border-radius: 0;
+  box-shadow:
+    inset 2px 2px 0 #48a468,
+    inset -2px -2px 0 #194d2a,
+    0 4px 0 rgba(10, 20, 15, 0.55);
+  color: #f8f8f0;
+  font-family: inherit;
+  font-size: 1.15rem;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  text-shadow: 2px 2px 0 #0d1c14;
+  cursor: pointer;
+  transition:
+    transform 80ms steps(2),
+    background-color 80ms linear;
+}
+
+.advisorFab:hover {
+  background-color: #2f864c;
+}
+
+.advisorFab:active {
+  transform: translateY(1px);
+}
+
+.advisorFab:focus-visible {
+  outline: 3px solid #f8d038;
+  outline-offset: 2px;
+}
+
+.advisorFabOpen {
+  background-color: #295c72;
+  border-color: #f8d038;
+  box-shadow:
+    inset 2px 2px 0 #5ca4c0,
+    inset -2px -2px 0 #1a3e4e,
+    0 0 0 2px #102018,
+    0 4px 0 rgba(10, 20, 15, 0.55);
+  color: #fff8d0;
+}
+
+.advisorFabOpen:hover {
+  background-color: #326e88;
+}
+
+.advisorDialog {
+  width: min(
+    380px,
+    calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
+  );
+  max-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  height: min(
+    520px,
+    calc(
+      100dvh - 96px - var(--app-shell-header-offset, 0px) - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
+    )
+  );
+  max-height: calc(
+    100dvh - 96px - var(--app-shell-header-offset, 0px) - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
+  );
+  min-height: 0;
+  padding: 10px;
+  border-radius: 0;
+  border: 3px solid #12241a;
+  background-color: #2c5c44;
+  color: #202820;
+  box-shadow:
+    inset 2px 2px 0 #589c74,
+    inset -2px -2px 0 #1b3a29,
+    0 8px 0 rgba(10, 20, 15, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.advisorCloseButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 0;
+  border: 2px solid #102018;
+  background-color: #2c5c44;
+  box-shadow:
+    inset 1px 1px 0 #589c74,
+    inset -1px -1px 0 #1b3a29;
+  color: #f8f8f0;
+  font-family: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  text-shadow: 1px 1px 0 #0d1c14;
+  cursor: pointer;
+  transition: background-color 80ms linear;
+}
+
+.advisorCloseButton:hover {
+  background-color: #9e3252;
+  color: #ffffff;
+}
+
+.advisorCloseButton:focus-visible {
+  outline: 3px solid #f8d038;
+  outline-offset: 2px;
+}
+
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   .partySlot,
-  .pointsFill {
+  .pointsFill,
+  .advisorFab,
+  .advisorCloseButton {
     transition: none;
   }
 
-  .partySlot:hover {
+  .partySlot:hover,
+  .advisorFab:active {
     transform: none;
   }
 }
@@ -851,12 +978,7 @@
 @media (max-width: 1120px) {
   .stage {
     grid-template-columns: minmax(0, 1120px);
-  }
-
-  .chatFrame {
-    position: static;
-    height: 480px;
-    min-height: 0;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -884,7 +1006,7 @@
 
 @media (max-width: 600px) {
   .stage {
-    padding: 10px 8px 20px;
+    padding: 10px 8px calc(76px + env(safe-area-inset-bottom, 0px));
   }
 
   .frame {
@@ -975,7 +1097,31 @@
     gap: 8px;
   }
 
-  .chatFrame {
-    height: 420px;
+  .advisorFab {
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 1.05rem;
+  }
+
+  .advisorDialog {
+    width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-width: calc(
+      100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
+    );
+    height: min(
+      460px,
+      calc(
+        100dvh - 88px - var(--app-shell-header-offset, 0px) - env(safe-area-inset-top, 0px) -
+          env(safe-area-inset-bottom, 0px)
+      )
+    );
+    max-height: calc(
+      100dvh - 88px - var(--app-shell-header-offset, 0px) - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
+    );
+    padding: 8px;
+    gap: 8px;
   }
 }

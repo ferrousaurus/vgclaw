@@ -1,6 +1,6 @@
 import classes from "#vgclaw/components/chat/Chat.module.css";
-import { getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
 import type { AdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
+import { getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
 import { Typography } from "@mantine/core";
 import { clientTools, fetchServerSentEvents, useChat } from "@tanstack/ai-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -69,7 +69,11 @@ export default function Chat({ threadId, className, emptyHint, teamAdvisor }: Re
   );
 
   const { messages, sendMessage, isLoading, error, stop } = useChat({
-    connection: fetchServerSentEvents("/api/chat"),
+    connection: fetchServerSentEvents("/api/chat", {
+      headers: {
+        "X-Model": "meta/muse-ember-1.1:free",
+      }
+    }),
     threadId,
     ...(advisorTools !== undefined ? { tools: advisorTools } : {}),
     ...(forwardedProps !== undefined ? { forwardedProps } : {}),

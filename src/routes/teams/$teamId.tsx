@@ -14,6 +14,7 @@ import {
   Alert,
   Box,
   Button,
+  Dialog,
   Group,
   Modal,
   SegmentedControl,
@@ -24,11 +25,12 @@ import {
   Textarea,
   TextInput,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { Dex } from "@pkmn/dex";
 import { Sprites } from "@pkmn/img";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const stats = [
   ["hp", "HP"],
@@ -169,6 +171,15 @@ function TeamEditor({
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const [copyError, setCopyError] = useState<string | null>(null);
+  const [advisorOpen, setAdvisorOpen] = useState(false);
+
+  const isMobile = useMediaQuery("(max-width: 1120px)", false);
+  const isSmallViewport = useMediaQuery("(max-width: 600px)", false);
+  const advisorDialogId = useId();
+  const advisorTitleId = useId();
+  const advisorFabRef = useRef<HTMLButtonElement | null>(null);
+  const advisorCloseRef = useRef<HTMLButtonElement | null>(null);
+  const wasAdvisorOpenRef = useRef(false);
 
   const saveTeamFn = useServerFn(saveTeam);
   const latestSnapshotRef = useRef<TeamSnapshot>({
@@ -406,12 +417,55 @@ function TeamEditor({
       exportTextareaRef.current?.select();
     }
   }
+  useEffect(() => {
+    if (!isMobile) {
+      wasAdvisorOpenRef.current = false;
+      return;
+    }
+
+    if (advisorOpen && !wasAdvisorOpenRef.current) {
+      wasAdvisorOpenRef.current = true;
+      const frameId = requestAnimationFrame(() => {
+        advisorCloseRef.current?.focus();
+      });
+      return () => cancelAnimationFrame(frameId);
+    }
+
+    if (!advisorOpen && wasAdvisorOpenRef.current) {
+      wasAdvisorOpenRef.current = false;
+      advisorFabRef.current?.focus();
+    }
+  }, [isMobile, advisorOpen]);
+
+  useEffect(() => {
+    if (!isMobile || !advisorOpen || importModalOpen || exportModalOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setAdvisorOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isMobile, advisorOpen, importModalOpen, exportModalOpen]);
+
   const selectedPointsUsed = selected ? getSlotStatTotal(selected) : 0;
   const selectedPointsLeft = maxStatPoints - selectedPointsUsed;
   const selectedMovesCount = selected ? selected.moves.filter((m) => m !== null).length : 0;
   const selectedSpecies = selected ? Dex.species.get(selected.id) : null;
   const selectedSprite = selected ? getSlotSprite(selected, "gen3") : null;
   const unavailableReferences = selected ? getUnavailableReferences(selected) : [];
+
+  const advisorChat = (
+    <Chat
+      key={teamId}
+      threadId={`team-${teamId}`}
+      className={classes.chatBody}
+      teamAdvisor={{ roster, battleFormat }}
+      emptyHint="Ask for a team review, a slot candidate, or a moveset comparison. The Advisor can check your current party, including unsaved edits, and preview changes without editing your team. Reference-data checks do not guarantee current regulation legality."
+    />
+  );
 
   return (
     <div className={classes.stage}>
@@ -872,22 +926,77 @@ function TeamEditor({
         </footer>
       </div>
 
-      <aside className={`${classes.frame} ${classes.chatFrame}`} aria-label="Team AI Advisor">
-        <header className={classes.topBar}>
-          <h2 className={classes.topBarTitle}>
+      {!isMobile && (
+        <aside className={`${classes.frame} ${classes.chatFrame}`} aria-label="Team AI Advisor">
+          <header className={classes.topBar}>
+            <h2 className={classes.topBarTitle}>
+              <span className={classes.topBarEmblem} aria-hidden="true" />
+              <span>AI ADVISOR</span>
+            </h2>
+          </header>
+
+          {advisorChat}
+        </aside>
+      )}
+
+      {isMobile && (
+        <>
+          <button
+            ref={advisorFabRef}
+            type="button"
+            className={`${classes.advisorFab} ${advisorOpen ? classes.advisorFabOpen : ""}`}
+            aria-expanded={advisorOpen}
+            aria-controls={advisorDialogId}
+            aria-label={advisorOpen ? "Close AI Advisor" : "Open AI Advisor"}
+            onClick={() => setAdvisorOpen((open) => !open)}
+          >
             <span className={classes.topBarEmblem} aria-hidden="true" />
             <span>AI ADVISOR</span>
-          </h2>
-        </header>
+          </button>
 
-        <Chat
-          key={teamId}
-          threadId={`team-${teamId}`}
-          className={classes.chatBody}
-          teamAdvisor={{ roster, battleFormat }}
-          emptyHint="Ask for a team review, a slot candidate, or a moveset comparison. The Advisor can check your current party, including unsaved edits, and preview changes without editing your team. Reference-data checks do not guarantee current regulation legality."
-        />
-      </aside>
+          <Dialog
+            id={advisorDialogId}
+            opened={advisorOpen}
+            keepMounted
+            withCloseButton={false}
+            zIndex={195}
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby={advisorTitleId}
+            className={classes.advisorDialog}
+            transitionProps={{ transition: "pop-bottom-right", duration: 160 }}
+            position={
+              isSmallViewport
+                ? {
+                    bottom: "calc(68px + env(safe-area-inset-bottom, 0px))",
+                    right: "calc(12px + env(safe-area-inset-right, 0px))",
+                  }
+                : {
+                    bottom: "calc(76px + env(safe-area-inset-bottom, 0px))",
+                    right: "calc(16px + env(safe-area-inset-right, 0px))",
+                  }
+            }
+          >
+            <header className={classes.topBar}>
+              <h2 id={advisorTitleId} className={classes.topBarTitle}>
+                <span className={classes.topBarEmblem} aria-hidden="true" />
+                <span>AI ADVISOR</span>
+              </h2>
+              <button
+                ref={advisorCloseRef}
+                type="button"
+                className={classes.advisorCloseButton}
+                aria-label="Close AI Advisor"
+                onClick={() => setAdvisorOpen(false)}
+              >
+                ×
+              </button>
+            </header>
+
+            {advisorChat}
+          </Dialog>
+        </>
+      )}
 
       <Modal
         opened={importModalOpen}

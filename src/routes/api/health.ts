@@ -1,10 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { healthyResponse } from "#vgclaw/lib/health.ts";
 
 export const Route = createFileRoute("/api/health")({
   server: {
     handlers: {
-      GET: () => healthyResponse(),
+      GET: () =>
+        new Response(JSON.stringify({ status: "healthy" }), {
+          status: 200,
+          headers: {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+          },
+        }),
     },
   },
 });
