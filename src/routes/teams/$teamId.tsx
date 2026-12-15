@@ -6,8 +6,9 @@ import PokemonSelect from "#vgclaw/components/PokemonSelect.tsx";
 import classes from "#vgclaw/components/teams/TeamEditor.module.css";
 import common from "#vgclaw/styles/EmeraldCommon.module.css";
 import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
+import { battleFormatSchema, type BattleFormat } from "#vgclaw/lib/teams/format.ts";
 import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
-import { Box, Button, Select, Slider, TextInput } from "@mantine/core";
+import { Box, Button, SegmentedControl, Select, Slider, TextInput } from "@mantine/core";
 import { Dex } from "@pkmn/dex";
 import { Sprites } from "@pkmn/img";
 import { createFileRoute } from "@tanstack/react-router";
@@ -41,6 +42,28 @@ const appearanceOptions = [
   { value: "standard", label: "Standard" },
   { value: "shiny", label: "Shiny" },
 ];
+
+const battleFormatOptions: Array<{ value: BattleFormat; label: string }> = [
+  { value: "doubles", label: "4v4 Doubles" },
+  { value: "singles", label: "6v6 Singles" },
+];
+
+const segmentedClassNames = {
+  root: classes.formatRoot,
+  indicator: classes.formatIndicator,
+  control: classes.formatControl,
+  label: classes.formatLabel,
+  input: classes.formatInput,
+};
+
+type TeamSnapshot = {
+  roster: Roster;
+  battleFormat: BattleFormat;
+};
+
+function isSameSnapshot(a: TeamSnapshot, b: TeamSnapshot): boolean {
+  return a.roster === b.roster && a.battleFormat === b.battleFormat;
+}
 
 const selectClassNames = {
   input: classes.selectInput,
@@ -90,24 +113,40 @@ function TeamPage() {
     );
   }
 
-  return <TeamEditor key={data.team.id} teamId={data.team.id} initialRoster={data.team.roster} />;
+  return (
+    <TeamEditor
+      key={data.team.id}
+      teamId={data.team.id}
+      initialRoster={data.team.roster}
+      initialBattleFormat={data.team.battleFormat}
+    />
+  );
 }
 
 function TeamEditor({
   teamId,
   initialRoster,
+  initialBattleFormat,
 }: Readonly<{
   teamId: string;
   initialRoster: Roster;
+  initialBattleFormat: BattleFormat;
 }>) {
   const [roster, setRoster] = useState<Roster>(() => initialRoster);
+  const [battleFormat, setBattleFormat] = useState<BattleFormat>(() => initialBattleFormat);
   const [activeIndex, setActiveIndex] = useState(0);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const saveTeamFn = useServerFn(saveTeam);
-  const latestRosterRef = useRef<Roster>(initialRoster);
-  const lastPersistedRosterRef = useRef<Roster>(initialRoster);
+  const latestSnapshotRef = useRef<TeamSnapshot>({
+    roster: initialRoster,
+    battleFormat: initialBattleFormat,
+  });
+  const lastPersistedSnapshotRef = useRef<TeamSnapshot>({
+    roster: initialRoster,
+    battleFormat: initialBattleFormat,
+  });
   const isSavingRef = useRef(false);
   const isMountedRef = useRef(true);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -130,7 +169,7 @@ function TeamEditor({
     }
 
     if (isSavingRef.current) return;
-    if (latestRosterRef.current === lastPersistedRosterRef.current) return;
+    if (isSameSnapshot(latestSnapshotRef.current, lastPersistedSnapshotRef.current)) return;
 
     isSavingRef.current = true;
     if (isMountedRef.current) {
@@ -139,10 +178,17 @@ function TeamEditor({
     }
 
     try {
-      while (isMountedRef.current && latestRosterRef.current !== lastPersistedRosterRef.current) {
-        const rosterToSave = latestRosterRef.current;
+      while (
+        isMountedRef.current &&
+        !isSameSnapshot(latestSnapshotRef.current, lastPersistedSnapshotRef.current)
+      ) {
+        const snapshotToSave = latestSnapshotRef.current;
         const result = await saveTeamFn({
-          data: { teamId, roster: rosterToSave },
+          data: {
+            teamId,
+            roster: snapshotToSave.roster,
+            battleFormat: snapshotToSave.battleFormat,
+          },
         });
 
         if (!isMountedRef.current) return;
@@ -159,7 +205,7 @@ function TeamEditor({
           return;
         }
 
-        lastPersistedRosterRef.current = rosterToSave;
+        lastPersistedSnapshotRef.current = snapshotToSave;
       }
 
       if (isMountedRef.current) {
@@ -183,9 +229,14 @@ function TeamEditor({
   });
 
   useEffect(() => {
-    latestRosterRef.current = roster;
+    const nextSnapshot: TeamSnapshot = { roster, battleFormat };
+    latestSnapshotRef.current = nextSnapshot;
 
-    if (roster === lastPersistedRosterRef.current) {
+    if (isSameSnapshot(nextSnapshot, lastPersistedSnapshotRef.current)) {
+      if (!isSavingRef.current) {
+        setSaveStatus((status) => (status === "saving" || status === "error" ? "idle" : status));
+        setSaveError(null);
+      }
       return;
     }
 
@@ -207,7 +258,7 @@ function TeamEditor({
         saveTimerRef.current = null;
       }
     };
-  }, [roster]);
+  }, [roster, battleFormat]);
 
   const selected = roster[activeIndex];
 
@@ -238,6 +289,20 @@ function TeamEditor({
             <span>POKéMON PARTY &amp; SUMMARY</span>
           </h1>
           <div className={classes.topBarMeta}>
+            <SegmentedControl
+              aria-label="Battle format"
+              size="xs"
+              withItemsBorders={false}
+              classNames={segmentedClassNames}
+              data={battleFormatOptions}
+              value={battleFormat}
+              onChange={(value) => {
+                const parsed = battleFormatSchema.safeParse(value);
+                if (parsed.success) {
+                  setBattleFormat(parsed.data);
+                }
+              }}
+            />
             <span className={classes.metaBadge}>PARTY {populatedCount}/6</span>
             <span className={`${classes.metaBadge} ${classes.metaBadgeHighlight}`}>
               {activeIndex === 0 ? "SLOT 1 · LEAD" : `SLOT ${activeIndex + 1}`}
@@ -659,7 +724,8 @@ function TeamEditor({
           key={teamId}
           threadId={`team-${teamId}`}
           className={classes.chatBody}
-          emptyHint="Ask about movesets, type matchups, items, or strategy. Your current party is not sent automatically."
+          teamAdvisor={{ roster, battleFormat }}
+          emptyHint="Ask about movesets, type matchups, items, or strategy. The Advisor can check your current party (including unsaved edits) when needed to give team feedback."
         />
       </aside>
     </div>

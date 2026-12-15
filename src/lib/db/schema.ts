@@ -1,4 +1,5 @@
-import { boolean, index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { battleFormats } from "#vgclaw/lib/teams/format.ts";
 import type { Roster } from "#vgclaw/lib/teams/roster.ts";
 
 export const user = pgTable("user", {
@@ -7,6 +8,9 @@ export const user = pgTable("user", {
   email: text().notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text(),
+  isAdmin: boolean("is_admin").notNull().default(false),
+  approved: boolean("approved").notNull().default(false),
+  discordUsername: text("discord_username"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at")
     .notNull()
@@ -73,6 +77,8 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
+export const teamBattleFormat = pgEnum("team_battle_format", battleFormats);
+
 export const team = pgTable(
   "team",
   {
@@ -81,6 +87,7 @@ export const team = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     roster: jsonb("roster").$type<Roster>().notNull(),
+    battleFormat: teamBattleFormat("battle_format").notNull().default("doubles"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")
       .notNull()

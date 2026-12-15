@@ -54,8 +54,21 @@ export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>)
     >
       <Stack gap="md" aria-busy={isSubmitting}>
         <Text size="md" style={{ color: "#242e2e", lineHeight: 1.35 }}>
-          Sign in with your Discord account to save teams and access your roster box.
+          Sign in with your Discord account to save teams and use the AI advisor.
         </Text>
+
+        <Alert
+          role="note"
+          style={{
+            borderColor: "var(--em-teal-border)",
+            backgroundColor: "#ebf6f4",
+            color: "#133832",
+            boxShadow: "inset 2px 2px 0 #ffffff, inset -2px -2px 0 #bce0da",
+          }}
+        >
+          New accounts require admin approval before you can access teams or chat. After signing in,
+          you can check your approval status from the header menu.
+        </Alert>
 
         {errorMessage && (
           <Alert color="red" role="alert" aria-live="assertive">

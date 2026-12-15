@@ -1,24 +1,82 @@
 import classes from "#vgclaw/components/chat/Chat.module.css";
+import { getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
+import type { BattleFormat } from "#vgclaw/lib/teams/format.ts";
+import type { Roster } from "#vgclaw/lib/teams/roster.ts";
 import { Typography } from "@mantine/core";
-import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { clientTools, fetchServerSentEvents, useChat } from "@tanstack/ai-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+export type TeamAdvisorContext = {
+  roster: Roster;
+  battleFormat: BattleFormat;
+};
 
 export type ChatProps = {
   threadId: string;
   className?: string;
   emptyHint?: string;
+  teamAdvisor?: TeamAdvisorContext;
 };
 
-export default function Chat({ threadId, className, emptyHint }: Readonly<ChatProps>) {
+// Read-only tool factory: binds an execute that reads the latest advisor
+// context through a getter, so the client tool never holds a stale snapshot
+// of the editor state. Module scope keeps render-phase ref access out of the
+// component.
+function createAdvisorTools(getAdvisor: () => TeamAdvisorContext | undefined) {
+  return clientTools(
+    getCurrentTeamToolDef.client(() => {
+      const advisor = getAdvisor();
+      if (advisor === undefined) {
+        throw new Error("The team editor is not available right now.");
+      }
+      return advisor;
+    }),
+  );
+}
+
+export default function Chat({ threadId, className, emptyHint, teamAdvisor }: Readonly<ChatProps>) {
   const [input, setInput] = useState("");
   const inputId = useId();
   const logRef = useRef<HTMLDivElement>(null);
 
+  // Latest advisor context, reachable from callbacks that can run long after
+  // the current render (client tool executions, queued sends, auto
+  // continuations), so the tool always reports the in-editor roster including
+  // unsaved edits instead of a snapshot captured when Chat mounted.
+  const advisorRef = useRef<TeamAdvisorContext | undefined>(teamAdvisor);
+  useEffect(() => {
+    advisorRef.current = teamAdvisor;
+  }, [teamAdvisor]);
+
+  // Created once after mount: the execute closure reads advisorRef through the
+  // getter, so it never goes stale. Only the team page passes teamAdvisor, so
+  // the tool is not declared on general chat threads.
+  const [advisorTools, setAdvisorTools] = useState<
+    ReturnType<typeof createAdvisorTools> | undefined
+  >(undefined);
+  useEffect(() => {
+    if (advisorTools === undefined && teamAdvisor !== undefined) {
+      setAdvisorTools(createAdvisorTools(() => advisorRef.current));
+    }
+  }, [advisorTools, teamAdvisor]);
+
+  // Hook-level forwardedProps are merged into every run's request body,
+  // including the auto-continuation run that follows a client tool result
+  // (a per-message body only covers the message that carried it). The server
+  // validates this per request to decide advisor mode and the system prompt.
+  const battleFormat = teamAdvisor?.battleFormat;
+  const forwardedProps = useMemo(
+    () => (battleFormat === undefined ? undefined : { battleFormat }),
+    [battleFormat],
+  );
+
   const { messages, sendMessage, isLoading, error, stop } = useChat({
     connection: fetchServerSentEvents("/api/chat"),
     threadId,
+    ...(advisorTools !== undefined ? { tools: advisorTools } : {}),
+    ...(forwardedProps !== undefined ? { forwardedProps } : {}),
   });
 
   const isBlank = input.trim() === "";
@@ -100,7 +158,12 @@ export default function Chat({ threadId, className, emptyHint }: Readonly<ChatPr
           if (isLoading || trimmed === "") {
             return;
           }
-          sendMessage(trimmed);
+
+          const advisor = advisorRef.current;
+          sendMessage(
+            trimmed,
+            advisor ? { body: { battleFormat: advisor.battleFormat } } : undefined,
+          );
           setInput("");
         }}
       >

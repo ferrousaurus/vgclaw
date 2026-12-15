@@ -1,0 +1,2 @@
+CREATE TYPE "team_battle_format" AS ENUM('doubles', 'singles');--> statement-breakpoint
+ALTER TABLE "team" ADD COLUMN "battle_format" "team_battle_format" DEFAULT 'doubles'::"team_battle_format" NOT NULL;

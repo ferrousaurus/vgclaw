@@ -2,18 +2,26 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { auth } from "#vgclaw/lib/auth.ts";
+import { getAccountAccess } from "#vgclaw/lib/account-access.ts";
 import db from "#vgclaw/lib/db/client.ts";
 import { team } from "#vgclaw/lib/db/schema.ts";
+import { battleFormatSchema } from "#vgclaw/lib/teams/format.ts";
 import { rosterSchema, type Roster } from "#vgclaw/lib/teams/roster.ts";
 
 /**
- * Resolves the current user id from the server-side session only.
- * Never trusts a client-supplied user id.
+ * Resolves the current user from the server-side session AND a fresh user
+ * table read. Never trusts a client-supplied user id or a stale session:
+ * users who are not admin-approved get the same "unauthenticated" response
+ * as signed-out users (existing UI treats both as "please log in").
  */
-async function currentUserId(): Promise<string | null> {
-  const session = await auth.api.getSession({ headers: getRequestHeaders() });
-  return session?.user?.id ?? null;
+async function currentApprovedUserId(): Promise<string | null> {
+  const access = await getAccountAccess(getRequestHeaders());
+
+  if (access === null || !access.approved) {
+    return null;
+  }
+
+  return access.id;
 }
 
 const teamIdValidator = z.object({ teamId: z.string() });
@@ -28,7 +36,7 @@ function isMalformedTeamId(teamId: string): boolean {
 }
 
 export const checkTeamSession = createServerFn({ method: "GET" }).handler(async () => {
-  const userId = await currentUserId();
+  const userId = await currentApprovedUserId();
 
   if (userId === null) {
     return { status: "unauthenticated" } as const;
@@ -38,7 +46,7 @@ export const checkTeamSession = createServerFn({ method: "GET" }).handler(async 
 });
 
 export const listTeams = createServerFn({ method: "GET" }).handler(async () => {
-  const userId = await currentUserId();
+  const userId = await currentApprovedUserId();
 
   if (userId === null) {
     return { status: "unauthenticated" } as const;
@@ -54,7 +62,7 @@ export const listTeams = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 export const createTeam = createServerFn({ method: "POST" }).handler(async () => {
-  const userId = await currentUserId();
+  const userId = await currentApprovedUserId();
 
   if (userId === null) {
     return { status: "unauthenticated" } as const;
@@ -69,7 +77,7 @@ export const createTeam = createServerFn({ method: "POST" }).handler(async () =>
 export const getTeam = createServerFn({ method: "GET" })
   .validator(teamIdValidator)
   .handler(async ({ data }) => {
-    const userId = await currentUserId();
+    const userId = await currentApprovedUserId();
 
     if (userId === null) {
       return { status: "unauthenticated" } as const;
@@ -89,7 +97,10 @@ export const getTeam = createServerFn({ method: "GET" })
       return { status: "forbidden" } as const;
     }
 
-    return { status: "ok", team: { id: found.id, roster: found.roster } } as const;
+    return {
+      status: "ok",
+      team: { id: found.id, roster: found.roster, battleFormat: found.battleFormat },
+    } as const;
   });
 
 export const saveTeam = createServerFn({ method: "POST" })
@@ -97,10 +108,11 @@ export const saveTeam = createServerFn({ method: "POST" })
     z.object({
       teamId: z.string(),
       roster: rosterSchema,
+      battleFormat: battleFormatSchema,
     }),
   )
   .handler(async ({ data }) => {
-    const userId = await currentUserId();
+    const userId = await currentApprovedUserId();
 
     if (userId === null) {
       return { status: "unauthenticated" } as const;
@@ -112,7 +124,7 @@ export const saveTeam = createServerFn({ method: "POST" })
 
     const [updated] = await db
       .update(team)
-      .set({ roster: data.roster })
+      .set({ roster: data.roster, battleFormat: data.battleFormat })
       .where(and(eq(team.id, data.teamId), eq(team.userId, userId)))
       .returning();
 
@@ -121,5 +133,8 @@ export const saveTeam = createServerFn({ method: "POST" })
       return { status: "forbidden" } as const;
     }
 
-    return { status: "ok", team: { id: updated.id, roster: updated.roster } } as const;
+    return {
+      status: "ok",
+      team: { id: updated.id, roster: updated.roster, battleFormat: updated.battleFormat },
+    } as const;
   });

@@ -1,20 +1,44 @@
+import { getAccountStatus } from "#vgclaw/lib/admin/server.ts";
 import { authClient } from "#vgclaw/lib/auth-client.ts";
-import { Alert, Avatar, Loader, Menu, Text, UnstyledButton } from "@mantine/core";
+import { Alert, Avatar, Button, Loader, Menu, Text, UnstyledButton } from "@mantine/core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import AdminModal from "./AdminModal.tsx";
 import classes from "./AppHeader.module.css";
 import AuthModal from "./AuthModal.tsx";
 
 export default function AppHeader() {
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const getAccountStatusFn = useServerFn(getAccountStatus);
+
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [menuOpened, setMenuOpened] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
   const user = session?.user ?? null;
   const displayName = user ? user.name?.trim() || user.email : "";
+
+  const accountStatusQuery = useQuery({
+    queryKey: ["account-status", user?.id ?? null],
+    queryFn: () => getAccountStatusFn(),
+    enabled: !isSessionPending && user !== null,
+    retry: 1,
+  });
+
+  const accountStatus =
+    user !== null && accountStatusQuery.isSuccess ? accountStatusQuery.data : null;
+  const isPendingApproval = accountStatus?.status === "pending";
+  const isAdmin = accountStatus?.status === "approved" && accountStatus.isAdmin === true;
+  const discordUsername =
+    accountStatus && accountStatus.status !== "unauthenticated"
+      ? accountStatus.discordUsername
+      : null;
 
   async function handleSignOut() {
     if (isSigningOut) return;
@@ -29,6 +53,9 @@ export default function AppHeader() {
         return;
       }
       setMenuOpened(false);
+      setAdminModalOpen(false);
+      queryClient.removeQueries({ queryKey: ["account-status"] });
+      queryClient.removeQueries({ queryKey: ["admin"] });
       await router.invalidate();
     } catch (error) {
       setSignOutError(
@@ -73,7 +100,7 @@ export default function AppHeader() {
           </nav>
         </div>
 
-        {isPending ? (
+        {isSessionPending ? (
           <UnstyledButton
             type="button"
             disabled
@@ -96,7 +123,7 @@ export default function AppHeader() {
             }}
             position="bottom-end"
             shadow="md"
-            width={248}
+            width={264}
           >
             <Menu.Target>
               <UnstyledButton
@@ -115,6 +142,7 @@ export default function AppHeader() {
                   />
                 </span>
                 <span className={classes.trainerName}>{displayName}</span>
+                {isPendingApproval && <span className={classes.pendingBadge}>PENDING</span>}
               </UnstyledButton>
             </Menu.Target>
 
@@ -124,9 +152,51 @@ export default function AppHeader() {
                   {user.name?.trim() || "Signed in"}
                 </Text>
                 <Text className={classes.menuEmail} truncate>
-                  {user.email}
+                  {discordUsername ? `@${discordUsername}` : user.email}
                 </Text>
+                {isAdmin && <span className={classes.adminBadge}>ADMIN</span>}
               </Menu.Label>
+
+              {isPendingApproval && (
+                <div className={classes.menuStatusBox} role="status" aria-live="polite">
+                  <span>Your account is waiting for admin approval.</span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="default"
+                    loading={accountStatusQuery.isFetching}
+                    disabled={accountStatusQuery.isFetching}
+                    onClick={() => void accountStatusQuery.refetch()}
+                  >
+                    {accountStatusQuery.isFetching ? "CHECKING..." : "REFRESH STATUS"}
+                  </Button>
+                </div>
+              )}
+
+              {accountStatusQuery.isError && (
+                <Alert
+                  color="red"
+                  role="alert"
+                  aria-live="assertive"
+                  mx="xs"
+                  my="xs"
+                  p="xs"
+                  fz="xs"
+                >
+                  <div>Unable to verify account status.</div>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="default"
+                    mt={6}
+                    loading={accountStatusQuery.isFetching}
+                    disabled={accountStatusQuery.isFetching}
+                    onClick={() => void accountStatusQuery.refetch()}
+                  >
+                    RETRY
+                  </Button>
+                </Alert>
+              )}
 
               {signOutError && (
                 <Alert
@@ -140,6 +210,20 @@ export default function AppHeader() {
                 >
                   {signOutError}
                 </Alert>
+              )}
+
+              {isAdmin && (
+                <>
+                  <Menu.Divider />
+                  <Menu.Item
+                    onClick={() => {
+                      setMenuOpened(false);
+                      setAdminModalOpen(true);
+                    }}
+                  >
+                    ADMIN PANEL
+                  </Menu.Item>
+                </>
               )}
 
               <Menu.Divider />
@@ -169,6 +253,7 @@ export default function AppHeader() {
       </div>
 
       <AuthModal opened={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+      {isAdmin && <AdminModal opened={adminModalOpen} onClose={() => setAdminModalOpen(false)} />}
     </>
   );
 }

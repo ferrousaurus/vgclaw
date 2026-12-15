@@ -1,4 +1,10 @@
 {
+  "compilerOptions": {
+    "paths": {
+      "#vgclaw/*": ["./src/*"],
+      "@pkmn/mods/*": ["./node_modules/@pkmn/mods/build/*"]
+    }
+  },
   "files": [],
   "references": [
     {

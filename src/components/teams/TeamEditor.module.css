@@ -684,6 +684,51 @@
   outline-offset: 2px;
 }
 
+/* Mantine SegmentedControl Emerald Overrides (scoped via classNames) */
+.formatRoot {
+  padding: 2px;
+  background-color: #142c20;
+  border: 2px solid #102018;
+  border-radius: 0;
+  box-shadow:
+    inset 1px 1px 0 #0d1c14,
+    inset -1px -1px 0 #35694e;
+}
+
+.formatIndicator {
+  background-color: #295c72;
+  border: 1px solid #102018;
+  border-radius: 0;
+  box-shadow: inset 1px 1px 0 #5ca4c0;
+}
+
+.formatControl::before {
+  display: none;
+}
+
+.formatLabel {
+  padding: 3px 10px;
+  color: #cfe3d5;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-shadow: 1px 1px 0 #0d1a14;
+  border-radius: 0;
+}
+
+.formatLabel:hover {
+  color: #f8f8f0;
+}
+
+.formatLabel[data-active="true"] {
+  color: #fff8d0;
+}
+
+.formatInput:focus-visible + .formatLabel {
+  outline: 2px solid #f8d038;
+  outline-offset: 1px;
+}
+
 /* Bottom Emerald Message Box */
 .messageBox {
   padding: 10px 14px;

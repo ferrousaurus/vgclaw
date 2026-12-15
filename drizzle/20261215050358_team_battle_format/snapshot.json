@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3d5f5133-95ca-4c4a-9d82-6fe7f39006f6",
+  "prevIds": [
+    "fe3b37b4-3cf4-42af-b524-abbc13d02eb4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "team_battle_format"
+      ],
+      "writes": [
+        "s|enum|public.team_battle_format",
+        "n|enum|public.team_battle_format",
+        "e|enum|public.team_battle_format",
+        "n|type|public.team_battle_format"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "team",
+        "battle_format"
+      ],
+      "writes": [
+        "s|col|public.team.battle_format",
+        "n|col|public.team.battle_format",
+        "e|col|public.team.battle_format"
+      ],
+      "reads": [
+        "n|tbl|public.team",
+        "n|sch|public",
+        "n|enum|public.team_battle_format"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "team_battle_format",
+        "values": [
+          "doubles",
+          "singles"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team",
+        "name": "battle_format",
+        "type": "team_battle_format",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'doubles'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

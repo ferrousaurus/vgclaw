@@ -1,0 +1,114 @@
+.section {
+  background-color: #ffffff;
+  border: 2px solid var(--em-border-frame);
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 var(--em-paper-lo);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--em-paper-lo);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--em-ink);
+  line-height: 1.15;
+}
+
+.pendingList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.pendingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  background-color: var(--em-paper);
+  border: 2px solid #96a496;
+  box-shadow: inset 1px 1px 0 #ffffff;
+}
+
+.userInfo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.userName {
+  font-size: 1.05rem;
+  color: var(--em-ink);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userDiscord {
+  font-size: 0.92rem;
+  color: var(--em-ink-muted);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emptyState {
+  padding: 12px;
+  background-color: var(--em-paper);
+  border: 2px dashed #96a496;
+  color: var(--em-ink-muted);
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+.loadingState {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  color: var(--em-ink-muted);
+  font-size: 0.98rem;
+}
+
+.helpText {
+  font-size: 0.92rem;
+  color: var(--em-ink-muted);
+  line-height: 1.35;
+  margin: 0;
+}
+
+.successAlert {
+  border-color: var(--em-green);
+  background-color: #eaf5ec;
+  color: #143d22;
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 #b8dfc4;
+}
+
+@media (max-width: 480px) {
+  .pendingRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
