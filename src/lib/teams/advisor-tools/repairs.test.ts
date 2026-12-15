@@ -44,7 +44,7 @@ test("normalization resolves local species/nature ids and flags absent/unknown/c
   if (alolan.status === "ok") assert.equal(alolan.assetKey, "Ninetales-Alola");
   const indeedee = resolveSpecies("indeedeef");
   assert.equal(indeedee.status, "ok");
-  if (indeedee.status === "ok") assert.equal(indeedee.assetKey, "Indeedee-Female");
+  if (indeedee.status === "ok") assert.equal(indeedee.assetKey, "Indeedee-F");
   const mega = resolveSpecies("Mega Venusaur");
   assert.equal(mega.status, "ok");
   if (mega.status === "ok") assert.equal(mega.isMegaForm, true);
@@ -172,27 +172,15 @@ test("lookup_battle_data search mode filters Ice learners, special Ice moves, li
     { kind: "species", learnsMove: "Ice Beam", regulation: "M-A", limit: 5 },
     resolver,
   );
-  assert.equal(filteredRegulation.status, "search_results");
-  for (const result of filteredRegulation.results as Array<{
-    regulationCheck: { requested: string; membershipInReferenceSnapshotTags: string };
-  }>) {
-    assert.equal(result.regulationCheck.requested, "Regulation M-A");
-    assert.equal(result.regulationCheck.membershipInReferenceSnapshotTags, "listed");
-  }
+  assert.equal(filteredRegulation.status, "unknown_regulation");
+  assert.deepEqual(filteredRegulation.knownSnapshotRegulations, []);
+  assert.deepEqual(filteredRegulation.results, []);
   const movesWithRegulation = await lookupBattleData(
     { kind: "move", types: ["Ice"], category: "Special", regulation: "M-A", limit: 2 },
     resolver,
   );
-  assert.equal(movesWithRegulation.status, "search_results");
-  assert.equal(
-    (movesWithRegulation.regulationFilter as { status: string }).status,
-    "not_recorded_for_kind",
-  );
-  for (const result of movesWithRegulation.results as Array<{
-    regulationCheck: { membershipInReferenceSnapshotTags: string };
-  }>) {
-    assert.equal(result.regulationCheck.membershipInReferenceSnapshotTags, "not_recorded");
-  }
+  assert.equal(movesWithRegulation.status, "unknown_regulation");
+  assert.deepEqual(movesWithRegulation.results, []);
   const unknownRegulation = await lookupBattleData(
     { kind: "species", learnsMove: "Ice Beam", regulation: "M-Z" },
     resolver,
@@ -231,10 +219,12 @@ test("lookup_battle_data search mode filters Ice learners, special Ice moves, li
   assert.equal(exactRegulation.status, "found");
   if (exactRegulation.status === "found") {
     const regulationCheck = exactRegulation.regulationCheck as {
+      requestedTagKnownInSnapshot: boolean;
       membershipInReferenceSnapshotTags: string;
       currentRegulationValidity: string;
     };
-    assert.equal(regulationCheck.membershipInReferenceSnapshotTags, "listed");
+    assert.equal(regulationCheck.requestedTagKnownInSnapshot, false);
+    assert.equal(regulationCheck.membershipInReferenceSnapshotTags, "unknown_tag");
     assert.equal(regulationCheck.currentRegulationValidity, "unknown");
   }
 });

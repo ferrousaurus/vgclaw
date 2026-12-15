@@ -69,9 +69,10 @@ export async function lookupBattleData(
   const baseMeta = createResultMeta(
     [
       "Lookups accept species names/Dex ids, move/ability/item names, or strict PokeAPI resource URLs; species URLs are normalized only as local slugs and never fetched.",
+      "Package-backed Champions data is authoritative; unknown move/ability/item references may resolve bounded PokeAPI backup details without asserting Champions availability or learnsets.",
     ],
     [
-      "Snapshot references are not live game data; absence from the snapshot is reported as not in reference snapshot, not universal current-game illegality.",
+      "Package references are not live game data; absence from the reference dataset is reported as not in the reference dataset, not universal current-game illegality.",
     ],
   );
   if (query === "")
@@ -237,11 +238,11 @@ async function searchBattleData(
 ): Promise<Record<string, unknown>> {
   const meta = createResultMeta(
     [
-      "Search mode filters only the local vendored reference snapshot; results are bounded and summaries never dump full learnsets.",
+      "Search mode filters only the local package-backed reference dataset without network lookup; results are bounded and summaries never dump full learnsets.",
       "Known type names, move categories, learnsMove, and ability filters are validated locally before searching.",
     ],
     [
-      "Search results are snapshot summaries, not current-regulation legality rulings or full battle sets.",
+      "Search results are package reference summaries, not current-regulation legality rulings or full battle sets.",
       `At most ${20} results are returned per search.`,
     ],
   );
@@ -334,7 +335,7 @@ async function searchBattleData(
         filter: "learnsMove",
         reference: learnsMoveInput,
         detail: resolved.reason,
-        message: `learnsMove filter "${learnsMoveInput}" could not be resolved in the reference snapshot (${resolved.reason}).`,
+        message: `learnsMove filter "${learnsMoveInput}" could not be resolved in the package reference dataset (${resolved.reason}).`,
         meta,
       };
     }
@@ -353,7 +354,7 @@ async function searchBattleData(
         filter: "ability",
         reference: abilityInput,
         detail: resolved.reason,
-        message: `ability filter "${abilityInput}" could not be resolved in the reference snapshot (${resolved.reason}).`,
+        message: `ability filter "${abilityInput}" could not be resolved in the package reference dataset (${resolved.reason}).`,
         meta,
       };
     }
@@ -372,7 +373,7 @@ async function searchBattleData(
         resultCount: 0,
         limit: Math.max(1, Math.min(Math.trunc(input.limit ?? 10), 20)),
         truncated: false,
-        message: `Regulation tag "${requestedTag}" is not known in this reference snapshot; cannot certify or filter search results for an unknown regulation.`,
+        message: `Regulation tag "${requestedTag}" is not recorded in the package reference dataset; cannot certify or filter search results for an unknown regulation.`,
         meta,
       };
     }
@@ -505,7 +506,7 @@ async function searchBattleData(
       caveat:
         requestedTag === null
           ? "No regulation filter requested; results are snapshot membership only."
-          : "Known snapshot tags filter species/items; moves/abilities do not record regulation tags and their membership is unknown, not valid.",
+          : "Known reference tags (if any) filter species/items; package data records no historical regulation tags, so membership is unknown, not valid.",
     },
     results,
     resultCount: results.length,
@@ -530,6 +531,8 @@ function buildLookupDetail(
       canonicalName: resolved.canonicalName,
       dexId: resolved.dexId,
       isMegaForm: resolved.isMegaForm,
+      referenceSource: "package",
+      packageAvailability: "in_reference_dataset",
       ...(selectedMega
         ? {
             mega: {
@@ -578,6 +581,12 @@ function buildLookupDetail(
       priority: resolved.entry.priority ?? 0,
       target: resolved.entry.target ?? null,
       effect: resolved.entry.effect ?? "",
+      ...(resolved.referenceSource
+        ? {
+            referenceSource: resolved.referenceSource,
+            packageAvailability: resolved.packageAvailability ?? null,
+          }
+        : {}),
     };
   }
   if (kind === "ability") {
@@ -598,6 +607,12 @@ function buildLookupDetail(
       spaModifier: resolved.entry.spaModifier ?? null,
       speedModifier: resolved.entry.speedModifier ?? null,
       abilityImmunity: describeAbilityImmunity(resolved.canonicalName),
+      ...(resolved.referenceSource
+        ? {
+            referenceSource: resolved.referenceSource,
+            packageAvailability: resolved.packageAvailability ?? null,
+          }
+        : {}),
     };
   }
   const resolved = resolution as Extract<
@@ -615,6 +630,12 @@ function buildLookupDetail(
     damageCondition: resolved.entry.damageCondition ?? null,
     speedModifier: resolved.entry.speedModifier ?? null,
     hpRestore: resolved.entry.hpRestore ?? null,
+    ...(resolved.referenceSource
+      ? {
+          referenceSource: resolved.referenceSource,
+          packageAvailability: resolved.packageAvailability ?? null,
+        }
+      : {}),
   };
 }
 
@@ -868,7 +889,7 @@ export async function getTypeMatchups(
     ],
     [
       "Ability immunities are listed separately and are not multiplied into the type-chart matchup values.",
-      "Move offensive profiles only use resolved snapshot move types; unresolved references are listed explicitly.",
+      "Move offensive profiles only use resolved reference move types; unresolved references are listed explicitly.",
       "With no species/types arguments, the tool analyzes the server-bound current roster instead of accepting model-provided roster input.",
     ],
   );

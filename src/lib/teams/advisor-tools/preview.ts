@@ -267,7 +267,7 @@ export async function previewTeamChange(
     [
       "No changes are written to the team editor or database; the user must apply accepted changes in the editor.",
       "Coverage impact is a type-chart comparison, not a damage calculation.",
-      "Snapshot legality does not establish current regulation legality; see legality.meta.rulesetScope.",
+      "Package reference legality does not establish current regulation legality; see legality.meta.rulesetScope.",
     ],
   );
   const before = cloneRoster(context.roster);
@@ -325,7 +325,7 @@ export async function previewTeamChange(
         before,
         species.status,
         species.status === "not_in_reference_snapshot"
-          ? `Species "${species.canonicalName ?? patch.species}" is not in the reference snapshot; snapshot absence is not a universal current-game illegality ruling.`
+          ? `Species "${species.canonicalName ?? patch.species}" is not in the package reference dataset; reference absence is not a universal current-game illegality ruling.`
           : `Species reference "${patch.species}" is unknown (${species.reason}).`,
         input.slot,
       );
@@ -391,7 +391,7 @@ export async function previewTeamChange(
           meta,
           before,
           ability.status,
-          `Ability reference "${patch.ability}" could not be resolved to a snapshot entry and editor identifier (${ability.reason}).`,
+          `Ability reference "${patch.ability}" could not be resolved to a package reference entry and editor identifier (${ability.reason}).`,
           input.slot,
         );
       }
@@ -408,7 +408,7 @@ export async function previewTeamChange(
           meta,
           before,
           item.status,
-          `Item reference "${patch.item}" could not be resolved to a snapshot entry and editor identifier (${item.reason}).`,
+          `Item reference "${patch.item}" could not be resolved to a package reference entry and editor identifier (${item.reason}).`,
           input.slot,
         );
       }
@@ -425,7 +425,7 @@ export async function previewTeamChange(
           meta,
           before,
           move.status,
-          `Move reference "${patch.move.id}" could not be resolved to a snapshot entry and editor identifier (${move.reason}).`,
+          `Move reference "${patch.move.id}" could not be resolved to a package reference entry and editor identifier (${move.reason}).`,
           input.slot,
         );
       }

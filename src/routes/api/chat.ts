@@ -1,10 +1,22 @@
 import { getAccountAccess } from "#vgclaw/lib/account-access.ts";
+import { reconcileChatHistory } from "#vgclaw/lib/chats/history.ts";
+import { getOwnedTeamChat, saveOwnedTeamChat } from "#vgclaw/lib/chats/storage.ts";
+import { persistChatStream } from "#vgclaw/lib/chats/stream.ts";
 import { parseAdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
 import { createAdvisorServerTools } from "#vgclaw/lib/teams/advisor-tools/index.ts";
 import { advisorSystemPrompt, getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
-import { chat, chatParamsFromRequest, toServerSentEventsResponse } from "@tanstack/ai";
+import {
+  chat,
+  chatParamsFromRequest,
+  convertMessagesToModelMessages,
+  modelMessagesToUIMessages,
+  toServerSentEventsResponse,
+} from "@tanstack/ai";
 import { openRouterText } from "@tanstack/ai-openrouter";
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+
+const teamChatSchema = z.object({ teamId: z.uuid(), chatId: z.uuid() });
 
 const jsonError = (status: number, code: string) =>
   new Response(JSON.stringify({ error: code }), {
@@ -28,7 +40,12 @@ export const Route = createFileRoute("/api/chat")({
           return jsonError(403, "pending");
         }
 
-        const params = await chatParamsFromRequest(request);
+        let params;
+        try {
+          params = await chatParamsFromRequest(request);
+        } catch {
+          return jsonError(400, "invalid_chat_request");
+        }
 
         // Editor state is untrusted input, not a database team identifier or
         // an authorization grant. Tools only analyze this request's snapshot.
@@ -37,11 +54,51 @@ export const Route = createFileRoute("/api/chat")({
           return jsonError(400, "invalid_advisor_context");
         }
 
-        const model = (request.headers.get("X-Model") ?? "meta/muse-ember-1.1:free") as Parameters<typeof openRouterText>[0];
+        const chatReference = params.forwardedProps?.teamChat;
+        const parsedChat = teamChatSchema.safeParse(chatReference);
+        if (chatReference !== undefined && !parsedChat.success) {
+          return jsonError(400, "invalid_team_chat");
+        }
+
+        const teamChat = parsedChat.success ? parsedChat.data : undefined;
+        const storedChat = teamChat
+          ? await getOwnedTeamChat(access.id, teamChat.teamId, teamChat.chatId)
+          : null;
+        if (teamChat && (storedChat === null || params.threadId !== teamChat.chatId)) {
+          return jsonError(403, "forbidden");
+        }
+
+        const incomingMessages = modelMessagesToUIMessages(
+          convertMessagesToModelMessages(params.messages),
+        );
+        const messages = storedChat
+          ? reconcileChatHistory(storedChat.messages, incomingMessages, getCurrentTeamToolDef.name)
+          : incomingMessages;
+        if (messages === null) {
+          return jsonError(409, "chat_changed_reload_required");
+        }
+
+        const savedChat =
+          teamChat && storedChat
+            ? await saveOwnedTeamChat(
+                access.id,
+                teamChat.teamId,
+                teamChat.chatId,
+                messages,
+                storedChat.revision,
+              )
+            : null;
+        if (teamChat && savedChat === null) {
+          return jsonError(409, "chat_changed_reload_required");
+        }
+
+        const model = (request.headers.get("X-Model") ?? "meta/muse-ember-1.1:free") as Parameters<
+          typeof openRouterText
+        >[0];
 
         const stream = chat({
           adapter: openRouterText(model),
-          messages: params.messages,
+          messages: teamChat ? messages : params.messages,
           threadId: params.threadId,
           runId: params.runId,
           ...(advisor.status === "advisor"
@@ -56,7 +113,26 @@ export const Route = createFileRoute("/api/chat")({
             : {}),
         });
 
-        return toServerSentEventsResponse(stream);
+        let revision = savedChat?.revision ?? 0;
+        const persistedStream = teamChat
+          ? persistChatStream(stream, messages, async (nextMessages) => {
+              const saved = await saveOwnedTeamChat(
+                access.id,
+                teamChat.teamId,
+                teamChat.chatId,
+                nextMessages,
+                revision,
+              );
+              if (saved === null) {
+                throw new Error(
+                  "This chat changed or is no longer available. Reopen it to continue.",
+                );
+              }
+              revision = saved.revision;
+            })
+          : stream;
+
+        return toServerSentEventsResponse(persistedStream);
       },
     },
   },

@@ -643,7 +643,7 @@ function buildDoublesBringFour(members: ResolvedMember[]) {
       required: 4,
       topModes: [],
       message:
-        "Doubles bring-four analysis requires at least 4 populated roster slots with resolved species in the reference snapshot; unresolved species are excluded from scored modes.",
+        "Doubles bring-four analysis requires at least 4 populated roster slots with resolved species in the package reference dataset; unresolved species are excluded from scored modes.",
     };
   }
   const subsets = combinations(resolvedMembers, 4)
@@ -734,7 +734,7 @@ export async function analyzeTeamStructure(
   const members = buildMembers(inspection);
   const meta = createResultMeta(
     [
-      "Team analysis is derived only from the server-bound roster snapshot and vendored reference snapshot.",
+      "Team analysis is derived only from the server-bound roster snapshot and installed package-backed @pkmn reference dataset.",
       "Roles, archetypes, pair evidence, win conditions, and bring-four subsets are transparent heuristics or hypotheses from confirmed data.",
       "Speed values use level 50, fixed 31 IVs, and native SP (0-32 per stat, 66 total): floor((baseSpeed + 20 + Spe SP) * nature modifier). Traditional EV math is not used. Unresolved natures yield unknown speed instead of assuming neutral.",
       "Conditional Mega-derived weather and speed abilities remain in conditional Mega profiles and tagged roles; they are excluded from base weather conflict evidence and base bring-four scoring.",

@@ -59,7 +59,7 @@ test("find_slot_candidates returns a bounded legal snapshot shortlist with trans
   assert.ok(!("moves" in candidates[0]));
 });
 
-test("find_slot_candidates excludes duplicate base species and applies known regulation snapshot filters", async () => {
+test("find_slot_candidates excludes duplicate base species and reports unknown regulation tags conservatively", async () => {
   const grass = await findSlotCandidates(
     doublesContext(),
     { slot: 2, types: ["Grass"] },
@@ -76,13 +76,9 @@ test("find_slot_candidates excludes duplicate base species and applies known reg
     { slot: 2, role: "Tailwind", regulation: "M-A" },
     { resolver },
   );
-  assert.equal(filtered.status, "ok");
-  const filteredCandidates = filtered.candidates as Array<{ regulations: string[] }>;
-  assert.ok(filteredCandidates.length >= 1);
-  for (const candidate of filteredCandidates) {
-    assert.ok(candidate.regulations.includes("Regulation M-A"));
-  }
-  assert.equal((filtered.regulationFilter as { appliedAsFilter: boolean }).appliedAsFilter, true);
+  assert.equal(filtered.status, "unknown_regulation");
+  assert.deepEqual(filtered.candidates, []);
+  assert.deepEqual(filtered.knownSnapshotRegulations, []);
 
   const unknownRegulation = await findSlotCandidates(
     doublesContext(),

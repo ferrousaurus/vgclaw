@@ -2,18 +2,26 @@ import classes from "#vgclaw/components/chat/Chat.module.css";
 import type { AdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
 import { getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
 import { Typography } from "@mantine/core";
-import { clientTools, fetchServerSentEvents, useChat } from "@tanstack/ai-react";
+import { clientTools, fetchServerSentEvents, type UIMessage, useChat } from "@tanstack/ai-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 export type TeamAdvisorContext = AdvisorContext;
 
+export type TeamChatRef = {
+  teamId: string;
+  chatId: string;
+};
+
 export type ChatProps = {
   threadId: string;
+  initialMessages?: Array<UIMessage>;
   className?: string;
   emptyHint?: string;
   teamAdvisor?: TeamAdvisorContext;
+  teamChat?: TeamChatRef;
+  onLoadingChange?: (isLoading: boolean) => void;
 };
 
 // Read-only tool factory: binds an execute that reads the latest advisor
@@ -32,7 +40,15 @@ function createAdvisorTools(getAdvisor: () => TeamAdvisorContext | undefined) {
   );
 }
 
-export default function Chat({ threadId, className, emptyHint, teamAdvisor }: Readonly<ChatProps>) {
+export default function Chat({
+  threadId,
+  initialMessages,
+  className,
+  emptyHint,
+  teamAdvisor,
+  teamChat,
+  onLoadingChange,
+}: Readonly<ChatProps>) {
   const [input, setInput] = useState("");
   const inputId = useId();
   const logRef = useRef<HTMLDivElement>(null);
@@ -63,21 +79,34 @@ export default function Chat({ threadId, className, emptyHint, teamAdvisor }: Re
   // (a per-message body only covers the message that carried it). The server
   // validates the roster as well as the format on every request. Server tools
   // can therefore analyze unsaved edits without loading a persisted team.
-  const forwardedProps = useMemo(
-    () => (teamAdvisor === undefined ? undefined : { ...teamAdvisor }),
-    [teamAdvisor],
-  );
+  const forwardedProps = useMemo(() => {
+    if (teamAdvisor === undefined && teamChat === undefined) {
+      return undefined;
+    }
+    return {
+      ...(teamAdvisor !== undefined ? teamAdvisor : {}),
+      ...(teamChat !== undefined ? { teamChat } : {}),
+    };
+  }, [teamAdvisor, teamChat]);
 
   const { messages, sendMessage, isLoading, error, stop } = useChat({
     connection: fetchServerSentEvents("/api/chat", {
       headers: {
         "X-Model": "meta/muse-ember-1.1:free",
-      }
+      },
     }),
     threadId,
+    ...(initialMessages !== undefined ? { initialMessages } : {}),
     ...(advisorTools !== undefined ? { tools: advisorTools } : {}),
     ...(forwardedProps !== undefined ? { forwardedProps } : {}),
   });
+
+  useEffect(() => {
+    onLoadingChange?.(isLoading);
+    return () => {
+      onLoadingChange?.(false);
+    };
+  }, [isLoading, onLoadingChange]);
 
   const isBlank = input.trim() === "";
 
@@ -146,7 +175,9 @@ export default function Chat({ threadId, className, emptyHint, teamAdvisor }: Re
 
       {error && (
         <div role="alert" className={classes.error}>
-          Could not get a reply right now. Please try again.
+          {teamChat !== undefined
+            ? "Could not get a reply or save this chat. Go Back and reopen it before trying again."
+            : "Could not get a reply right now. Please try again."}
         </div>
       )}
 
@@ -160,7 +191,14 @@ export default function Chat({ threadId, className, emptyHint, teamAdvisor }: Re
           }
 
           const advisor = advisorRef.current;
-          sendMessage(trimmed, advisor ? { body: { ...advisor } } : undefined);
+          const body =
+            advisor !== undefined || teamChat !== undefined
+              ? {
+                  ...(advisor !== undefined ? advisor : {}),
+                  ...(teamChat !== undefined ? { teamChat } : {}),
+                }
+              : undefined;
+          sendMessage(trimmed, body ? { body } : undefined);
           setInput("");
         }}
       >

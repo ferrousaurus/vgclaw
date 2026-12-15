@@ -1,4 +1,15 @@
-import { boolean, index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { UIMessage } from "@tanstack/ai";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { battleFormats } from "#vgclaw/lib/teams/format.ts";
 import type { Roster } from "#vgclaw/lib/teams/roster.ts";
 
@@ -95,4 +106,23 @@ export const team = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [index("team_userId_idx").on(table.userId)],
+);
+
+export const teamChat = pgTable(
+  "team_chat",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => team.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default("New chat"),
+    messages: jsonb("messages").$type<UIMessage[]>().notNull().default([]),
+    revision: integer("revision").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [index("team_chat_teamId_updatedAt_idx").on(table.teamId, table.updatedAt)],
 );

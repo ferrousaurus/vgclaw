@@ -172,10 +172,10 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
   const lookupBattleDataDef = toolDefinition({
     name: "lookup_battle_data",
     description:
-      "Look up one Pokémon species, move, ability, or held item in the vendored Pokémon Champions reference snapshot, or run a bounded search (max 20 results). " +
-      "Exact lookups accept local names/Dex ids or strict PokeAPI resource URLs; unknown references are reported as unknown or not in the reference snapshot. " +
-      "Search mode accepts optional query plus kind, known type filter (species/move), move category, species learnsMove/ability filters, and optional known regulation tag; unknown filters are reported and never guessed. " +
-      "Reports dataset membership and snapshot regulation tags separately from current regulation validity (always unknown). Read-only.",
+      "Look up one Pokémon species, move, ability, or held item in the package-backed Pokémon Champions reference dataset (@pkmn/dex and @pkmn/mods/champions), or run a bounded search (max 20 results). " +
+      "Exact lookups accept local names/Dex ids or strict PokeAPI resource URLs; unknown move/ability/item references may use bounded PokeAPI backup details, while species stay package-only. Unknown references are reported as unknown or not in the reference dataset. " +
+      "Search mode accepts optional query plus kind, known type filter (species/move), move category, species learnsMove/ability filters, and optional regulation tag; unknown filters are reported and never guessed. " +
+      "Package data records no historical regulation tags; membership and current regulation validity are always unknown. Read-only.",
     inputSchema: z
       .object({
         query: z.string().min(1).max(300).optional().meta({
@@ -186,7 +186,8 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
           .optional()
           .meta({ description: "Resource kind; optional for exact ambiguity checks" }),
         regulation: z.string().max(80).optional().meta({
-          description: "Optional historical snapshot regulation tag; unknown tags yield unknown",
+          description:
+            "Optional regulation tag; package data records no tags, so tags yield unknown",
         }),
         types: z
           .array(z.string().max(30))
@@ -202,12 +203,12 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
           .string()
           .max(120)
           .optional()
-          .meta({ description: "Search filter: species that can learn this snapshot move" }),
+          .meta({ description: "Search filter: species that can learn this reference move" }),
         ability: z
           .string()
           .max(400)
           .optional()
-          .meta({ description: "Search filter: species with this snapshot ability" }),
+          .meta({ description: "Search filter: species with this reference ability" }),
         limit: z
           .number()
           .int()
@@ -250,15 +251,15 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
   const checkTeamLegalityDef = toolDefinition({
     name: "check_team_legality",
     description:
-      "Validate the server-bound current team roster against the reference snapshot. " +
+      "Validate the server-bound current team roster against the package-backed reference dataset. " +
       "Checks species/move/ability/item references, learnsets, abilities, Mega Stone compatibility, duplicate base species/items/moves, and the 32-per-stat / 66-total stat-point budget. " +
       "Partial sets are allowed and reported as incomplete; unresolved references are reported as unknown. " +
-      "Does not write changes and does not establish current regulation legality.",
+      "Does not write changes and does not establish current regulation legality; package data records no historical regulation tags.",
     inputSchema: z
       .object({
         regulation: z.string().max(80).optional().meta({
           description:
-            "Optional historical snapshot regulation tag; unknown tags yield unknown membership",
+            "Optional regulation tag; package data records no tags, so tags yield unknown membership",
         }),
       })
       .strict(),
@@ -406,8 +407,8 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
   const findSlotCandidatesDef = toolDefinition({
     name: "find_slot_candidates",
     description:
-      "Return a shortlist of at most 3 species-only candidates from the reference snapshot matching a requested role, type, or gap for one roster slot. " +
-      "Scoring is transparent and includes trade-offs; excludes duplicate base species and can filter by known historical snapshot regulation tag. " +
+      "Return a shortlist of at most 3 species-only candidates from the package reference dataset matching a requested role, type, or gap for one roster slot. " +
+      "Scoring is transparent and includes trade-offs; excludes duplicate base species and does not invent historical regulation membership (package data records no regulation tags). " +
       "Does not generate a full moveset, item, ability, or SP spread; the model explains the choices. Unknown regulation tags yield unknown, not valid. Read-only.",
     inputSchema: z
       .object({
@@ -421,7 +422,7 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
           .string()
           .max(120)
           .optional()
-          .meta({ description: "Role keyword or exact snapshot move/ability name" }),
+          .meta({ description: "Role keyword or exact reference move/ability name" }),
         types: z.array(z.string().max(30)).min(1).max(2).optional(),
         gap: z
           .string()

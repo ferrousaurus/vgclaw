@@ -89,7 +89,7 @@ function failedMessage(
     return {
       code: `${kind}_not_in_reference_snapshot`,
       severity: "unknown",
-      message: `${kind} "${resolution.canonicalName ?? raw}" is not in the reference snapshot; snapshot absence is not a universal current-game illegality ruling.`,
+      message: `${kind} "${resolution.canonicalName ?? raw}" is not in the package reference dataset; absence from the package reference dataset is not a universal current-game illegality ruling.`,
     };
   }
   if (resolution.status === "resolution_unavailable") {
@@ -180,7 +180,7 @@ export async function inspectRoster(
         "species_not_in_reference_snapshot",
         "unknown",
         "species",
-        `Species "${rawSlot.id}" is known to Dex as ${species.canonicalName ?? rawSlot.id} but is not in the reference snapshot; snapshot absence is not a universal current-game illegality ruling.`,
+        `Species "${rawSlot.id}" is known to Dex as ${species.canonicalName ?? rawSlot.id} but is not in the package reference dataset; absence from the package reference dataset is not a universal current-game illegality ruling.`,
       );
     } else {
       push(
@@ -215,7 +215,15 @@ export async function inspectRoster(
         issueCodes: [],
       };
       if (resolution.status === "ok") {
-        if (
+        if (resolution.packageAvailability === "not_in_reference_dataset") {
+          ability.issueCodes.push("ability_package_availability_unknown");
+          push(
+            "ability_package_availability_unknown",
+            "unknown",
+            "ability",
+            `Ability "${resolution.canonicalName}" resolved only from PokeAPI backup; its Pokémon Champions availability is unknown in the package reference dataset.`,
+          );
+        } else if (
           species.status === "ok" &&
           !species.entry.abilities.includes(resolution.canonicalName)
         ) {
@@ -224,7 +232,7 @@ export async function inspectRoster(
             "ability_not_in_species_list",
             "error",
             "ability",
-            `Ability "${resolution.canonicalName}" is not in ${species.canonicalName}'s snapshot ability list (${species.entry.abilities.join(", ")}).`,
+            `Ability "${resolution.canonicalName}" is not in ${species.canonicalName}'s reference ability list (${species.entry.abilities.join(", ")}).`,
           );
         }
       } else {
@@ -259,7 +267,15 @@ export async function inspectRoster(
         issueCodes: [],
       };
       if (resolution.status === "ok") {
-        if (resolution.entry.category === "Mega Stone" && species.status === "ok") {
+        if (resolution.packageAvailability === "not_in_reference_dataset") {
+          item.issueCodes.push("item_package_availability_unknown");
+          push(
+            "item_package_availability_unknown",
+            "unknown",
+            "item",
+            `Item "${resolution.canonicalName}" resolved only from PokeAPI backup; its Pokémon Champions availability is unknown in the package reference dataset.`,
+          );
+        } else if (resolution.entry.category === "Mega Stone" && species.status === "ok") {
           const matchingMega = species.entry.mega?.find(
             (mega) => mega.item === resolution.canonicalName,
           );
@@ -269,7 +285,7 @@ export async function inspectRoster(
               "mega_stone_incompatible",
               "error",
               "item",
-              `Held Mega Stone "${resolution.canonicalName}" does not match a Mega form for ${species.canonicalName} in the snapshot.`,
+              `Held Mega Stone "${resolution.canonicalName}" does not match a Mega form for ${species.canonicalName} in the package reference dataset.`,
             );
           } else {
             megaForm = matchingMega;
@@ -284,7 +300,7 @@ export async function inspectRoster(
                 "mega_ability_mismatch",
                 "warning",
                 "ability",
-                `Mega ${matchingMega.name} uses ${matchingMega.ability} in the snapshot; base-form ability ${ability.canonicalName} remains the pre-Mega ability and is checked against the base list.`,
+                `Mega ${matchingMega.name} uses ${matchingMega.ability} in the package reference dataset; base-form ability ${ability.canonicalName} remains the pre-Mega ability and is checked against the base list.`,
               );
             }
           }
@@ -330,13 +346,24 @@ export async function inspectRoster(
         } else {
           seenMoves.set(resolution.canonicalName, moveIndex + 1);
         }
-        if (species.status === "ok" && !species.entry.moves.includes(resolution.canonicalName)) {
+        if (resolution.packageAvailability === "not_in_reference_dataset") {
+          inspected.issueCodes.push("move_package_availability_unknown");
+          push(
+            "move_package_availability_unknown",
+            "unknown",
+            `moves[${moveIndex + 1}]`,
+            `Move "${resolution.canonicalName}" resolved only from PokeAPI backup; its Pokémon Champions availability and learnset membership are unknown in the package reference dataset.`,
+          );
+        } else if (
+          species.status === "ok" &&
+          !species.entry.moves.includes(resolution.canonicalName)
+        ) {
           inspected.issueCodes.push("move_not_in_learnset");
           push(
             "move_not_in_learnset",
             "error",
             `moves[${moveIndex + 1}]`,
-            `Move "${resolution.canonicalName}" is in the snapshot but not in ${species.canonicalName}'s snapshot learnset.`,
+            `Move "${resolution.canonicalName}" is in the reference moves list but not in ${species.canonicalName}'s reference learnset.`,
           );
         }
       } else {

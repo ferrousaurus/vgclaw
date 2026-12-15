@@ -98,12 +98,12 @@ export async function findSlotCandidates(
   );
   const meta = createResultMeta(
     [
-      "Candidates are species-only shortlist entries from the reference snapshot matching requested role/type/gap criteria; no full moveset, item, ability, or SP spread is generated.",
+      "Candidates are species-only shortlist entries from the package reference dataset matching requested role/type/gap criteria; no full moveset, item, ability, or SP spread is generated.",
       "Role matches use species learnset/ability/stat heuristics; covering moves listed are learnset capabilities, not selected moves.",
     ],
     [
       "Shortlist scoring is transparent heuristic ranking, not battle simulation or computed damage.",
-      "Snapshot membership and historical regulation tags do not establish legality in the current game regulation.",
+      "Package reference membership does not establish legality in the current game regulation; package data records no historical regulation tags.",
       "At most 3 candidates are returned; the model must explain choices and trade-offs to the user.",
     ],
   );
@@ -155,9 +155,9 @@ export async function findSlotCandidates(
     knownInSnapshot: null,
     status: "not_requested",
     appliedAsFilter: false,
-    candidatePool: "all snapshot species entries",
+    candidatePool: "all package reference species entries",
     caveat:
-      "No regulation filter requested; candidates are snapshot entries only and are not a current-regulation legality claim.",
+      "No regulation filter requested; candidates are package reference entries only and are not a current-regulation legality claim.",
   };
   let requestedTag: string | null = null;
   if (input.regulation !== undefined && input.regulation.trim() !== "") {
@@ -168,7 +168,7 @@ export async function findSlotCandidates(
         requestedRegulation: requestedTag,
         knownSnapshotRegulations: snapshotRegulations,
         candidates: [],
-        message: `Regulation tag "${requestedTag}" is not known in this reference snapshot; cannot filter or certify candidates for an unknown regulation.`,
+        message: `Regulation tag "${requestedTag}" is not recorded in the package reference dataset; cannot filter or certify candidates for an unknown regulation.`,
         meta,
       };
     }
@@ -177,9 +177,9 @@ export async function findSlotCandidates(
       knownInSnapshot: true,
       status: "applied_snapshot_filter",
       appliedAsFilter: true,
-      candidatePool: "snapshot species whose historical regulation tags include the requested tag",
+      candidatePool: "package reference species with recorded regulation tags",
       caveat:
-        "Filtering uses historical snapshot regulation tags; it does not establish current-regulation legality.",
+        "Filtering uses recorded reference tags when present; package data records no historical regulation tags, so filtering does not establish current-regulation legality.",
     };
   }
 

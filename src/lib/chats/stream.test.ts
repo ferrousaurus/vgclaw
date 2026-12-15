@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  convertMessagesToModelMessages,
+  chatParamsFromRequestBody,
+  modelMessagesToUIMessages,
+  uiMessagesToWire,
+  type StreamChunk,
+  type UIMessage,
+} from "@tanstack/ai";
+import { persistChatStream } from "#vgclaw/lib/chats/stream.ts";
+
+const userMessage: UIMessage = {
+  id: "question",
+  role: "user",
+  parts: [{ type: "text", content: "Review this team" }],
+};
+
+async function* events(chunks: StreamChunk[]) {
+  yield* chunks;
+}
+
+// These JSON wire fixtures use the AG-UI enum's serialized string values.
+const reply = [
+  { type: "RUN_STARTED", threadId: "chat", runId: "run" },
+  { type: "TEXT_MESSAGE_START", messageId: "answer", role: "assistant" },
+  { type: "TEXT_MESSAGE_CONTENT", messageId: "answer", delta: "Try " },
+  { type: "TEXT_MESSAGE_CONTENT", messageId: "answer", delta: "Pikachu." },
+  { type: "TEXT_MESSAGE_END", messageId: "answer" },
+  { type: "RUN_FINISHED", threadId: "chat", runId: "run" },
+] as StreamChunk[];
+
+async function roundTripMessages(messages: UIMessage[]) {
+  const parsed = await chatParamsFromRequestBody({
+    threadId: "chat",
+    runId: "run",
+    messages: uiMessagesToWire(messages),
+    tools: [],
+    context: [],
+  });
+  return modelMessagesToUIMessages(convertMessagesToModelMessages(parsed.messages));
+}
+
+test("delivered text and completed replies are already saved and reloadable", async () => {
+  let stored: UIMessage[] = [userMessage];
+  const delivered: StreamChunk[] = [];
+  for await (const chunk of persistChatStream(events(reply), [userMessage], async (messages) => {
+    stored = structuredClone(messages);
+  })) {
+    delivered.push(chunk);
+    if (chunk.type === "TEXT_MESSAGE_CONTENT") {
+      assert.ok(JSON.stringify(stored).includes(chunk.delta));
+    }
+    if (chunk.type === "RUN_FINISHED") {
+      assert.equal(stored[1].id, "answer");
+      assert.ok(JSON.stringify(stored).includes("Try Pikachu."));
+    }
+  }
+  assert.deepEqual(delivered, reply);
+  const reloaded = JSON.parse(JSON.stringify(stored));
+  const roundTrip = await roundTripMessages(reloaded);
+  assert.deepEqual(
+    roundTrip.map(({ id }) => id),
+    ["question", "answer"],
+  );
+  assert.ok(JSON.stringify(roundTrip).includes("Try Pikachu."));
+});
+
+test("Stop preserves all text already delivered without needing a terminal event", async () => {
+  let stored: UIMessage[] = [];
+  for await (const chunk of persistChatStream(events(reply), [userMessage], async (messages) => {
+    stored = structuredClone(messages);
+  })) {
+    if (chunk.type === "TEXT_MESSAGE_CONTENT") break;
+  }
+  assert.ok(JSON.stringify(stored).includes("Try "));
+  assert.ok(!JSON.stringify(stored).includes("Pikachu."));
+});
+
+test("tool calls and results survive storage and the request wire round-trip", async () => {
+  const chunks = [
+    reply[0],
+    {
+      type: "TOOL_CALL_START",
+      toolCallId: "tool",
+      toolCallName: "get_current_team",
+      parentMessageId: "answer",
+    },
+    { type: "TOOL_CALL_ARGS", toolCallId: "tool", delta: "{}" },
+    { type: "TOOL_CALL_END", toolCallId: "tool" },
+    { type: "TOOL_CALL_RESULT", messageId: "result", toolCallId: "tool", content: '{"roster":[]}' },
+    reply[5],
+  ] as StreamChunk[];
+  let stored: UIMessage[] = [];
+  for await (const _chunk of persistChatStream(events(chunks), [userMessage], async (messages) => {
+    stored = structuredClone(messages);
+  })) {
+    /* Drain the stream. */
+  }
+  const reloaded = await roundTripMessages(stored);
+  const assistant = reloaded.find(({ role }) => role === "assistant");
+  assert.ok(assistant?.parts.some((part) => part.type === "tool-call" && part.id === "tool"));
+  assert.ok(JSON.stringify(assistant).includes("roster"));
+});
+
+test("failed storage never delivers unsaved content as a successful reply", async () => {
+  const delivered: StreamChunk[] = [];
+  await assert.rejects(async () => {
+    for await (const chunk of persistChatStream(events(reply), [userMessage], async () => {
+      throw new Error("Storage unavailable");
+    }))
+      delivered.push(chunk);
+  }, /Storage unavailable/);
+  assert.ok(
+    !delivered.some(({ type }) => type === "TEXT_MESSAGE_CONTENT" || type === "RUN_FINISHED"),
+  );
+});

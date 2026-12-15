@@ -53,6 +53,8 @@ test("advisor policy covers evidence tools, user decisions, and format boundarie
   }
   assert.ok(doubles.includes("Advance one team-building decision"));
   assert.ok(doubles.includes("All tools are read-only"));
+  assert.ok(doubles.includes("@pkmn/* packages as the source of truth"));
+  assert.ok(doubles.includes("never override package values with PokeAPI data"));
   assert.ok(doubles.includes("not proof of current regulation legality"));
   assert.ok(doubles.includes("4v4 DOUBLES"));
   assert.ok(singles.includes("6v6 SINGLES"));

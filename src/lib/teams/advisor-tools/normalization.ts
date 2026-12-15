@@ -1,9 +1,9 @@
-import { Dex } from "@pkmn/dex";
 import {
   abilitiesByKey,
   itemsByKey,
   movesByKey,
   pokemonByKey,
+  referenceDex,
   type AbilityEntry,
   type ItemEntry,
   type MegaEntry,
@@ -15,11 +15,12 @@ import {
   createDefaultPokeApiResolver,
   parsePokeApiResourceUrl,
   type PokeApiLookupResult,
+  type PokeApiResourceDetails,
   type PokeApiResourceKind,
   type PokeApiResourceResolver,
 } from "#vgclaw/lib/teams/advisor-tools/pokeapi.ts";
 
-export const dex = Dex.forGen(9);
+export const dex = referenceDex;
 
 export type SpeciesResolution =
   | {
@@ -53,6 +54,8 @@ export type ResourceResolution<T> =
       editorId: string;
       editorUrl: string;
       entry: T;
+      referenceSource?: "package" | "pokeapi_backup";
+      packageAvailability?: "in_reference_dataset" | "not_in_reference_dataset";
     }
   | {
       status: "not_in_reference_snapshot";
@@ -313,6 +316,134 @@ function mapPokeApiFailure<T>(
   return { status: "resolution_unavailable", kind, input: safeInput(input), reason: result.reason };
 }
 
+function normalizePokeApiMoveType(type: string): string {
+  const known = dex.types.get(type);
+  return known.exists && known.name !== "Stellar" ? known.name : type;
+}
+
+function normalizePokeApiItemCategory(category: string | null): string {
+  if (category === null || category.trim() === "") return "Unknown";
+  const slug = category.trim().toLowerCase();
+  if (slug === "mega-stones") return "Mega Stone";
+  if (slug === "berries") return "Berry";
+  if (
+    slug === "held-items" ||
+    slug === "choice" ||
+    slug === "type-enhancement" ||
+    slug === "plates" ||
+    slug === "species-specific" ||
+    slug === "jewels" ||
+    slug === "bad-held-items"
+  ) {
+    return "Hold Item";
+  }
+  return category;
+}
+
+function buildPokeApiBackupEntry<T>(
+  kind: PokeApiResourceKind,
+  details: PokeApiResourceDetails | undefined,
+): T | null {
+  if (kind === "move") {
+    if (!details || details.kind !== "move" || !details.type || !details.category) return null;
+    const entry: MoveEntry = {
+      type: normalizePokeApiMoveType(details.type),
+      category: details.category,
+      power: details.power,
+      accuracy: details.accuracy,
+      pp: details.pp,
+      priority: details.priority,
+      ...(details.target ? { target: details.target } : {}),
+      effect: details.effect,
+    };
+    return entry as T;
+  }
+  if (kind === "ability") {
+    if (!details || details.kind !== "ability") return null;
+    return { effect: details.effect } as T;
+  }
+  if (!details || details.kind !== "item") return null;
+  const entry: ItemEntry = {
+    category: normalizePokeApiItemCategory(details.category),
+    effect: details.effect,
+  };
+  return entry as T;
+}
+
+function pokeApiDisplayName(lookup: Extract<PokeApiLookupResult, { status: "ok" }>): string {
+  if (lookup.displayName) return lookup.displayName;
+  return lookup.name
+    .split("-")
+    .filter((part) => part !== "")
+    .map((part) => part[0]!.toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function resolvePokeApiFallback<T>(
+  kind: PokeApiResourceKind,
+  input: string,
+  lookup: Extract<PokeApiLookupResult, { status: "ok" }>,
+  options: {
+    assetMap: Record<string, T>;
+    dexLookup: (value: string) => { exists: boolean; name: string; id: string };
+  },
+  localFailure: {
+    status: "not_in_reference_snapshot" | "unknown_reference";
+    canonicalName?: string;
+    reason: string;
+  } | null,
+  explicitResource: boolean,
+): ResourceResolution<T> {
+  if (localFailure?.status === "not_in_reference_snapshot") {
+    return {
+      status: localFailure.status,
+      kind,
+      input: safeInput(input),
+      ...(localFailure.canonicalName ? { canonicalName: localFailure.canonicalName } : {}),
+      reason: localFailure.reason,
+    };
+  }
+  if (lookup.details === undefined) {
+    if (!explicitResource && localFailure !== null) {
+      return {
+        status: localFailure.status,
+        kind,
+        input: safeInput(input),
+        ...(localFailure.canonicalName ? { canonicalName: localFailure.canonicalName } : {}),
+        reason: localFailure.reason,
+      };
+    }
+    return {
+      status: "resolution_unavailable",
+      kind,
+      input: safeInput(input),
+      reason: "pokeapi_backup_details_unavailable",
+    };
+  }
+  const entry = buildPokeApiBackupEntry<T>(kind, lookup.details);
+  if (entry === null) {
+    return {
+      status: "resolution_unavailable",
+      kind,
+      input: safeInput(input),
+      reason: "pokeapi_backup_details_unavailable",
+    };
+  }
+  const canonicalName = pokeApiDisplayName(lookup);
+  return {
+    status: "ok",
+    kind,
+    input: safeInput(input),
+    canonicalName,
+    assetKey: canonicalName,
+    editorId: resolveCanonicalEditorId(canonicalName, options.dexLookup),
+    editorUrl: lookup.canonicalUrl,
+    entry,
+    referenceSource: "pokeapi_backup",
+    packageAvailability: "not_in_reference_dataset",
+  };
+}
+
 async function resolvePokeApiBackedResource<T>(
   kind: PokeApiResourceKind,
   input: string,
@@ -327,6 +458,34 @@ async function resolvePokeApiBackedResource<T>(
   const trimmed = input.trim();
   if (trimmed === "")
     return { status: "unknown_reference", kind, input, reason: "empty_reference" };
+
+  const localOk = (
+    local: { assetKey: string; canonicalName: string; entry: T },
+    editorUrl: string,
+  ): ResourceResolution<T> => ({
+    status: "ok",
+    kind,
+    input: trimmed,
+    canonicalName: local.canonicalName,
+    assetKey: local.assetKey,
+    editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
+    editorUrl,
+    entry: local.entry,
+    referenceSource: "package",
+    packageAvailability: "in_reference_dataset",
+  });
+
+  const localFailureResult = (local: {
+    status: "not_in_reference_snapshot" | "unknown_reference";
+    canonicalName?: string;
+    reason: string;
+  }): ResourceResolution<T> => ({
+    status: local.status,
+    kind,
+    input: safeInput(trimmed),
+    ...(local.canonicalName ? { canonicalName: local.canonicalName } : {}),
+    reason: local.reason,
+  });
 
   const looksLikeUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) || trimmed.startsWith("//");
   if (looksLikeUrl) {
@@ -357,25 +516,9 @@ async function resolvePokeApiBackedResource<T>(
         options.assetMap,
         options.dexLookup,
       );
-      if (local.status !== "ok") {
-        return {
-          status: local.status,
-          kind,
-          input: safeInput(trimmed),
-          ...(local.canonicalName ? { canonicalName: local.canonicalName } : {}),
-          reason: local.reason,
-        };
-      }
-      return {
-        status: "ok",
-        kind,
-        input: trimmed,
-        canonicalName: local.canonicalName,
-        assetKey: local.assetKey,
-        editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
-        editorUrl: lookup.canonicalUrl,
-        entry: local.entry,
-      };
+      if (local.status === "ok") return localOk(local, lookup.canonicalUrl);
+      if (local.status === "not_in_reference_snapshot") return localFailureResult(local);
+      return resolvePokeApiFallback(kind, trimmed, lookup, options, local, true);
     }
     const local = classifyLocalResource(
       kind,
@@ -384,29 +527,59 @@ async function resolvePokeApiBackedResource<T>(
       options.assetMap,
       options.dexLookup,
     );
-    if (local.status !== "ok") {
-      return {
-        status: local.status,
+    if (local.status === "ok") {
+      if (!canonicalEditorId) {
+        return localOk(local, canonicalPokeApiUrl(kind, parsed.segment));
+      }
+      const lookup = await resolver({ kind, locator: { type: "slug", slug: parsed.segment } });
+      if (lookup.status !== "ok") return mapPokeApiFailure(kind, trimmed, lookup);
+      const verified = classifyLocalResource(
         kind,
-        input: safeInput(trimmed),
-        ...(local.canonicalName ? { canonicalName: local.canonicalName } : {}),
-        reason: local.reason,
-      };
+        lookup.name,
+        options.index,
+        options.assetMap,
+        options.dexLookup,
+      );
+      if (verified.status !== "ok" || verified.assetKey !== local.assetKey) {
+        return {
+          status: "unknown_reference",
+          kind,
+          input: safeInput(trimmed),
+          reason: "pokeapi_name_does_not_match_local_reference",
+        };
+      }
+      return localOk(local, lookup.canonicalUrl);
     }
+    if (local.status === "not_in_reference_snapshot") return localFailureResult(local);
+    const lookup = await resolver({ kind, locator: { type: "url", url: parsed.canonicalUrl } });
+    if (lookup.status !== "ok") return mapPokeApiFailure(kind, trimmed, lookup);
+    const verifiedLocal = classifyLocalResource(
+      kind,
+      lookup.name,
+      options.index,
+      options.assetMap,
+      options.dexLookup,
+    );
+    if (verifiedLocal.status === "ok") return localOk(verifiedLocal, lookup.canonicalUrl);
+    if (verifiedLocal.status === "not_in_reference_snapshot") {
+      return localFailureResult(verifiedLocal);
+    }
+    return resolvePokeApiFallback(kind, trimmed, lookup, options, verifiedLocal, true);
+  }
+
+  const local = classifyLocalResource(
+    kind,
+    trimmed,
+    options.index,
+    options.assetMap,
+    options.dexLookup,
+  );
+  if (local.status === "ok") {
     if (!canonicalEditorId) {
-      const url = canonicalPokeApiUrl(kind, parsed.segment);
-      return {
-        status: "ok",
-        kind,
-        input: trimmed,
-        canonicalName: local.canonicalName,
-        assetKey: local.assetKey,
-        editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
-        editorUrl: url,
-        entry: local.entry,
-      };
+      return localOk(local, canonicalPokeApiUrl(kind, derivePokeApiSlug(local.canonicalName)));
     }
-    const lookup = await resolver({ kind, locator: { type: "slug", slug: parsed.segment } });
+    const slug = derivePokeApiSlug(local.canonicalName);
+    const lookup = await resolver({ kind, locator: { type: "slug", slug } });
     if (lookup.status !== "ok") return mapPokeApiFailure(kind, trimmed, lookup);
     const verified = classifyLocalResource(
       kind,
@@ -423,75 +596,26 @@ async function resolvePokeApiBackedResource<T>(
         reason: "pokeapi_name_does_not_match_local_reference",
       };
     }
-    return {
-      status: "ok",
-      kind,
-      input: trimmed,
-      canonicalName: local.canonicalName,
-      assetKey: local.assetKey,
-      editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
-      editorUrl: lookup.canonicalUrl,
-      entry: local.entry,
-    };
+    return localOk(local, lookup.canonicalUrl);
   }
 
-  const local = classifyLocalResource(
-    kind,
-    trimmed,
-    options.index,
-    options.assetMap,
-    options.dexLookup,
-  );
-  if (local.status !== "ok") {
-    return {
-      status: local.status,
-      kind,
-      input: safeInput(trimmed),
-      ...(local.canonicalName ? { canonicalName: local.canonicalName } : {}),
-      reason: local.reason,
-    };
-  }
-  if (!canonicalEditorId) {
-    const url = canonicalPokeApiUrl(kind, derivePokeApiSlug(local.canonicalName));
-    return {
-      status: "ok",
-      kind,
-      input: trimmed,
-      canonicalName: local.canonicalName,
-      assetKey: local.assetKey,
-      editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
-      editorUrl: url,
-      entry: local.entry,
-    };
-  }
-  const slug = derivePokeApiSlug(local.canonicalName);
+  if (local.status === "not_in_reference_snapshot") return localFailureResult(local);
+  const slug = derivePokeApiSlug(trimmed);
+  if (slug === "") return localFailureResult(local);
   const lookup = await resolver({ kind, locator: { type: "slug", slug } });
   if (lookup.status !== "ok") return mapPokeApiFailure(kind, trimmed, lookup);
-  const verified = classifyLocalResource(
+  const verifiedLocal = classifyLocalResource(
     kind,
     lookup.name,
     options.index,
     options.assetMap,
     options.dexLookup,
   );
-  if (verified.status !== "ok" || verified.assetKey !== local.assetKey) {
-    return {
-      status: "unknown_reference",
-      kind,
-      input: safeInput(trimmed),
-      reason: "pokeapi_name_does_not_match_local_reference",
-    };
+  if (verifiedLocal.status === "ok") return localOk(verifiedLocal, lookup.canonicalUrl);
+  if (verifiedLocal.status === "not_in_reference_snapshot") {
+    return localFailureResult(verifiedLocal);
   }
-  return {
-    status: "ok",
-    kind,
-    input: trimmed,
-    canonicalName: local.canonicalName,
-    assetKey: local.assetKey,
-    editorId: resolveCanonicalEditorId(local.canonicalName, options.dexLookup),
-    editorUrl: lookup.canonicalUrl,
-    entry: local.entry,
-  };
+  return resolvePokeApiFallback(kind, trimmed, lookup, options, verifiedLocal, false);
 }
 
 export function resolveNature(input: string): NatureResolution {

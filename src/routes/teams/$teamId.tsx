@@ -1,4 +1,4 @@
-import Chat from "#vgclaw/components/chat/index.tsx";
+import TeamChats from "#vgclaw/components/chat/TeamChats.tsx";
 import HeldItemSelect from "#vgclaw/components/HeldItemSelect.tsx";
 import PokemonAbilitySelect from "#vgclaw/components/PokemonAbilitySelect.tsx";
 import PokemonMoveSelect from "#vgclaw/components/PokemonMoveSelect.tsx";
@@ -458,9 +458,9 @@ function TeamEditor({
   const unavailableReferences = selected ? getUnavailableReferences(selected) : [];
 
   const advisorChat = (
-    <Chat
+    <TeamChats
       key={teamId}
-      threadId={`team-${teamId}`}
+      teamId={teamId}
       className={classes.chatBody}
       teamAdvisor={{ roster, battleFormat }}
       emptyHint="Ask for a team review, a slot candidate, or a moveset comparison. The Advisor can check your current party, including unsaved edits, and preview changes without editing your team. Reference-data checks do not guarantee current regulation legality."

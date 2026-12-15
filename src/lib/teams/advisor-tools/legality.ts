@@ -126,7 +126,7 @@ export async function checkTeamLegality(
         "Partial sets are permitted; missing fields are reported as incomplete rather than illegal.",
       ],
       [
-        "Snapshot legality is separate from current regulation legality; regulation tags in this snapshot are historical and regulation validity is always reported as unknown.",
+        "Package reference legality is separate from current regulation legality; package data records no historical regulation tags and regulation validity is always reported as unknown.",
         "PokeAPI URL references are resolved through an allowlisted fixed-origin lookup with bounded timeout and no arbitrary URL fetch.",
       ],
     ),

@@ -278,7 +278,7 @@ export async function getMetagameSnapshot(
     entryCount: parsed.entries.length,
     entries: parsed.entries,
     caveat:
-      "Usage values are parsed from the source page as displayed; they describe the source's live Champions VGC doubles format, not this snapshot's historical regulation tags, and are not a guarantee of current meta or legality.",
+      "Usage values are parsed from the source page as displayed; they describe the source's live Champions VGC doubles format, not the package reference dataset's regulation membership (which is unrecorded), and are not a guarantee of current meta or legality.",
     meta,
   };
 }

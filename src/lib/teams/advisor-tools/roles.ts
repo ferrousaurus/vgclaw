@@ -142,15 +142,16 @@ export const terrainSetterAbilities = new Set([
 
 export function isSpreadDamagingMove(move: MoveEntry | undefined): boolean {
   if (move === undefined || move.category === "Status") return false;
-  const target = (move.target ?? "").toLowerCase();
+  const compactTarget = (move.target ?? "").toLowerCase().replace(/[^a-z]/g, "");
   return (
-    target.includes("all adjacent") ||
-    target.includes("all adjacent opponents") ||
-    target.includes("all opponents") ||
-    target.includes("all adjacent foes") ||
-    target.includes("all foes") ||
-    target.includes("all pokemon") ||
-    target.includes("all others")
+    compactTarget === "alladjacent" ||
+    compactTarget === "alladjacentfoes" ||
+    compactTarget === "alladjacentopponents" ||
+    compactTarget === "allopponents" ||
+    compactTarget === "allfoes" ||
+    compactTarget === "allpokemon" ||
+    compactTarget === "allothers" ||
+    compactTarget === "all"
   );
 }
 function matchingMoves(moveNames: string[], set: Set<string>): string[] {
@@ -343,49 +344,60 @@ export type RoleRequestResult = {
 const roleKeywords: Array<{ keys: string[]; description: string }> = [
   {
     keys: ["speed control", "speed-control", "speed"],
-    description: "Has speed-control moves or speed-modifying abilities in the snapshot.",
+    description:
+      "Has speed-control moves or speed-modifying abilities in the package reference dataset.",
   },
-  { keys: ["tailwind"], description: "Can learn Tailwind in the snapshot." },
-  { keys: ["trick room", "trick-room"], description: "Can learn Trick Room in the snapshot." },
+  { keys: ["tailwind"], description: "Can learn Tailwind in the package reference dataset." },
+  {
+    keys: ["trick room", "trick-room"],
+    description: "Can learn Trick Room in the package reference dataset.",
+  },
   {
     keys: ["redirection", "redirect"],
-    description: "Can learn redirection moves in the snapshot.",
+    description: "Can learn redirection moves in the package reference dataset.",
   },
-  { keys: ["fake out", "fake-out"], description: "Can learn Fake Out in the snapshot." },
+  {
+    keys: ["fake out", "fake-out"],
+    description: "Can learn Fake Out in the package reference dataset.",
+  },
   {
     keys: ["intimidate"],
-    description: "Has Intimidate in its base or conditional Mega ability list in the snapshot.",
+    description:
+      "Has Intimidate in its base or conditional Mega ability list in the package reference dataset.",
   },
   {
     keys: ["setup", "set up", "sweeper setup"],
-    description: "Can learn setup moves in the snapshot.",
+    description: "Can learn setup moves in the package reference dataset.",
   },
   {
     keys: ["spread", "spread damage", "spread-damage", "spread attacker"],
-    description: "Can learn damaging spread-target moves in the snapshot.",
+    description: "Can learn damaging spread-target moves in the package reference dataset.",
   },
-  { keys: ["pivot", "pivoting"], description: "Can learn pivot moves in the snapshot." },
+  {
+    keys: ["pivot", "pivoting"],
+    description: "Can learn pivot moves in the package reference dataset.",
+  },
   {
     keys: ["hazard", "hazards", "hazard setter", "hazard-setter"],
-    description: "Can learn entry-hazard moves in the snapshot.",
+    description: "Can learn entry-hazard moves in the package reference dataset.",
   },
   {
     keys: ["hazard control", "hazard-control", "defog", "rapid spin"],
-    description: "Can learn hazard-control moves in the snapshot.",
+    description: "Can learn hazard-control moves in the package reference dataset.",
   },
   {
     keys: ["status", "status pressure"],
-    description: "Can learn status-pressure moves in the snapshot.",
+    description: "Can learn status-pressure moves in the package reference dataset.",
   },
   {
     keys: ["weather", "weather setter"],
     description:
-      "Has weather-setting moves, base abilities, or conditional Mega abilities in the snapshot.",
+      "Has weather-setting moves, base abilities, or conditional Mega abilities in the package reference dataset.",
   },
   {
     keys: ["terrain", "terrain setter"],
     description:
-      "Has terrain-setting moves, base abilities, or conditional Mega abilities in the snapshot.",
+      "Has terrain-setting moves, base abilities, or conditional Mega abilities in the package reference dataset.",
   },
   {
     keys: ["bulky", "tank", "defensive", "bulky offense"],
@@ -446,27 +458,28 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
             `${mega.evidence} speedModifier ${abilitiesByKey[mega.name]?.speedModifier ?? ""}`,
         ),
       ],
-      description: "Has speed-control moves or speed-modifying abilities in the snapshot.",
+      description:
+        "Has speed-control moves or speed-modifying abilities in the package reference dataset.",
     },
     {
       keys: ["tailwind"],
       evidence: cap.speedControlMoves.filter((n) => n === "Tailwind"),
-      description: "Can learn Tailwind in the snapshot.",
+      description: "Can learn Tailwind in the package reference dataset.",
     },
     {
       keys: ["trick room", "trick-room"],
       evidence: cap.speedControlMoves.filter((n) => n === "Trick Room"),
-      description: "Can learn Trick Room in the snapshot.",
+      description: "Can learn Trick Room in the package reference dataset.",
     },
     {
       keys: ["redirection", "redirect"],
       evidence: cap.redirectionMoves,
-      description: "Can learn redirection moves in the snapshot.",
+      description: "Can learn redirection moves in the package reference dataset.",
     },
     {
       keys: ["fake out", "fake-out"],
       evidence: cap.fakeOut ? ["Fake Out"] : [],
-      description: "Can learn Fake Out in the snapshot.",
+      description: "Can learn Fake Out in the package reference dataset.",
     },
     {
       keys: ["intimidate"],
@@ -474,37 +487,38 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
         ...(cap.intimidate ? ["Intimidate"] : []),
         ...conditionalIntimidate.map((mega) => mega.evidence),
       ],
-      description: "Has Intimidate in its base or conditional Mega ability list in the snapshot.",
+      description:
+        "Has Intimidate in its base or conditional Mega ability list in the package reference dataset.",
     },
     {
       keys: ["setup", "set up", "sweeper setup"],
       evidence: cap.setupMoves,
-      description: "Can learn setup moves in the snapshot.",
+      description: "Can learn setup moves in the package reference dataset.",
     },
     {
       keys: ["spread", "spread damage", "spread-damage", "spread attacker"],
       evidence: cap.spreadMoves,
-      description: "Can learn damaging spread-target moves in the snapshot.",
+      description: "Can learn damaging spread-target moves in the package reference dataset.",
     },
     {
       keys: ["pivot", "pivoting"],
       evidence: cap.pivotMoves,
-      description: "Can learn pivot moves in the snapshot.",
+      description: "Can learn pivot moves in the package reference dataset.",
     },
     {
       keys: ["hazard", "hazards", "hazard setter", "hazard-setter"],
       evidence: cap.hazardMoves,
-      description: "Can learn entry-hazard moves in the snapshot.",
+      description: "Can learn entry-hazard moves in the package reference dataset.",
     },
     {
       keys: ["hazard control", "hazard-control", "defog", "rapid spin"],
       evidence: cap.hazardControlMoves,
-      description: "Can learn hazard-control moves in the snapshot.",
+      description: "Can learn hazard-control moves in the package reference dataset.",
     },
     {
       keys: ["status", "status pressure"],
       evidence: cap.statusPressureMoves,
-      description: "Can learn status-pressure moves in the snapshot.",
+      description: "Can learn status-pressure moves in the package reference dataset.",
     },
     {
       keys: ["weather", "weather setter"],
@@ -514,7 +528,7 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
         ...conditionalWeather.map((mega) => mega.evidence),
       ],
       description:
-        "Has weather-setting moves, base abilities, or conditional Mega abilities in the snapshot.",
+        "Has weather-setting moves, base abilities, or conditional Mega abilities in the package reference dataset.",
     },
     {
       keys: ["terrain", "terrain setter"],
@@ -524,7 +538,7 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
         ...conditionalTerrain.map((mega) => mega.evidence),
       ],
       description:
-        "Has terrain-setting moves, base abilities, or conditional Mega abilities in the snapshot.",
+        "Has terrain-setting moves, base abilities, or conditional Mega abilities in the package reference dataset.",
     },
     {
       keys: ["bulky", "tank", "defensive", "bulky offense"],
@@ -579,7 +593,7 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
         recognized: true,
         matched: true,
         evidence: [moveName],
-        description: `Can learn ${moveName} in the snapshot.`,
+        description: `Can learn ${moveName} in the package reference dataset.`,
       };
     }
   }
@@ -589,7 +603,7 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
         recognized: true,
         matched: true,
         evidence: [abilityName],
-        description: `Has ${abilityName} in its snapshot base ability list.`,
+        description: `Has ${abilityName} in its package base ability list.`,
       };
     }
   }
@@ -602,7 +616,7 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
         evidence: [
           `${mega.name} ability ${mega.ability}${weather ? ` (${weather} weather)` : ""} (conditional on holding ${mega.item} and Mega Evolution)`,
         ],
-        description: `Has ${mega.ability} as a conditional Mega ability in the snapshot.`,
+        description: `Has ${mega.ability} as a conditional Mega ability in the package reference dataset.`,
       };
     }
   }
@@ -612,7 +626,7 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
         recognized: true,
         matched: false,
         evidence: [],
-        description: `${moveName} exists in the snapshot but is not in this species learnset.`,
+        description: `${moveName} exists in the package reference dataset but is not in this species learnset.`,
       };
     }
   }
@@ -622,7 +636,7 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
         recognized: true,
         matched: false,
         evidence: [],
-        description: `${abilityName} exists in the snapshot but is not in this species base or Mega ability list.`,
+        description: `${abilityName} exists in the package reference dataset but is not in this species base or Mega ability list.`,
       };
     }
   }
@@ -631,6 +645,6 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
     matched: false,
     evidence: [],
     description:
-      "Unrecognized role request. Use a supported role keyword (speed control, tailwind, trick room, redirection, fake out, intimidate, setup, spread damage, pivot, hazard, hazard control, status, weather, terrain, bulky, physical attacker, special attacker, attacker) or an exact snapshot move/ability name.",
+      "Unrecognized role request. Use a supported role keyword (speed control, tailwind, trick room, redirection, fake out, intimidate, setup, spread damage, pivot, hazard, hazard control, status, weather, terrain, bulky, physical attacker, special attacker, attacker) or an exact reference move/ability name.",
   };
 }
