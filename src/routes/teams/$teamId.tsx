@@ -8,7 +8,21 @@ import common from "#vgclaw/styles/EmeraldCommon.module.css";
 import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import { battleFormatSchema, type BattleFormat } from "#vgclaw/lib/teams/format.ts";
 import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
-import { Box, Button, SegmentedControl, Select, Slider, TextInput } from "@mantine/core";
+import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
+import {
+  Alert,
+  Box,
+  Button,
+  Group,
+  Modal,
+  SegmentedControl,
+  Select,
+  Slider,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+} from "@mantine/core";
 import { Dex } from "@pkmn/dex";
 import { Sprites } from "@pkmn/img";
 import { createFileRoute } from "@tanstack/react-router";
@@ -137,6 +151,12 @@ function TeamEditor({
   const [activeIndex, setActiveIndex] = useState(0);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [importError, setImportError] = useState<string | null>(null);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   const saveTeamFn = useServerFn(saveTeam);
   const latestSnapshotRef = useRef<TeamSnapshot>({
@@ -150,6 +170,8 @@ function TeamEditor({
   const isSavingRef = useRef(false);
   const isMountedRef = useRef(true);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exportTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -158,6 +180,10 @@ function TeamEditor({
       if (saveTimerRef.current !== null) {
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
+      }
+      if (copyResetTimerRef.current !== null) {
+        clearTimeout(copyResetTimerRef.current);
+        copyResetTimerRef.current = null;
       }
     };
   }, []);
@@ -274,6 +300,86 @@ function TeamEditor({
   }
 
   const populatedCount = roster.filter((slot) => slot !== null).length;
+  const exportText = exportModalOpen && populatedCount > 0 ? exportRoster(roster) : "";
+
+  function openImportModal() {
+    setImportText("");
+    setImportError(null);
+    setImportModalOpen(true);
+  }
+
+  function closeImportModal() {
+    setImportModalOpen(false);
+    setImportText("");
+    setImportError(null);
+  }
+
+  function handleImportSubmit() {
+    try {
+      const nextRoster = importRoster(importText);
+      setRoster(nextRoster);
+      setActiveIndex(0);
+      closeImportModal();
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : "Unable to import team.");
+    }
+  }
+
+  function openExportModal() {
+    if (copyResetTimerRef.current !== null) {
+      clearTimeout(copyResetTimerRef.current);
+      copyResetTimerRef.current = null;
+    }
+    setCopyState("idle");
+    setCopyError(null);
+    setExportModalOpen(true);
+  }
+
+  function closeExportModal() {
+    if (copyResetTimerRef.current !== null) {
+      clearTimeout(copyResetTimerRef.current);
+      copyResetTimerRef.current = null;
+    }
+    setCopyState("idle");
+    setCopyError(null);
+    setExportModalOpen(false);
+  }
+
+  async function handleCopyExport() {
+    if (copyResetTimerRef.current !== null) {
+      clearTimeout(copyResetTimerRef.current);
+      copyResetTimerRef.current = null;
+    }
+
+    if (!exportText) return;
+
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      setCopyState("error");
+      setCopyError("Clipboard access is unavailable. Select the text above and copy it manually.");
+      exportTextareaRef.current?.focus();
+      exportTextareaRef.current?.select();
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(exportText);
+      if (!isMountedRef.current) return;
+      setCopyState("copied");
+      setCopyError(null);
+      copyResetTimerRef.current = setTimeout(() => {
+        copyResetTimerRef.current = null;
+        if (isMountedRef.current) {
+          setCopyState("idle");
+        }
+      }, 2000);
+    } catch {
+      if (!isMountedRef.current) return;
+      setCopyState("error");
+      setCopyError("Could not copy to clipboard. Select the text above and copy it manually.");
+      exportTextareaRef.current?.focus();
+      exportTextareaRef.current?.select();
+    }
+  }
   const selectedPointsUsed = selected ? getSlotStatTotal(selected) : 0;
   const selectedPointsLeft = maxStatPoints - selectedPointsUsed;
   const selectedMovesCount = selected ? selected.moves.filter((m) => m !== null).length : 0;
@@ -303,6 +409,27 @@ function TeamEditor({
                 }
               }}
             />
+            <div className={classes.headerActions}>
+              <Button
+                type="button"
+                size="compact-xs"
+                variant="default"
+                className={classes.headerActionButton}
+                onClick={openImportModal}
+              >
+                Import
+              </Button>
+              <Button
+                type="button"
+                size="compact-xs"
+                variant="default"
+                className={classes.headerActionButton}
+                disabled={populatedCount === 0}
+                onClick={openExportModal}
+              >
+                Export
+              </Button>
+            </div>
             <span className={classes.metaBadge}>PARTY {populatedCount}/6</span>
             <span className={`${classes.metaBadge} ${classes.metaBadgeHighlight}`}>
               {activeIndex === 0 ? "SLOT 1 · LEAD" : `SLOT ${activeIndex + 1}`}
@@ -728,6 +855,108 @@ function TeamEditor({
           emptyHint="Ask for a team review, a slot candidate, or a moveset comparison. The Advisor can check your current party, including unsaved edits, and preview changes without editing your team. Reference-data checks do not guarantee current regulation legality."
         />
       </aside>
+
+      <Modal
+        opened={importModalOpen}
+        onClose={closeImportModal}
+        title="IMPORT SHOWDOWN TEAM"
+        size="lg"
+        centered
+      >
+        <Stack gap="sm">
+          <Alert role="note" className={classes.modalNote}>
+            Importing replaces all 6 slots in your current team. Your battle format stays unchanged.
+          </Alert>
+
+          <Text className={classes.modalHint}>
+            EVs are converted to editor stat points. Level, IVs, Tera Type, and other unsupported
+            details are not retained.
+          </Text>
+
+          <Textarea
+            label="Pokémon Showdown team text"
+            placeholder="Paste your Pokémon Showdown team export here..."
+            value={importText}
+            onChange={(event) => {
+              setImportText(event.currentTarget.value);
+              if (importError) setImportError(null);
+            }}
+            rows={12}
+            classNames={{ input: classes.showdownTextarea, label: classes.fieldLabel }}
+          />
+
+          {importError && (
+            <Alert color="red" role="alert" aria-live="assertive">
+              {importError}
+            </Alert>
+          )}
+
+          <Group justify="flex-end" gap="sm">
+            <Button type="button" variant="default" onClick={closeImportModal}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              className={classes.dangerButton}
+              disabled={importText.trim().length === 0}
+              onClick={handleImportSubmit}
+            >
+              Replace team
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <Modal
+        opened={exportModalOpen}
+        onClose={closeExportModal}
+        title="EXPORT SHOWDOWN TEAM"
+        size="lg"
+        centered
+      >
+        <Stack gap="sm">
+          <Text className={classes.modalHint}>
+            Stat points are exported as Level 50 EV equivalents (1 pt = 4 EVs, +8 EVs per additional
+            point). Unsupported fields such as IVs or Tera Type are omitted.
+          </Text>
+
+          <Textarea
+            ref={exportTextareaRef}
+            label="Pokémon Showdown team text"
+            value={exportText}
+            readOnly
+            rows={12}
+            onFocus={(event) => event.currentTarget.select()}
+            classNames={{ input: classes.showdownTextarea, label: classes.fieldLabel }}
+          />
+
+          {copyState === "error" && copyError && (
+            <Alert color="red" role="alert" aria-live="assertive">
+              {copyError}
+            </Alert>
+          )}
+
+          {copyState === "copied" && (
+            <Text role="status" aria-live="polite" className={classes.copySuccessText}>
+              Copied to clipboard.
+            </Text>
+          )}
+
+          <Group justify="flex-end" gap="sm">
+            <Button type="button" variant="default" onClick={closeExportModal}>
+              Close
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                void handleCopyExport();
+              }}
+            >
+              {copyState === "copied" ? "Copied" : "Copy"}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </div>
   );
 }
