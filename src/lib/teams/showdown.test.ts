@@ -52,6 +52,38 @@ test("imports a Gen 9 paste with CRLF, header, and ignored common metadata", () 
   ]);
 });
 
+test("exports Feraligatr with Sheer Force selected through PokeAPI", () => {
+  const roster = importRoster("Feraligatr\nAbility: Sheer Force");
+  assert.ok(roster[0]);
+  roster[0].ability = { id: "https://pokeapi.co/api/v2/ability/125/" };
+
+  const text = exportRoster(roster);
+  assert.match(text, /^Feraligatr\s*\n/);
+  assert.match(text, /^Ability: Sheer Force\s*$/m);
+  assert.equal(importRoster(text)[0]?.ability?.id, "sheerforce");
+
+  roster[0].ability = { id: "https://pokeapi.co/api/v2/ability/999999/" };
+  assert.throws(() => exportRoster(roster), /Slot 1: unknown ability/);
+});
+
+test("exports PokeAPI move URLs and detects duplicates across identifier formats", () => {
+  const roster = importRoster("Feraligatr\nAbility: Sheer Force\n- Waterfall");
+  assert.ok(roster[0]);
+  roster[0].moves[0] = { id: "https://pokeapi.co/api/v2/move/127/" };
+  assert.deepEqual(importRoster(exportRoster(roster))[0]?.moves, [
+    { id: "waterfall" },
+    null,
+    null,
+    null,
+  ]);
+
+  roster[0].moves[1] = { id: "waterfall" };
+  assert.throws(() => exportRoster(roster), /Slot 1: duplicate move "Waterfall"/);
+
+  roster[0].moves[0] = { id: "https://pokeapi.co/api/v2/move/999999/" };
+  assert.throws(() => exportRoster(roster), /Slot 1: unknown move/);
+});
+
 test("export and import round-trip populated fields and every stat point", () => {
   const roster: Roster = [
     null,

@@ -4,13 +4,8 @@
   gap: 12px;
 }
 
-.teamCardLink {
-  text-decoration: none;
-  color: inherit;
-  display: block;
-}
-
 .teamCard {
+  position: relative;
   height: 100%;
   background-color: var(--em-paper);
   border: 2px solid var(--em-border-dark);
@@ -24,8 +19,23 @@
     border-color 80ms linear;
 }
 
-.teamCardLink:hover .teamCard,
-.teamCardLink:focus-visible .teamCard {
+.teamCardLink {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.teamCardLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.teamCard:has(.teamCardLink:hover),
+.teamCard:has(.teamCardLink:focus-visible) {
   border-color: var(--em-gold);
   box-shadow:
     inset 2px 2px 0 #ffffff,
@@ -89,6 +99,45 @@
   color: #ffffff;
   font-size: 0.95rem;
   line-height: 1.15;
+}
+
+.deleteCardButton {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 2px 6px;
+  background-color: var(--em-crimson);
+  border: 2px solid var(--em-border-dark);
+  box-shadow:
+    inset 1px 1px 0 var(--em-crimson-hi),
+    inset -1px -1px 0 var(--em-crimson-lo);
+  color: #ffffff;
+  cursor: pointer;
+  transition:
+    transform 80ms steps(2),
+    background-color 80ms linear;
+}
+
+.deleteCardButton:hover:not(:disabled) {
+  background-color: #b43b60;
+}
+
+.deleteCardButton:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.deleteCardButton:focus-visible {
+  outline: 2px solid var(--em-gold);
+  outline-offset: 2px;
+}
+
+.deleteCardButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .teamCardBody {
@@ -186,13 +235,59 @@
   line-height: 1.35;
 }
 
+.deletePrompt {
+  margin: 0;
+  font-size: 1.12rem;
+  color: var(--em-ink);
+  line-height: 1.35;
+}
+
+.deleteTeamId {
+  font-variant-numeric: tabular-nums;
+  color: var(--em-ink-muted);
+}
+
+.deleteRosterSummary {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--em-ink-muted);
+  line-height: 1.35;
+}
+
+.deleteWarning {
+  border-color: #9e6b16;
+  background-color: #fdf6e2;
+  color: #4a3208;
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 #e6d5a8;
+}
+
+.dangerButton {
+  background-color: var(--em-crimson);
+  color: #ffffff;
+  box-shadow:
+    inset 2px 2px 0 var(--em-crimson-hi),
+    inset -2px -2px 0 var(--em-crimson-lo);
+}
+
+.dangerButton:hover:not(:disabled) {
+  background-color: #b43b60;
+}
+
+.dangerButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .teamCard {
+  .teamCard,
+  .deleteCardButton {
     transition: none;
   }
 
-  .teamCardLink:hover .teamCard,
-  .teamCardLink:focus-visible .teamCard {
+  .teamCard:has(.teamCardLink:hover),
+  .teamCard:has(.teamCardLink:focus-visible) {
     transform: none;
   }
 }

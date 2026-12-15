@@ -74,6 +74,32 @@ export const createTeam = createServerFn({ method: "POST" }).handler(async () =>
   return { status: "ok", team: { id: created.id, roster: created.roster } } as const;
 });
 
+export const deleteTeam = createServerFn({ method: "POST" })
+  .validator(teamIdValidator)
+  .handler(async ({ data }) => {
+    const userId = await currentApprovedUserId();
+
+    if (userId === null) {
+      return { status: "unauthenticated" } as const;
+    }
+
+    if (isMalformedTeamId(data.teamId)) {
+      return { status: "forbidden" } as const;
+    }
+
+    const [deleted] = await db
+      .delete(team)
+      .where(and(eq(team.id, data.teamId), eq(team.userId, userId)))
+      .returning({ id: team.id });
+
+    // A team the user does not own is indistinguishable from a missing one.
+    if (deleted === undefined) {
+      return { status: "forbidden" } as const;
+    }
+
+    return { status: "ok" } as const;
+  });
+
 export const getTeam = createServerFn({ method: "GET" })
   .validator(teamIdValidator)
   .handler(async ({ data }) => {

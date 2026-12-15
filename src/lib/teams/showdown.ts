@@ -126,8 +126,13 @@ function exportSlot(
 
   let abilityName = "";
   if (slot.ability !== null) {
-    const ability = dex.abilities.get(slot.ability.id);
-    if (!ability.exists) {
+    const abilityId = slot.ability.id;
+    const pokeApiAbility = /^https:\/\/pokeapi\.co\/api\/v2\/ability\/(\d+)\/?$/.exec(abilityId);
+    // The editor stores PokeAPI URLs; imported teams use Showdown IDs.
+    const ability = pokeApiAbility
+      ? dex.abilities.all().find((entry) => entry.num === Number(pokeApiAbility[1]))
+      : dex.abilities.get(abilityId);
+    if (!ability?.exists) {
       throw new Error(`Slot ${slotNumber}: unknown ability ${quote(slot.ability.id)}.`);
     }
     abilityName = ability.name;
@@ -145,8 +150,11 @@ function exportSlot(
   const moves: string[] = [];
   for (const moveSlot of slot.moves) {
     if (moveSlot === null) continue;
-    const move = dex.moves.get(moveSlot.id);
-    if (!move.exists) {
+    const pokeApiMove = /^https:\/\/pokeapi\.co\/api\/v2\/move\/(\d+)\/?$/.exec(moveSlot.id);
+    const move = pokeApiMove
+      ? dex.moves.all().find((entry) => entry.num === Number(pokeApiMove[1]))
+      : dex.moves.get(moveSlot.id);
+    if (!move?.exists) {
       throw new Error(`Slot ${slotNumber}: unknown move ${quote(moveSlot.id)}.`);
     }
     if (seenMoveIds.has(move.id)) {

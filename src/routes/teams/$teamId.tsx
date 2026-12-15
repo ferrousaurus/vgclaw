@@ -300,7 +300,21 @@ function TeamEditor({
   }
 
   const populatedCount = roster.filter((slot) => slot !== null).length;
-  const exportText = exportModalOpen && populatedCount > 0 ? exportRoster(roster) : "";
+  const exportPreview = (() => {
+    if (!exportModalOpen || populatedCount === 0) {
+      return { text: "", error: null as string | null };
+    }
+    try {
+      return { text: exportRoster(roster), error: null as string | null };
+    } catch (error) {
+      return {
+        text: "",
+        error: error instanceof Error ? error.message : "Unable to export team.",
+      };
+    }
+  })();
+  const exportText = exportPreview.text;
+  const exportError = exportPreview.error;
 
   function openImportModal() {
     setImportText("");
@@ -920,6 +934,12 @@ function TeamEditor({
             point). Unsupported fields such as IVs or Tera Type are omitted.
           </Text>
 
+          {exportError && (
+            <Alert color="red" role="alert" aria-live="assertive">
+              {exportError}
+            </Alert>
+          )}
+
           <Textarea
             ref={exportTextareaRef}
             label="Pokémon Showdown team text"
@@ -948,6 +968,7 @@ function TeamEditor({
             </Button>
             <Button
               type="button"
+              disabled={!exportText || exportError !== null}
               onClick={() => {
                 void handleCopyExport();
               }}
