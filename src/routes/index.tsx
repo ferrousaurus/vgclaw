@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import common from "#vgclaw/styles/EmeraldCommon.module.css";
 import classes from "#vgclaw/components/common/HomePage.module.css";
+import common from "#vgclaw/styles/EmeraldCommon.module.css";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 export type HomePageProps = Record<string, never>;
 
@@ -10,7 +10,7 @@ export function HomePage(_props: Readonly<HomePageProps>) {
       <div className={`${common.frame} ${classes.homeFrame}`}>
         <div className={classes.titleBanner}>
           <h1 className={classes.wordmark}>VGCLAW</h1>
-          <div className={classes.versionLockup}>EMERALD TEAM BUILDER</div>
+          <div className={classes.versionLockup}>POKEMON CHAMPIONS TEAM BUILDER</div>
         </div>
 
         <nav className={classes.menuStage} aria-label="Main menu">
