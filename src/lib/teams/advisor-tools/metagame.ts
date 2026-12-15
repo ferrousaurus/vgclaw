@@ -1,3 +1,4 @@
+import type { HttpCacheRedis } from "#vgclaw/lib/http-cache.ts";
 import type { BattleFormat } from "#vgclaw/lib/teams/format.ts";
 import { createResultMeta } from "#vgclaw/lib/teams/advisor-tools/data.ts";
 import {
@@ -139,10 +140,26 @@ export function parsePikalyticsChampionsHtml(html: string, limit: number): Metag
   };
 }
 
+type MetagameFetchOutcome =
+  | { status: "ok"; body: string }
+  | { status: "timeout" }
+  | { status: "fetch_failed" }
+  | { status: "redirect_blocked" }
+  | { status: "http_status"; statusCode: number }
+  | { status: "unexpected_content_type" }
+  | { status: "response_too_large" }
+  | { status: "response_read_failed" };
+
 export async function getMetagameSnapshot(
   context: { battleFormat: BattleFormat },
   input: { limit?: number } = {},
-  deps: { fetchImpl?: typeof fetch; timeoutMs?: number; now?: () => Date } = {},
+  deps: {
+    fetchImpl?: typeof fetch;
+    timeoutMs?: number;
+    now?: () => Date;
+    redis?: HttpCacheRedis;
+    expirySeconds?: number;
+  } = {},
 ) {
   const meta = createResultMeta(
     [
@@ -171,88 +188,140 @@ export async function getMetagameSnapshot(
     };
   }
 
-  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
   const timeoutMs = Math.max(500, Math.min(deps.timeoutMs ?? 5000, 10_000));
-  let response: Response;
-  try {
-    response = await fetchImpl(pikalyticsChampionsUrl, {
-      method: "GET",
-      redirect: "error",
-      headers: { accept: "text/html" },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (error) {
-    const name = error instanceof Error ? error.name : "";
-    return {
-      status: "unavailable",
-      reason: name === "TimeoutError" || name === "AbortError" ? "timeout" : "fetch_failed",
+  let outcome: MetagameFetchOutcome;
+  let fetchedAt: string | undefined;
+
+  async function fetchDirect(): Promise<MetagameFetchOutcome> {
+    const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+    try {
+      const response = await fetchImpl(pikalyticsChampionsUrl, {
+        method: "GET",
+        redirect: "error",
+        headers: { accept: "text/html" },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (response.redirected) return { status: "redirect_blocked" };
+      if (!response.ok) return { status: "http_status", statusCode: response.status };
+      const contentType = response.headers.get("content-type") ?? "";
+      if (contentType !== "" && !contentType.toLowerCase().includes("text/html")) {
+        return { status: "unexpected_content_type" };
+      }
+      const textResult = await readBoundedResponseText(response, maxMetagameResponseBytes);
+      if (textResult.status === "too_large") return { status: "response_too_large" };
+      if (textResult.status === "read_failed") return { status: "response_read_failed" };
+      return { status: "ok", body: textResult.text };
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "";
+      return {
+        status: name === "TimeoutError" || name === "AbortError" ? "timeout" : "fetch_failed",
+      };
+    }
+  }
+
+  // Injected fetch without Redis is a test-only bypass. Production resolves
+  // through Redis, and injected Redis keeps the cache path testable.
+  if (deps.redis === undefined && deps.fetchImpl !== undefined) {
+    outcome = await fetchDirect();
+  } else {
+    let redis = deps.redis;
+    let expirySeconds = deps.expirySeconds;
+    let cache: typeof import("#vgclaw/lib/http-cache.ts") | undefined;
+    try {
+      cache = await import("#vgclaw/lib/http-cache.ts");
+      redis ??= await cache.loadDefaultRedis();
+      expirySeconds ??= await cache.loadHttpCacheExpirySeconds("PIKALYTICS_EXPIRY_TIME");
+    } catch {
+      cache = undefined;
+    }
+    if (cache === undefined || redis === undefined || expirySeconds === undefined) {
+      outcome = await fetchDirect();
+    } else {
+      const result = await cache.fetchCachedHttpResponse(
+        {
+          provider: "pikalytics",
+          url: pikalyticsChampionsUrl,
+          expirySeconds,
+          maxBytes: maxMetagameResponseBytes,
+          timeoutMs,
+          headers: { accept: "text/html" },
+          contentTypeIncludes: "text/html",
+          isCacheable: ({ body }) => parsePikalyticsChampionsHtml(body, 1).ok,
+        },
+        {
+          redis,
+          ...(deps.fetchImpl !== undefined ? { fetchImpl: deps.fetchImpl } : {}),
+          ...(deps.now !== undefined ? { now: deps.now } : {}),
+        },
+      );
+      if (result.ok) {
+        outcome = { status: "ok", body: result.body };
+        fetchedAt = result.fetchedAt;
+      } else if (result.reason === "http_error") {
+        outcome = { status: "http_status", statusCode: result.statusCode };
+      } else if (result.reason === "network_error") {
+        outcome = { status: "fetch_failed" };
+      } else if (result.reason === "unexpected_content_type") {
+        outcome = { status: "unexpected_content_type" };
+      } else {
+        outcome = { status: result.reason };
+      }
+    }
+  }
+
+  if (outcome.status !== "ok") {
+    const failureBase = {
+      status: "unavailable" as const,
       format,
       sourceUrl: pikalyticsChampionsUrl,
       entries: [],
-      message:
-        "Metagame source could not be fetched within the bounded allowlisted request (redirects are rejected). No static proxy data is returned.",
       meta,
     };
+    switch (outcome.status) {
+      case "timeout":
+      case "fetch_failed":
+        return {
+          ...failureBase,
+          reason: outcome.status,
+          message:
+            "Metagame source could not be fetched within the bounded allowlisted request (redirects are rejected). No static proxy data is returned.",
+        };
+      case "redirect_blocked":
+        return {
+          ...failureBase,
+          reason: "redirect_blocked",
+          message:
+            "Metagame source responded with a redirect, which is rejected by policy. No data is returned.",
+        };
+      case "http_status":
+        return {
+          ...failureBase,
+          reason: `http_status_${outcome.statusCode}`,
+          message: "Metagame source returned a non-success status. No data is returned.",
+        };
+      case "unexpected_content_type":
+        return {
+          ...failureBase,
+          reason: "unexpected_content_type",
+          message: "Metagame source did not return HTML. No data is returned.",
+        };
+      case "response_too_large":
+        return {
+          ...failureBase,
+          reason: "response_too_large",
+          message:
+            "Metagame source response exceeded the bounded response size. No data is returned.",
+        };
+      case "response_read_failed":
+        return {
+          ...failureBase,
+          reason: "response_read_failed",
+          message: "Metagame source response could not be read. No data is returned.",
+        };
+    }
   }
-  if (response.redirected) {
-    return {
-      status: "unavailable",
-      reason: "redirect_blocked",
-      format,
-      sourceUrl: pikalyticsChampionsUrl,
-      entries: [],
-      message:
-        "Metagame source responded with a redirect, which is rejected by policy. No data is returned.",
-      meta,
-    };
-  }
-  if (!response.ok) {
-    return {
-      status: "unavailable",
-      reason: `http_status_${response.status}`,
-      format,
-      sourceUrl: pikalyticsChampionsUrl,
-      entries: [],
-      message: "Metagame source returned a non-success status. No data is returned.",
-      meta,
-    };
-  }
-  const contentType = response.headers.get("content-type") ?? "";
-  if (contentType !== "" && !contentType.toLowerCase().includes("text/html")) {
-    return {
-      status: "unavailable",
-      reason: "unexpected_content_type",
-      format,
-      sourceUrl: pikalyticsChampionsUrl,
-      entries: [],
-      message: "Metagame source did not return HTML. No data is returned.",
-      meta,
-    };
-  }
-  const textResult = await readBoundedResponseText(response, maxMetagameResponseBytes);
-  if (textResult.status === "too_large") {
-    return {
-      status: "unavailable",
-      reason: "response_too_large",
-      format,
-      sourceUrl: pikalyticsChampionsUrl,
-      entries: [],
-      message: "Metagame source response exceeded the bounded response size. No data is returned.",
-      meta,
-    };
-  }
-  if (textResult.status === "read_failed") {
-    return {
-      status: "unavailable",
-      reason: "response_read_failed",
-      format,
-      sourceUrl: pikalyticsChampionsUrl,
-      entries: [],
-      message: "Metagame source response could not be read. No data is returned.",
-      meta,
-    };
-  }
-  const parsed = parsePikalyticsChampionsHtml(textResult.text, limit);
+
+  const parsed = parsePikalyticsChampionsHtml(outcome.body, limit);
   if (!parsed.ok) {
     return {
       status: "unavailable",
@@ -273,7 +342,7 @@ export async function getMetagameSnapshot(
     regulationLabel: parsed.regulationLabel,
     updatedLabel: parsed.updatedLabel,
     gamesCount: parsed.gamesCount,
-    retrievedAt: now().toISOString(),
+    retrievedAt: fetchedAt ?? now().toISOString(),
     limit,
     entryCount: parsed.entries.length,
     entries: parsed.entries,

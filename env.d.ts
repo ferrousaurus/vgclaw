@@ -17,6 +17,20 @@ export type CoercedEnvSchema = {
   REDIS_URL: string;
   
   /**
+   * **POKEAPI_EXPIRY_TIME**  
+   * PokeAPI Redis cache expiry in seconds (7 days).  
+   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M26%2012h-4v2h4v2h-3v2h3v2h-4v2h4a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-7%2010h-6v-4a2%202%200%200%201%202-2h2v-2h-4v-2h4a2%202%200%200%201%202%202v2a2%202%200%200%201-2%202h-2v2h4ZM8%2020v-8H6v1H4v2h2v5H4v2h6v-2z%22%2F%3E%3C%2Fsvg%3E)   
+   */
+  POKEAPI_EXPIRY_TIME: number;
+  
+  /**
+   * **PIKALYTICS_EXPIRY_TIME**  
+   * Pikalytics Redis cache expiry in seconds (24 hours).  
+   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M26%2012h-4v2h4v2h-3v2h3v2h-4v2h4a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-7%2010h-6v-4a2%202%200%200%201%202-2h2v-2h-4v-2h4a2%202%200%200%201%202%202v2a2%202%200%200%201-2%202h-2v2h4ZM8%2020v-8H6v1H4v2h2v5H4v2h6v-2z%22%2F%3E%3C%2Fsvg%3E)   
+   */
+  PIKALYTICS_EXPIRY_TIME: number;
+  
+  /**
    * **DATABASE_URL** 🔐 _sensitive_  
    * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M29%2022h-5a2.003%202.003%200%200%201-2-2v-6a2%202%200%200%201%202-2h5v2h-5v6h5ZM18%2012h-4V8h-2v14h6a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-4%208v-6h4v6Zm-6-8H3v2h5v2H4a2%202%200%200%200-2%202v2a2%202%200%200%200%202%202h6v-8a2%202%200%200%200-2-2m0%208H4v-2h4Z%22%2F%3E%3C%2Fsvg%3E)   
    */
@@ -49,11 +63,11 @@ export type CoercedEnvSchema = {
   
 };
 
-type _CoercedEnvSchema_ed303a62 = CoercedEnvSchema;
+type _CoercedEnvSchema_1066b920 = CoercedEnvSchema;
 
 declare module 'varlock/env' {
-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_ed303a62> {}
-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_ed303a62, 'BETTER_AUTH_URL' | 'DISCORD_CLIENT_ID'>> {}
+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_1066b920> {}
+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_1066b920, 'POKEAPI_EXPIRY_TIME' | 'PIKALYTICS_EXPIRY_TIME' | 'BETTER_AUTH_URL' | 'DISCORD_CLIENT_ID'>> {}
 }
 
 
@@ -63,17 +77,17 @@ export type EnvSchemaAsStrings = {
       : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
 };
 
-type _EnvSchemaAsStrings_ed303a62 = EnvSchemaAsStrings;
+type _EnvSchemaAsStrings_1066b920 = EnvSchemaAsStrings;
 declare global {
 
   // add types for global import.meta.env
-  interface ImportMetaEnv extends _EnvSchemaAsStrings_ed303a62 {}
+  interface ImportMetaEnv extends _EnvSchemaAsStrings_1066b920 {}
   interface ImportMeta {
     readonly env: ImportMetaEnv;
   }
 
   // add types for global process.env
   namespace NodeJS {
-    interface ProcessEnv extends _EnvSchemaAsStrings_ed303a62 {}
+    interface ProcessEnv extends _EnvSchemaAsStrings_1066b920 {}
   }
 }

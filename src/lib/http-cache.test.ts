@@ -1,0 +1,361 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  fetchCachedHttpResponse,
+  httpCacheKey,
+  redisOperationTimeoutMs,
+  type HttpCacheOptions,
+  type HttpCacheRedis,
+} from "#vgclaw/lib/http-cache.ts";
+
+class FakeRedis implements HttpCacheRedis {
+  status = "ready";
+  nowSeconds = 0;
+  entries = new Map<string, { value: string; expiresAt: number }>();
+  getCalls: string[] = [];
+  setCalls: Array<{ key: string; expiryMode: string; expirySeconds: number }> = [];
+  failGet = false;
+  failSet = false;
+
+  async get(key: string): Promise<string | null> {
+    this.getCalls.push(key);
+    if (this.failGet) throw new Error("redis get failed");
+    const entry = this.entries.get(key);
+    if (entry === undefined) return null;
+    if (this.nowSeconds >= entry.expiresAt) {
+      this.entries.delete(key);
+      return null;
+    }
+    return entry.value;
+  }
+
+  async set(key: string, value: string, expiryMode: "EX", expirySeconds: number): Promise<unknown> {
+    this.setCalls.push({ key, expiryMode, expirySeconds });
+    if (this.failSet) throw new Error("redis set failed");
+    this.entries.set(key, { value, expiresAt: this.nowSeconds + expirySeconds });
+    return "OK";
+  }
+
+  advance(seconds: number) {
+    this.nowSeconds += seconds;
+  }
+}
+
+const baseOptions: HttpCacheOptions = {
+  provider: "pokeapi",
+  url: "https://pokeapi.co/api/v2/pokemon/?limit=1&q=pika",
+  expirySeconds: 45,
+  maxBytes: 1024,
+  timeoutMs: 250,
+  headers: { accept: "application/json" },
+};
+
+test("http response cache namespaces full URLs, uses configured EX seconds, and refetches after expiry", async () => {
+  const redis = new FakeRedis();
+  let fetches = 0;
+  let nowMs = Date.parse("2026-12-15T00:00:00.000Z");
+  const capturedInits: Array<RequestInit | undefined> = [];
+  const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
+    fetches += 1;
+    capturedInits.push(init);
+    return new Response(JSON.stringify({ fetch: fetches }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  const deps = { redis, fetchImpl, now: () => new Date(nowMs) };
+
+  const first = await fetchCachedHttpResponse(baseOptions, deps);
+  assert.equal(first.ok, true);
+  if (!first.ok) return;
+  assert.equal(first.body, '{"fetch":1}');
+  assert.equal(first.cacheHit, false);
+  assert.equal(first.fetchedAt, "2026-12-15T00:00:00.000Z");
+  assert.equal(fetches, 1);
+  assert.equal(capturedInits[0]?.method, "GET");
+  assert.equal(capturedInits[0]?.redirect, "error");
+  assert.deepEqual(capturedInits[0]?.headers, { accept: "application/json" });
+  assert.ok(capturedInits[0]?.signal instanceof AbortSignal);
+  assert.equal(redis.setCalls[0]?.expiryMode, "EX");
+  assert.equal(redis.setCalls[0]?.expirySeconds, 45);
+  assert.equal(redis.setCalls[0]?.key, httpCacheKey("pokeapi", baseOptions.url));
+
+  redis.advance(44);
+  nowMs += 44_000;
+  const cached = await fetchCachedHttpResponse(baseOptions, deps);
+  assert.equal(cached.ok, true);
+  if (!cached.ok) return;
+  assert.equal(cached.body, '{"fetch":1}');
+  assert.equal(cached.cacheHit, true);
+  assert.equal(cached.fetchedAt, "2026-12-15T00:00:00.000Z");
+  assert.equal(fetches, 1);
+
+  const differentQuery = {
+    ...baseOptions,
+    url: "https://pokeapi.co/api/v2/pokemon/?limit=2&q=pika",
+  };
+  const queryResult = await fetchCachedHttpResponse(differentQuery, deps);
+  assert.equal(queryResult.ok, true);
+  assert.equal(fetches, 2);
+  assert.notEqual(
+    httpCacheKey("pokeapi", differentQuery.url),
+    httpCacheKey("pokeapi", baseOptions.url),
+  );
+
+  const differentProvider = { ...baseOptions, provider: "pikalytics" };
+  await fetchCachedHttpResponse(differentProvider, deps);
+  assert.equal(fetches, 3);
+
+  redis.advance(2);
+  nowMs += 2_000;
+  const refetched = await fetchCachedHttpResponse(baseOptions, deps);
+  assert.equal(refetched.ok, true);
+  if (!refetched.ok) return;
+  assert.equal(refetched.cacheHit, false);
+  assert.equal(refetched.fetchedAt, "2026-12-15T00:00:46.000Z");
+  assert.equal(fetches, 4);
+  assert.equal(
+    redis.setCalls.filter((call) => call.key === httpCacheKey("pokeapi", baseOptions.url)).length,
+    2,
+  );
+});
+
+test("http response cache never caches redirects, upstream errors, oversize reads, or timeouts", async () => {
+  const run = async (fetchImpl: typeof fetch, options: Partial<HttpCacheOptions> = {}) => {
+    const redis = new FakeRedis();
+    const result = await fetchCachedHttpResponse(
+      { ...baseOptions, ...options },
+      { redis, fetchImpl },
+    );
+    return { redis, result };
+  };
+
+  let errorFetches = 0;
+  const upstreamErrorFetch = (async () => {
+    errorFetches += 1;
+    return new Response("nope", { status: 503 });
+  }) as typeof fetch;
+  const errorRedis = new FakeRedis();
+  const errorFirst = await fetchCachedHttpResponse(baseOptions, {
+    redis: errorRedis,
+    fetchImpl: upstreamErrorFetch,
+  });
+  assert.deepEqual(errorFirst, { ok: false, reason: "http_error", statusCode: 503 });
+  assert.equal(errorRedis.setCalls.length, 0);
+  await fetchCachedHttpResponse(baseOptions, { redis: errorRedis, fetchImpl: upstreamErrorFetch });
+  assert.equal(errorFetches, 2);
+
+  const redirectResponse = new Response('{"ok":true}', { status: 200 });
+  Object.defineProperty(redirectResponse, "redirected", { value: true });
+  const redirect = await run((async () => redirectResponse) as typeof fetch);
+  assert.deepEqual(redirect.result, { ok: false, reason: "redirect_blocked" });
+  assert.equal(redirect.redis.setCalls.length, 0);
+
+  const tooLarge = await run(
+    (async () =>
+      new Response("{}", {
+        status: 200,
+        headers: { "content-length": "5000" },
+      })) as typeof fetch,
+    { maxBytes: 10 },
+  );
+  assert.deepEqual(tooLarge.result, { ok: false, reason: "response_too_large" });
+  assert.equal(tooLarge.redis.setCalls.length, 0);
+
+  const timeout = await run((async () => {
+    const error = new Error("timed out");
+    error.name = "TimeoutError";
+    throw error;
+  }) as typeof fetch);
+  assert.deepEqual(timeout.result, { ok: false, reason: "timeout" });
+  assert.equal(timeout.redis.setCalls.length, 0);
+
+  const network = await run((async () => {
+    throw new TypeError("network down");
+  }) as typeof fetch);
+  assert.deepEqual(network.result, { ok: false, reason: "network_error" });
+  assert.equal(network.redis.setCalls.length, 0);
+
+  const wrongType = await run(
+    (async () =>
+      new Response("{}", {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })) as typeof fetch,
+    { contentTypeIncludes: "text/html" },
+  );
+  assert.deepEqual(wrongType.result, { ok: false, reason: "unexpected_content_type" });
+  assert.equal(wrongType.redis.setCalls.length, 0);
+});
+
+test("http response cache falls back safely on invalid cached JSON and Redis failures without offline queuing", async () => {
+  const redis = new FakeRedis();
+  let fetches = 0;
+  const fetchImpl = (async () => {
+    fetches += 1;
+    return new Response(JSON.stringify({ fetch: fetches }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+
+  redis.entries.set(httpCacheKey("pokeapi", baseOptions.url), {
+    value: "{not valid cache json",
+    expiresAt: 9999,
+  });
+  const afterInvalidJson = await fetchCachedHttpResponse(baseOptions, { redis, fetchImpl });
+  assert.equal(afterInvalidJson.ok, true);
+  assert.equal(fetches, 1);
+  assert.equal(redis.setCalls.length, 1);
+  const cachedAfterRepair = await fetchCachedHttpResponse(baseOptions, { redis, fetchImpl });
+  assert.equal(cachedAfterRepair.ok, true);
+  if (cachedAfterRepair.ok) assert.equal(cachedAfterRepair.cacheHit, true);
+  assert.equal(fetches, 1);
+
+  const failingRedis = new FakeRedis();
+  failingRedis.failGet = true;
+  failingRedis.failSet = true;
+  const redisFailure = await fetchCachedHttpResponse(baseOptions, {
+    redis: failingRedis,
+    fetchImpl,
+  });
+  assert.equal(redisFailure.ok, true);
+  assert.equal(fetches, 2);
+
+  const offlineRedis = new FakeRedis();
+  offlineRedis.status = "reconnecting";
+  const offline = await fetchCachedHttpResponse(baseOptions, {
+    redis: offlineRedis,
+    fetchImpl,
+  });
+  assert.equal(offline.ok, true);
+  assert.equal(fetches, 3);
+  assert.equal(offlineRedis.getCalls.length, 0);
+  assert.equal(offlineRedis.setCalls.length, 0);
+});
+
+test("http response cache enforces UTF-8 byte bounds and per-consumer validation on shared cache hits", async () => {
+  const key = httpCacheKey("pokeapi", baseOptions.url);
+  const fetchedAt = "2026-12-15T00:00:00.000Z";
+  const storeEntry = (redis: FakeRedis, body: string, contentType: string) => {
+    redis.entries.set(key, {
+      value: JSON.stringify({ version: 1, statusCode: 200, body, contentType, fetchedAt }),
+      expiresAt: 9999,
+    });
+  };
+
+  const multibyteRedis = new FakeRedis();
+  storeEntry(multibyteRedis, "ééé", "application/json");
+  let boundFetches = 0;
+  const boundResult = await fetchCachedHttpResponse(
+    { ...baseOptions, maxBytes: 5 },
+    {
+      redis: multibyteRedis,
+      fetchImpl: (async () => {
+        boundFetches += 1;
+        return new Response("{}", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }) as typeof fetch,
+    },
+  );
+  assert.equal(boundResult.ok, true);
+  if (!boundResult.ok) return;
+  assert.equal(boundResult.cacheHit, false);
+  assert.equal(boundResult.body, "{}");
+  assert.equal(boundFetches, 1);
+
+  const typeRedis = new FakeRedis();
+  storeEntry(typeRedis, '{"shared":true}', "application/json");
+  const htmlResult = await fetchCachedHttpResponse(
+    { ...baseOptions, contentTypeIncludes: "text/html" },
+    {
+      redis: typeRedis,
+      fetchImpl: (async () =>
+        new Response("<html></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        })) as typeof fetch,
+    },
+  );
+  assert.equal(htmlResult.ok, true);
+  if (!htmlResult.ok) return;
+  assert.equal(htmlResult.cacheHit, false);
+  assert.equal(htmlResult.body, "<html></html>");
+
+  const validatorRedis = new FakeRedis();
+  storeEntry(validatorRedis, '{"shared":true}', "application/json");
+  let validatorFetches = 0;
+  const validatorResult = await fetchCachedHttpResponse(
+    { ...baseOptions, isCacheable: ({ body }) => body.includes('"id"') },
+    {
+      redis: validatorRedis,
+      fetchImpl: (async () => {
+        validatorFetches += 1;
+        return new Response('{"id":1}', {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }) as typeof fetch,
+    },
+  );
+  assert.equal(validatorResult.ok, true);
+  if (!validatorResult.ok) return;
+  assert.equal(validatorResult.cacheHit, false);
+  assert.equal(validatorResult.body, '{"id":1}');
+  assert.equal(validatorFetches, 1);
+});
+
+test("http response cache bounds stalled Redis commands and rechecks ready status before writes", async () => {
+  const fetchImpl = (async () =>
+    new Response("{}", {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })) as typeof fetch;
+
+  const pendingGetRedis = new FakeRedis();
+  pendingGetRedis.get = () => new Promise<string | null>(() => {});
+  const getStart = Date.now();
+  const pendingGet = await fetchCachedHttpResponse(baseOptions, {
+    redis: pendingGetRedis,
+    fetchImpl,
+  });
+  const getElapsed = Date.now() - getStart;
+  assert.equal(pendingGet.ok, true);
+  assert.ok(getElapsed < redisOperationTimeoutMs * 4, `pending GET took ${getElapsed}ms`);
+  assert.equal(pendingGetRedis.setCalls.length, 1);
+
+  const pendingSetRedis = new FakeRedis();
+  let setAttempted = false;
+  pendingSetRedis.set = () => {
+    setAttempted = true;
+    return new Promise<unknown>(() => {});
+  };
+  const setStart = Date.now();
+  const pendingSet = await fetchCachedHttpResponse(baseOptions, {
+    redis: pendingSetRedis,
+    fetchImpl,
+  });
+  const setElapsed = Date.now() - setStart;
+  assert.equal(pendingSet.ok, true);
+  assert.equal(setAttempted, true);
+  assert.ok(setElapsed < redisOperationTimeoutMs * 4, `pending SET took ${setElapsed}ms`);
+
+  const statusChangingRedis = new FakeRedis();
+  let statusChangingFetches = 0;
+  const statusChanging = await fetchCachedHttpResponse(baseOptions, {
+    redis: statusChangingRedis,
+    fetchImpl: (async () => {
+      statusChangingFetches += 1;
+      statusChangingRedis.status = "reconnecting";
+      return new Response("{}", {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch,
+  });
+  assert.equal(statusChanging.ok, true);
+  assert.equal(statusChangingFetches, 1);
+  assert.equal(statusChangingRedis.setCalls.length, 0);
+});

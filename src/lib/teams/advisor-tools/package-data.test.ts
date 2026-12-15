@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { HttpCacheRedis } from "#vgclaw/lib/http-cache.ts";
 import { checkTeamLegality } from "#vgclaw/lib/teams/advisor-tools/legality.ts";
 import { lookupBattleData } from "#vgclaw/lib/teams/advisor-tools/lookup.ts";
 import { makeRoster, makeSlot } from "#vgclaw/lib/teams/advisor-tools/test-helpers.ts";
@@ -462,9 +463,22 @@ test("realistic lowercase PokeAPI move response drives lookup backup end to end"
   }
 });
 
-test("default PokeAPI resolver validates, parses bounded details, and caches backup lookups", async () => {
+test("default PokeAPI resolver validates, parses bounded details, and caches backup lookups through Redis", async () => {
   let fetches = 0;
+  const store = new Map<string, string>();
+  const setCalls: Array<{ key: string; expiryMode: string; expirySeconds: number }> = [];
+  const redis: HttpCacheRedis = {
+    status: "ready",
+    get: async (key) => store.get(key) ?? null,
+    set: async (key, value, expiryMode, expirySeconds) => {
+      store.set(key, value);
+      setCalls.push({ key, expiryMode, expirySeconds });
+      return "OK";
+    },
+  };
   const resolver = createDefaultPokeApiResolver({
+    redis,
+    expirySeconds: 604800,
     fetchImpl: (async () => {
       fetches += 1;
       return new Response(
@@ -490,17 +504,20 @@ test("default PokeAPI resolver validates, parses bounded details, and caches bac
       );
     }) as typeof fetch,
   });
-  const first = await resolver({
-    kind: "move",
-    locator: { type: "url", url: "https://pokeapi.co/api/v2/move/999/" },
-  });
-  const second = await resolver({
-    kind: "move",
-    locator: { type: "url", url: "https://pokeapi.co/api/v2/move/999/" },
-  });
+  const request = {
+    kind: "move" as const,
+    locator: { type: "url" as const, url: "https://pokeapi.co/api/v2/move/999/" },
+  };
+  const first = await resolver(request);
+  const second = await resolver(request);
   assert.equal(first.status, "ok");
   assert.equal(second.status, "ok");
   assert.equal(fetches, 1);
+  assert.equal(setCalls.length, 1);
+  assert.equal(setCalls[0]?.expiryMode, "EX");
+  assert.equal(setCalls[0]?.expirySeconds, 604800);
+  assert.ok(setCalls[0]?.key.includes(":pokeapi:https://pokeapi.co/api/v2/move/999/"));
+  assert.equal(store.size, 1);
   if (first.status === "ok") {
     assert.equal(first.displayName, "Future Move");
     assert.deepEqual(first.details, {

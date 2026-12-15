@@ -1,3 +1,4 @@
+import type { HttpCacheRedis } from "#vgclaw/lib/http-cache.ts";
 import {
   maxPokeApiResponseBytes,
   readBoundedResponseText,
@@ -132,24 +133,39 @@ function englishDisplayName(record: Record<string, unknown>): string | undefined
   return undefined;
 }
 
-export function createDefaultPokeApiResolver(
-  options: { fetchImpl?: typeof fetch; timeoutMs?: number; maxCacheEntries?: number } = {},
-): PokeApiResourceResolver {
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  const timeoutMs = Math.max(250, Math.min(options.timeoutMs ?? 4000, 10_000));
-  const maxCacheEntries = Math.max(1, options.maxCacheEntries ?? 500);
-  const cache = new Map<string, PokeApiLookupResult>();
+type PokeApiFetchOutcome =
+  | { status: "ok"; body: string }
+  | { status: "not_found" }
+  | { status: "unavailable"; reason: string };
 
-  function remember(key: string, result: PokeApiLookupResult): PokeApiLookupResult {
-    if (result.status === "ok" || result.status === "not_found") {
-      if (cache.size >= maxCacheEntries) {
-        const oldest = cache.keys().next().value;
-        if (oldest !== undefined) cache.delete(oldest);
-      }
-      cache.set(key, result);
-    }
-    return result;
+function isValidPokeApiResourceBody(text: string): boolean {
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return false;
   }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return false;
+  const record = body as Record<string, unknown>;
+  return (
+    typeof record.id === "number" &&
+    Number.isInteger(record.id) &&
+    record.id > 0 &&
+    typeof record.name === "string" &&
+    slugPattern.test(record.name)
+  );
+}
+
+export function createDefaultPokeApiResolver(
+  options: {
+    fetchImpl?: typeof fetch;
+    timeoutMs?: number;
+    redis?: HttpCacheRedis;
+    expirySeconds?: number;
+    now?: () => Date;
+  } = {},
+): PokeApiResourceResolver {
+  const timeoutMs = Math.max(250, Math.min(options.timeoutMs ?? 4000, 10_000));
 
   function parseDetails(
     kind: PokeApiResourceKind,
@@ -192,6 +208,78 @@ export function createDefaultPokeApiResolver(
     };
   }
 
+  async function fetchDirect(url: string): Promise<PokeApiFetchOutcome> {
+    const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    let response: Response;
+    try {
+      response = await fetchImpl(url, {
+        method: "GET",
+        headers: { accept: "application/json" },
+        redirect: "error",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "";
+      return {
+        status: "unavailable",
+        reason: name === "TimeoutError" || name === "AbortError" ? "timeout" : "network_error",
+      };
+    }
+    if (response.redirected) return { status: "unavailable", reason: "redirect_blocked" };
+    if (response.status === 404) return { status: "not_found" };
+    if (!response.ok) return { status: "unavailable", reason: `http_status_${response.status}` };
+
+    const textResult = await readBoundedResponseText(response, maxPokeApiResponseBytes);
+    if (textResult.status === "too_large") {
+      return { status: "unavailable", reason: "response_too_large" };
+    }
+    if (textResult.status === "read_failed") {
+      return { status: "unavailable", reason: "response_read_failed" };
+    }
+    return { status: "ok", body: textResult.text };
+  }
+
+  async function fetchThroughCache(url: string): Promise<PokeApiFetchOutcome> {
+    let redis = options.redis;
+    let expirySeconds = options.expirySeconds;
+    let fetchCachedHttpResponse: typeof import("#vgclaw/lib/http-cache.ts").fetchCachedHttpResponse;
+    try {
+      const cache = await import("#vgclaw/lib/http-cache.ts");
+      fetchCachedHttpResponse = cache.fetchCachedHttpResponse;
+      redis ??= await cache.loadDefaultRedis();
+      expirySeconds ??= await cache.loadHttpCacheExpirySeconds("POKEAPI_EXPIRY_TIME");
+    } catch {
+      return fetchDirect(url);
+    }
+    if (redis === undefined || expirySeconds === undefined) return fetchDirect(url);
+    const result = await fetchCachedHttpResponse(
+      {
+        provider: "pokeapi",
+        url,
+        expirySeconds,
+        maxBytes: maxPokeApiResponseBytes,
+        timeoutMs,
+        headers: { accept: "application/json" },
+        isCacheable: ({ body }) => isValidPokeApiResourceBody(body),
+      },
+      {
+        redis,
+        ...(options.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : {}),
+        ...(options.now !== undefined ? { now: options.now } : {}),
+      },
+    );
+    if (result.ok) return { status: "ok", body: result.body };
+    if (result.reason === "http_error") {
+      return result.statusCode === 404
+        ? { status: "not_found" }
+        : { status: "unavailable", reason: `http_status_${result.statusCode}` };
+    }
+    if (result.reason === "unexpected_content_type") {
+      return { status: "unavailable", reason: "unexpected_content_type" };
+    }
+    return { status: "unavailable", reason: result.reason };
+  }
+
   return async function resolvePokeApiResource(
     request: PokeApiLookupRequest,
   ): Promise<PokeApiLookupResult> {
@@ -209,39 +297,20 @@ export function createDefaultPokeApiResolver(
       url = `${pokeApiOrigin}/${request.kind}/${request.locator.slug}/`;
     }
 
-    const cacheKey = `${request.kind}:${url}`;
-    const cached = cache.get(cacheKey);
-    if (cached !== undefined) return cached;
+    // Injected fetch without Redis is a test-only bypass. Production resolves
+    // through Redis, and injected Redis keeps the cache path testable.
+    const outcome =
+      options.redis === undefined && options.fetchImpl !== undefined
+        ? await fetchDirect(url)
+        : await fetchThroughCache(url);
+    if (outcome.status === "not_found") return { status: "not_found" };
+    if (outcome.status === "unavailable") {
+      return { status: "unavailable", reason: outcome.reason };
+    }
 
-    let response: Response;
-    try {
-      response = await fetchImpl(url, {
-        method: "GET",
-        headers: { accept: "application/json" },
-        redirect: "error",
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-    } catch (error) {
-      const name = error instanceof Error ? error.name : "";
-      return {
-        status: "unavailable",
-        reason: name === "TimeoutError" || name === "AbortError" ? "timeout" : "network_error",
-      };
-    }
-    if (response.redirected) return { status: "unavailable", reason: "redirect_blocked" };
-    if (response.status === 404) return remember(cacheKey, { status: "not_found" });
-    if (!response.ok) return { status: "unavailable", reason: `http_status_${response.status}` };
-
-    const textResult = await readBoundedResponseText(response, maxPokeApiResponseBytes);
-    if (textResult.status === "too_large") {
-      return { status: "unavailable", reason: "response_too_large" };
-    }
-    if (textResult.status === "read_failed") {
-      return { status: "unavailable", reason: "response_read_failed" };
-    }
     let body: unknown;
     try {
-      body = JSON.parse(textResult.text);
+      body = JSON.parse(outcome.body);
     } catch {
       return { status: "unavailable", reason: "invalid_json" };
     }
@@ -259,7 +328,7 @@ export function createDefaultPokeApiResolver(
       return { status: "unavailable", reason: "unexpected_response_shape" };
     }
     const displayName = englishDisplayName(record);
-    return remember(cacheKey, {
+    return {
       status: "ok",
       kind: request.kind,
       name: record.name,
@@ -267,6 +336,6 @@ export function createDefaultPokeApiResolver(
       canonicalUrl: canonicalPokeApiUrl(request.kind, record.id),
       ...(displayName ? { displayName } : {}),
       details: parseDetails(request.kind, record),
-    });
+    };
   };
 }

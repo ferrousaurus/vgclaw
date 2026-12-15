@@ -16,7 +16,7 @@
     "preview": "vite preview",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "codegen": "varlock codegen && pnpx @hey-api/openapi-ts@next -i https://raw.githubusercontent.com/PokeAPI/pokeapi/refs/heads/master/openapi.yml -o src/clients/pokeapi"
+    "codegen": "varlock codegen && pnpm exec openapi-ts"
   },
   "dependencies": {
     "@mantine/core": "^9.9.1",
