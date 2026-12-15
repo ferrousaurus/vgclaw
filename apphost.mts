@@ -1,4 +1,4 @@
-import { createBuilder } from './.aspire/modules/aspire.mjs';
+import { createBuilder } from "./.aspire/modules/aspire.mjs";
 
 const builder = await createBuilder();
 
@@ -12,12 +12,13 @@ const betterAuthSecret = await builder.addParameterWithGeneratedValue(
   { secret: true, persist: true },
 );
 
-const drizzleGenerate = await builder.addExecutable(
-  "drizzle-generate",
-  "pnpm",
-  ".",
-  ["exec", "drizzle-kit", "generate", "--config=drizzle.config.ts"],
-)
+const drizzleGenerate = await builder
+  .addExecutable("drizzle-generate", "pnpm", ".", [
+    "exec",
+    "drizzle-kit",
+    "generate",
+    "--config=drizzle.config.ts",
+  ])
   .withReference(postgres)
   .waitFor(postgres)
   .withEnvironment("DATABASE_URL", await postgres.uriExpression())
@@ -26,18 +27,15 @@ const drizzleGenerate = await builder.addExecutable(
 const postgresdb = await postgres.addDatabase("db");
 const databaseUrl = await postgresdb.uriExpression();
 
-const drizzleMigrate = await builder.addExecutable(
-  "drizzle-migrate",
-  "pnpm",
-  ".",
-  ["exec", "drizzle-kit", "migrate"],
-)
+const drizzleMigrate = await builder
+  .addExecutable("drizzle-migrate", "pnpm", ".", ["exec", "drizzle-kit", "migrate"])
   .withReference(postgresdb)
   .waitFor(postgresdb)
   .waitForCompletion(drizzleGenerate, { exitCode: 0 })
   .withEnvironment("DATABASE_URL", databaseUrl);
 
-const app = await builder.addViteApp("vgclaw", ".", { runScriptName: "vite:dev" })
+const app = await builder
+  .addViteApp("vgclaw", ".", { runScriptName: "vite:dev" })
   .withPnpm()
   .withReference(redis)
   .waitFor(redis)

@@ -197,6 +197,9 @@ importers:
       '@pkmn/dex':
         specifier: ^0.11.2
         version: 0.11.2
+      '@pkmn/img':
+        specifier: ^0.3.6
+        version: 0.3.6
       '@pkmn/mods':
         specifier: ^0.11.2
         version: 0.11.2
@@ -230,6 +233,9 @@ importers:
       drizzle-orm:
         specifier: ^1.0.0-rc.6
         version: 1.0.0-rc.6(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
+      es-toolkit:
+        specifier: ^1.54.0
+        version: 1.54.0
       ioredis:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@5.5.0)
@@ -1388,6 +1394,9 @@ packages:
 
   '@pkmn/dex@0.11.2':
     resolution: {integrity: sha512-QhIRLbOHwja5rzhEjEn2EcQMUi0r5uNkNXKKmit2FjsjilnDS0Y1E6v9iFAZlVoX2PozckDhHXZbaFvoAfoIkg==}
+
+  '@pkmn/img@0.3.6':
+    resolution: {integrity: sha512-CkLfZBlN8YhfOkMPLS9y5CD7gpmd/GrgAgVZQTNlIdWcoNklxG1KTh3x0R+1M/YAOzyU2aT9Mvgzjj2h0KUmsw==}
 
   '@pkmn/mods@0.11.2':
     resolution: {integrity: sha512-Axs7JnH1JLd4TxVG7377vIIeymkKI7JWbe5WL72+/mMJD1sSM9XuqNWwmFqVQyP60wASq0VErUUsVp/0+9rpTA==}
@@ -2659,6 +2668,9 @@ packages:
     resolution: {integrity: sha512-Lw7I8Zp5YKHFCXL7+Dz95g4CcbMEpgvqZNNq3AmlT5XAV6CgAAk6gyAMqn2zjw08K9BHfcNuKrMiCPLByGafow==}
     engines: {node: '>=4'}
     hasBin: true
+
+  es-toolkit@1.54.0:
+    resolution: {integrity: sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==}
 
   esbuild@0.28.2:
     resolution: {integrity: sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==}
@@ -4547,6 +4559,8 @@ snapshots:
     dependencies:
       '@pkmn/dex-types': 0.11.2
 
+  '@pkmn/img@0.3.6': {}
+
   '@pkmn/mods@0.11.2':
     dependencies:
       '@pkmn/dex-types': 0.11.2
@@ -5692,6 +5706,8 @@ snapshots:
   electron-to-chromium@1.5.505: {}
 
   envinfo@7.21.0: {}
+
+  es-toolkit@1.54.0: {}
 
   esbuild@0.28.2:
     optionalDependencies:

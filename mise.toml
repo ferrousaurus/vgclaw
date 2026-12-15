@@ -1,7 +1,7 @@
 [settings]
 idiomatic_version_file_enable_tools = ["node", "pnpm"]
 
-[tools."http:aspire"]#TODO: Replace with package.json devDependencies entry once 17.1 is released
+[tools."http:aspire"] #TODO: Replace with package.json devDependencies entry once 17.1 is released
 version = "17.1.0-preview.1.26611.1"
 url = "https://ci.dot.net/public/aspire/{{ version }}/aspire-cli-osx-{{ arch() }}-{{ version }}.tar.gz"
 checksum_url = "https://ci.dot.net/public-checksums/aspire/{{ version }}/aspire-cli-osx-{{ arch() }}-{{ version }}.tar.gz.sha512"

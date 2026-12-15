@@ -1,6 +1,6 @@
 import babel from "@rolldown/plugin-babel";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import { varlockVitePlugin } from '@varlock/vite-integration';
+import { varlockVitePlugin } from "@varlock/vite-integration";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -13,9 +13,9 @@ export default defineConfig({
     varlockVitePlugin(),
     tanstackStart(),
     react(),
-    babel({ presets: [reactCompilerPreset()] })
+    babel({ presets: [reactCompilerPreset()] }),
   ],
   resolve: {
     tsconfigPaths: true,
-  }
+  },
 });
