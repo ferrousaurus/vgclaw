@@ -6,14 +6,15 @@ import { parseAdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
 import { createAdvisorServerTools } from "#vgclaw/lib/teams/advisor-tools/index.ts";
 import { advisorSystemPrompt, getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
 import {
-  chat,
-  chatParamsFromRequest,
-  convertMessagesToModelMessages,
-  modelMessagesToUIMessages,
-  toServerSentEventsResponse,
+    chat,
+    chatParamsFromRequest,
+    convertMessagesToModelMessages,
+    modelMessagesToUIMessages,
+    toServerSentEventsResponse,
 } from "@tanstack/ai";
 import { openRouterText } from "@tanstack/ai-openrouter";
 import { createFileRoute } from "@tanstack/react-router";
+import { ENV } from "varlock/env";
 import { z } from "zod";
 
 const teamChatSchema = z.object({ teamId: z.uuid(), chatId: z.uuid() });
@@ -92,7 +93,7 @@ export const Route = createFileRoute("/api/chat")({
           return jsonError(409, "chat_changed_reload_required");
         }
 
-        const model = (request.headers.get("X-Model") ?? "meta/muse-ember-1.1:free") as Parameters<
+        const model = (request.headers.get("X-Model") ?? ENV.OPENROUTER_DEFAULT_MODEL) as Parameters<
           typeof openRouterText
         >[0];
 

@@ -6,6 +6,7 @@ import { clientTools, fetchServerSentEvents, type UIMessage, useChat } from "@ta
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { ENV } from "varlock/env";
 
 export type TeamAdvisorContext = AdvisorContext;
 
@@ -92,7 +93,7 @@ export default function Chat({
   const { messages, sendMessage, isLoading, error, stop } = useChat({
     connection: fetchServerSentEvents("/api/chat", {
       headers: {
-        "X-Model": "meta/muse-ember-1.1:free",
+        "X-Model": ENV.OPENROUTER_DEFAULT_MODEL,
       },
     }),
     threadId,
