@@ -454,7 +454,7 @@ function TeamEditor({
   const selectedPointsLeft = maxStatPoints - selectedPointsUsed;
   const selectedMovesCount = selected ? selected.moves.filter((m) => m !== null).length : 0;
   const selectedSpecies = selected ? Dex.species.get(selected.id) : null;
-  const selectedSprite = selected ? getSlotSprite(selected, "gen3") : null;
+  const selectedSprite = selected ? getSlotSprite(selected, "gen5") : null;
   const unavailableReferences = selected ? getUnavailableReferences(selected) : [];
 
   const advisorChat = (
@@ -512,9 +512,6 @@ function TeamEditor({
               </Button>
             </div>
             <span className={classes.metaBadge}>PARTY {populatedCount}/6</span>
-            <span className={`${classes.metaBadge} ${classes.metaBadgeHighlight}`}>
-              SLOT {activeIndex + 1}
-            </span>
             {saveStatus === "saving" && (
               <span className={classes.metaBadge} role="status" aria-live="polite">
                 Saving...
@@ -555,9 +552,7 @@ function TeamEditor({
             <div className={classes.partyList}>
               {roster.map((slot, index) => {
                 const isDefined = index === activeIndex;
-                const isLead = index === 0;
                 const isEmpty = slot === null;
-                const slotShapeClass = isLead ? classes.partySlotLead : classes.partySlotCompact;
                 const stateClass = isEmpty
                   ? isDefined
                     ? classes.partySlotEmptyActive
@@ -575,7 +570,7 @@ function TeamEditor({
                     key={index}
                     type="button"
                     aria-pressed={isDefined}
-                    className={`${classes.partySlot} ${slotShapeClass} ${stateClass}`}
+                    className={`${classes.partySlot} ${classes.partySlotCompact} ${stateClass}`}
                     onClick={() => setActiveIndex(index)}
                   >
                     <span className={classes.slotCursor} aria-hidden="true">
@@ -596,9 +591,6 @@ function TeamEditor({
                     </span>
                     <span className={classes.slotBody}>
                       <span className={classes.slotTopRow}>
-                        <span className={`${classes.slotTag} ${isLead ? classes.slotTagLead : ""}`}>
-                          SLOT {index + 1}
-                        </span>
                         {slot && (
                           <span className={classes.slotTag}>
                             PTS {slotPoints}/{maxStatPoints}
@@ -613,7 +605,7 @@ function TeamEditor({
                       {slot && (
                         <span className={classes.slotSubRow}>
                           <span>MOVES {slotMoves}/4</span>
-                          <span>{slot.item ? "ITEM" : "NO ITEM"}</span>
+                          <span>{slot.item ? Dex.items.get(slot.item.id).name : "NO ITEM"}</span>
                         </span>
                       )}
                     </span>
@@ -633,9 +625,6 @@ function TeamEditor({
             <div className={classes.sectionPanel}>
               <div className={`${classes.sectionHeader} ${classes.sectionHeaderInfo}`}>
                 <h2 className={classes.sectionHeading}>POKéMON INFO</h2>
-                <span className={classes.sectionHeaderMeta}>
-                  SLOT {activeIndex + 1}
-                </span>
               </div>
               <div className={classes.sectionBody}>
                 <div className={classes.dossierRow}>
@@ -918,12 +907,6 @@ function TeamEditor({
             )}
           </section>
         </div>
-
-        <footer className={classes.messageBox} role="status" aria-live="polite">
-          {selected
-            ? `Editing ${selectedSpecies?.name} in Slot ${activeIndex + 1}. ${selectedPointsLeft} stat points remaining.`
-            : `Choose a POKéMON to place in Slot ${activeIndex + 1}.`}
-        </footer>
       </div>
 
       {!isMobile && (
@@ -1144,7 +1127,7 @@ function createRosterSlot(id: string): NonNullable<RosterSlot> {
   };
 }
 
-function getSlotSprite(slot: NonNullable<RosterSlot>, gen: "gen3" | "gen5" | "gen5ani") {
+function getSlotSprite(slot: NonNullable<RosterSlot>, gen: "gen5" | "gen5ani") {
   if (!Dex.species.get(slot.id).exists) return null;
   return Sprites.getPokemon(slot.id, { gen, shiny: slot.shiny, gender: slot.gender ?? undefined });
 }

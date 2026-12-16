@@ -189,12 +189,6 @@
   z-index: 2;
 }
 
-/* Lead Slot (Slot 1) — asymmetric Emerald party treatment */
-.partySlotLead {
-  min-height: 76px;
-  padding: 10px;
-}
-
 .partySlotCompact {
   min-height: 58px;
 }
@@ -256,11 +250,6 @@
   border: 2px solid #163023;
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.14);
   overflow: hidden;
-}
-
-.partySlotLead .slotSpriteBox {
-  width: 52px;
-  height: 52px;
 }
 
 .slotSprite {
@@ -326,13 +315,6 @@
   color: #eaf6f8;
   text-shadow: 1px 1px 0 #0c1812;
   line-height: 1.2;
-}
-
-.slotTagLead {
-  background-color: #b46e10;
-  border-color: #543006;
-  color: #fff8e0;
-  text-shadow: 1px 1px 0 #482604;
 }
 
 .slotName {
@@ -999,16 +981,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-
-  .partySlotLead {
-    min-height: 58px;
-    padding: 8px 10px;
-  }
-
-  .partySlotLead .slotSpriteBox {
-    width: 44px;
-    height: 44px;
-  }
 }
 
 @media (max-width: 600px) {
@@ -1040,7 +1012,6 @@
   }
 
   .partySlot,
-  .partySlotLead,
   .partySlotCompact {
     min-height: 48px;
     padding: 6px;
@@ -1052,8 +1023,7 @@
     font-size: 0.9rem;
   }
 
-  .slotSpriteBox,
-  .partySlotLead .slotSpriteBox {
+  .slotSpriteBox {
     width: 34px;
     height: 34px;
   }
