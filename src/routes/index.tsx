@@ -1,5 +1,5 @@
 import classes from "#vgclaw/components/common/HomePage.module.css";
-import common from "#vgclaw/styles/EmeraldCommon.module.css";
+import common from "#vgclaw/styles/UiCommon.module.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 export type HomePageProps = Record<string, never>;

@@ -1,0 +1,192 @@
+.description {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ui-ink-muted);
+  line-height: 1.35;
+}
+
+.radioGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.themeCard {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  background-color: var(--ui-paper-white);
+  border: 2px solid var(--ui-border);
+  box-shadow: var(--ui-bevel-paper);
+  cursor: pointer;
+  transition:
+    transform 80ms steps(2),
+    background-color 80ms linear;
+}
+
+.themeCard:hover:not(.themeCardDisabled) {
+  background-color: var(--ui-hover-bg);
+}
+
+.themeCardSelected {
+  border-color: var(--ui-accent);
+  box-shadow: var(--ui-card-selected-shadow);
+}
+
+.themeCard:has(input:focus-visible) {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.themeCardDisabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Individually scoped mini-preview using each theme's own --ui-* tokens */
+.previewStage {
+  padding: 6px;
+  background-color: var(--ui-stage-bg);
+  background-image: var(--ui-stage-pattern);
+  border: 2px solid var(--ui-border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--ui-font);
+  -webkit-font-smoothing: none;
+  user-select: none;
+}
+
+.previewBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 5px;
+  background-color: var(--ui-bar-bg);
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--ui-bevel-topbar);
+  color: var(--ui-ink-light);
+  font-size: 0.65rem;
+  line-height: 1;
+  text-shadow: var(--ui-text-shadow-body);
+}
+
+.previewDot {
+  width: 6px;
+  height: 6px;
+  background-color: var(--ui-accent);
+  border: 1px solid var(--ui-border);
+}
+
+.previewStage[data-theme="red-blue"] .previewDot {
+  background-color: var(--ui-ink-light);
+}
+
+.previewBox {
+  padding: 6px 7px;
+  background-color: var(--ui-paper-white);
+  border: 2px solid var(--ui-info-border);
+  box-shadow: var(--ui-bevel-strip);
+  color: var(--ui-ink);
+  font-size: 0.68rem;
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.previewCursor {
+  color: var(--ui-cursor-color);
+  margin-right: 3px;
+}
+
+.previewButton {
+  align-self: flex-end;
+  padding: 2px 6px;
+  background-color: var(--ui-primary);
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--ui-bevel-primary);
+  color: var(--ui-ink-light);
+  font-size: 0.62rem;
+  line-height: 1.1;
+  text-shadow: var(--ui-text-shadow-button);
+}
+
+.cardContent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cardTitle {
+  font-size: 1.15rem;
+  color: var(--ui-ink);
+  line-height: 1.2;
+}
+
+.activeBadge {
+  padding: 1px 6px;
+  background-color: var(--ui-primary);
+  color: var(--ui-ink-light);
+  border: 2px solid var(--ui-border);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.cardSubtitle {
+  font-size: 0.82rem;
+  color: var(--ui-ink-muted);
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.cardDesc {
+  font-size: 0.94rem;
+  color: var(--ui-ink-muted);
+  line-height: 1.3;
+}
+
+.statusRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  color: var(--ui-ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .themeCard {
+    transition: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .themeCard {
+    grid-template-columns: 1fr;
+  }
+}

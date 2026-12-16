@@ -1,6 +1,6 @@
 import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import { createTeam, deleteTeam, listTeams } from "#vgclaw/lib/teams/server.ts";
-import common from "#vgclaw/styles/EmeraldCommon.module.css";
+import common from "#vgclaw/styles/UiCommon.module.css";
 import classes from "#vgclaw/components/teams/TeamsIndex.module.css";
 import { Alert, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import { Dex } from "@pkmn/dex";

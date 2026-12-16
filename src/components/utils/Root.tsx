@@ -1,6 +1,6 @@
 import { getAccountStatus } from "#vgclaw/lib/admin/server.ts";
 import { authClient } from "#vgclaw/lib/auth-client.ts";
-import common from "#vgclaw/styles/EmeraldCommon.module.css";
+import common from "#vgclaw/styles/UiCommon.module.css";
 import {
   Alert,
   AppShell,
@@ -75,28 +75,28 @@ function ProtectedOutlet() {
         <Paper
           p="md"
           style={{
-            backgroundColor: "var(--em-paper)",
-            border: "2px solid var(--em-border-frame)",
-            boxShadow: "inset 2px 2px 0 #ffffff, inset -2px -2px 0 var(--em-paper-lo)",
-            color: "var(--em-ink)",
+            backgroundColor: "var(--ui-paper)",
+            border: "2px solid var(--ui-border-frame)",
+            boxShadow: "var(--ui-bevel-paper)",
+            color: "var(--ui-ink)",
           }}
         >
           {isCheckingInitial ? (
             <Group gap="sm" role="status" aria-live="polite">
-              <Loader size="xs" color="emerald" />
-              <Text size="md" style={{ color: "var(--em-ink)" }}>
+              <Loader size="xs" color="brand" />
+              <Text size="md" style={{ color: "var(--ui-ink)" }}>
                 Verifying your account approval status...
               </Text>
             </Group>
           ) : isPendingApproval ? (
             <Stack gap="md">
-              <Text size="md" style={{ color: "var(--em-ink)", lineHeight: 1.4 }}>
+              <Text size="md" style={{ color: "var(--ui-ink)", lineHeight: 1.4 }}>
                 Your account is signed in, but an admin must approve it before you can access Teams
                 or the AI Advisor.
               </Text>
 
               {discordUsername && (
-                <Text size="sm" style={{ color: "var(--em-ink-muted)" }}>
+                <Text size="sm" style={{ color: "var(--ui-ink-muted)" }}>
                   Signed in as Discord user <strong>@{discordUsername}</strong>.
                 </Text>
               )}

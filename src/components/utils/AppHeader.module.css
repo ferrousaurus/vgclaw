@@ -5,8 +5,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background-color: var(--em-topbar-bg);
-  color: var(--em-ink-light);
+  background-color: var(--ui-bar-bg);
+  color: var(--ui-ink-light);
 }
 
 .leftGroup {
@@ -21,12 +21,12 @@
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  color: var(--em-ink-light);
+  color: var(--ui-ink-light);
   padding: 4px 2px;
 }
 
 .brandLink:focus-visible {
-  outline: 3px solid var(--em-gold);
+  outline: 3px solid var(--ui-focus-on-dark);
   outline-offset: 2px;
 }
 
@@ -34,16 +34,21 @@
   display: inline-block;
   width: 14px;
   height: 14px;
-  background-color: var(--em-gold);
-  border: 2px solid var(--em-border-dark);
-  box-shadow: inset 2px 2px 0 var(--em-gold-hi);
+  background-color: var(--ui-accent);
+  border: 2px solid var(--ui-border);
+  box-shadow: inset 2px 2px 0 var(--ui-accent-hi);
   flex-shrink: 0;
+}
+
+:global([data-theme="red-blue"]) .brandEmblem {
+  background-color: var(--ui-ink-light);
+  box-shadow: none;
 }
 
 .brandText {
   font-size: 1.45rem;
   letter-spacing: 0.04em;
-  text-shadow: 2px 2px 0 #0d1c14;
+  text-shadow: var(--ui-text-shadow-title);
   line-height: 1;
 }
 
@@ -58,12 +63,12 @@
   align-items: center;
   gap: 6px;
   text-decoration: none;
-  color: #cde4d4;
+  color: var(--ui-bar-nav-ink);
   padding: 5px 10px;
   border: 2px solid transparent;
   font-size: 1.08rem;
   letter-spacing: 0.03em;
-  text-shadow: 1px 1px 0 #0d1c14;
+  text-shadow: var(--ui-text-shadow-body);
   line-height: 1.1;
   transition:
     background-color 80ms linear,
@@ -71,30 +76,39 @@
 }
 
 .navLink:hover {
-  background-color: #264f3b;
-  border-color: var(--em-border-dark);
-  color: #ffffff;
+  background-color: var(--ui-bar-control-bg);
+  border-color: var(--ui-border);
+  color: var(--ui-ink-light);
 }
 
 .navLink:focus-visible {
-  outline: 3px solid var(--em-gold);
+  outline: 3px solid var(--ui-focus-on-dark);
   outline-offset: 1px;
 }
 
 .navLinkActive {
-  background-color: #2c5c44;
-  border-color: var(--em-gold);
+  background-color: var(--ui-bar-control-active);
+  border-color: var(--ui-accent);
   box-shadow:
-    inset 1px 1px 0 var(--em-frame-hi),
-    0 0 0 1px var(--em-border-dark);
-  color: #ffffff;
+    inset 1px 1px 0 var(--ui-frame-hi),
+    0 0 0 1px var(--ui-border);
+  color: var(--ui-ink-light);
+}
+
+:global([data-theme="red-blue"]) .navLinkActive {
+  border-color: var(--ui-ink-light);
+  box-shadow: none;
 }
 
 .navCursor {
-  color: var(--em-gold);
+  color: var(--ui-accent);
   font-size: 0.85rem;
   line-height: 1;
   display: none;
+}
+
+:global([data-theme="red-blue"]) .navCursor {
+  color: var(--ui-ink-light);
 }
 
 .navLinkActive .navCursor {
@@ -106,12 +120,10 @@
   align-items: center;
   gap: 8px;
   padding: 4px 10px 4px 4px;
-  background-color: #264f3b;
-  border: 2px solid var(--em-border-dark);
-  box-shadow:
-    inset 1px 1px 0 #4d8868,
-    inset -1px -1px 0 #142a1f;
-  color: var(--em-ink-light);
+  background-color: var(--ui-bar-control-bg);
+  border: 2px solid var(--ui-border);
+  box-shadow: var(--ui-bevel-control);
+  color: var(--ui-ink-light);
   font-family: inherit;
   font-size: 1rem;
   cursor: pointer;
@@ -119,11 +131,11 @@
 }
 
 .accountButton:hover:not(:disabled) {
-  background-color: #2f6149;
+  background-color: var(--ui-bar-control-hover);
 }
 
 .accountButton:focus-visible {
-  outline: 3px solid var(--em-gold);
+  outline: 3px solid var(--ui-focus-on-dark);
   outline-offset: 2px;
 }
 
@@ -135,8 +147,8 @@
 .avatarFrame {
   width: 30px;
   height: 30px;
-  border: 2px solid var(--em-border-dark);
-  background-color: #163023;
+  border: 2px solid var(--ui-border);
+  background-color: var(--ui-bar-lo);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -148,7 +160,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 1px 1px 0 #0d1c14;
+  text-shadow: var(--ui-text-shadow-body);
 }
 
 .signInButton {
@@ -156,46 +168,44 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  background-color: #295c72;
-  border: 2px solid var(--em-border-dark);
-  box-shadow:
-    inset 2px 2px 0 #5ca4c0,
-    inset -2px -2px 0 #173846;
-  color: #fff8d0;
+  background-color: var(--ui-secondary);
+  border: 2px solid var(--ui-border);
+  box-shadow: var(--ui-bevel-secondary);
+  color: var(--ui-secondary-ink);
   font-family: inherit;
   font-size: 1.05rem;
   letter-spacing: 0.03em;
-  text-shadow: 1px 1px 0 #0d1a22;
+  text-shadow: var(--ui-text-shadow-body);
   cursor: pointer;
 }
 
 .signInButton:hover {
-  background-color: #326e88;
+  background-color: var(--ui-secondary-hover);
 }
 
 .signInButton:focus-visible {
-  outline: 3px solid var(--em-gold);
+  outline: 3px solid var(--ui-focus-on-dark);
   outline-offset: 2px;
 }
 
 .menuName {
   font-size: 1.08rem;
-  color: var(--em-ink);
+  color: var(--ui-ink);
   line-height: 1.2;
 }
 
 .menuEmail {
   font-size: 0.92rem;
-  color: var(--em-ink-muted);
+  color: var(--ui-ink-muted);
   line-height: 1.2;
 }
 
 .pendingBadge {
   display: inline-block;
   padding: 1px 6px;
-  background-color: var(--em-gold);
-  color: var(--em-border-dark);
-  border: 2px solid var(--em-border-dark);
+  background-color: var(--ui-accent);
+  color: var(--ui-accent-ink);
+  border: 2px solid var(--ui-border);
   font-size: 0.78rem;
   letter-spacing: 0.04em;
   line-height: 1.2;
@@ -207,9 +217,9 @@
   display: inline-block;
   margin-top: 4px;
   padding: 1px 6px;
-  background-color: var(--em-green);
-  color: #ffffff;
-  border: 2px solid var(--em-border-dark);
+  background-color: var(--ui-primary);
+  color: var(--ui-ink-light);
+  border: 2px solid var(--ui-border);
   font-size: 0.78rem;
   letter-spacing: 0.04em;
   line-height: 1.2;
@@ -218,9 +228,9 @@
 .menuStatusBox {
   margin: 4px 6px 6px;
   padding: 8px;
-  background-color: #fff6d6;
-  border: 2px solid #9e740a;
-  color: #3a2a00;
+  background-color: var(--ui-warning-bg);
+  border: 2px solid var(--ui-warning-border);
+  color: var(--ui-warning-ink);
   font-size: 0.9rem;
   line-height: 1.3;
   display: flex;

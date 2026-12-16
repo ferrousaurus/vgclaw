@@ -1,6 +1,8 @@
 import type { UIMessage } from "@tanstack/ai";
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -13,21 +15,26 @@ import {
 import { battleFormats } from "#vgclaw/lib/teams/format.ts";
 import type { Roster } from "#vgclaw/lib/teams/roster.ts";
 
-export const user = pgTable("user", {
-  id: text().primaryKey(),
-  name: text().notNull(),
-  email: text().notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text(),
-  isAdmin: boolean("is_admin").notNull().default(false),
-  approved: boolean("approved").notNull().default(false),
-  discordUsername: text("discord_username"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at")
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-});
+export const user = pgTable(
+  "user",
+  {
+    id: text().primaryKey(),
+    name: text().notNull(),
+    email: text().notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text(),
+    isAdmin: boolean("is_admin").notNull().default(false),
+    approved: boolean("approved").notNull().default(false),
+    discordUsername: text("discord_username"),
+    theme: text("theme").notNull().default("emerald"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [check("user_theme_check", sql`${table.theme} in ('emerald', 'red-blue')`)],
+);
 
 export const session = pgTable(
   "session",

@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "eff9491b-c3ee-4d0e-8c5b-ced16766ee9a",
+  "prevIds": [
+    "787fc050-8ccf-4d2b-964e-3bed19b8ba74"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user",
+        "theme"
+      ],
+      "writes": [
+        "s|col|public.user.theme",
+        "n|col|public.user.theme",
+        "e|col|public.user.theme"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "user"
+      ],
+      "writes": [
+        "s|ck|public.user.user_theme_check",
+        "n|ck|public.user.user_theme_check",
+        "e|ck|public.user.user_theme_check",
+        "n|con|public.user.user_theme_check"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user.theme"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user",
+        "name": "theme",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'emerald'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user",
+        "name": "user_theme_check",
+        "value": "\"theme\" in ('emerald', 'red-blue')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

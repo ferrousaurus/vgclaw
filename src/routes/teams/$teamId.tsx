@@ -10,7 +10,7 @@ import { maxTeamNameLength } from "#vgclaw/lib/teams/name.ts";
 import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
 import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
-import common from "#vgclaw/styles/EmeraldCommon.module.css";
+import common from "#vgclaw/styles/UiCommon.module.css";
 import {
   Alert,
   Button,

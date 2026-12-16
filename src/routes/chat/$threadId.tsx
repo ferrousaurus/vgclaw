@@ -1,5 +1,5 @@
 import Chat from "#vgclaw/components/chat/index.tsx";
-import common from "#vgclaw/styles/EmeraldCommon.module.css";
+import common from "#vgclaw/styles/UiCommon.module.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/chat/$threadId")({
@@ -29,7 +29,7 @@ function ChatThreadPage() {
             <Link
               to="/chat"
               className={common.metaBadge}
-              style={{ textDecoration: "none", color: "#fff8d0" }}
+              style={{ textDecoration: "none", color: "var(--ui-secondary-ink)" }}
             >
               NEW CHAT
             </Link>

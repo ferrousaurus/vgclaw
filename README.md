@@ -8,6 +8,14 @@
 
 Discord sign-in creates an account for new users. This change does not migrate existing password accounts to Discord.
 
+## Choose a theme
+
+Signed-in users, including accounts pending admin approval, can switch between **Pokémon Emerald** (`emerald`, default) and **Pokémon Red & Blue** (`red-blue`). Open your profile avatar menu in the header, select **THEME**, and pick a theme in the modal. Visitors who are not signed in see the default `emerald` theme.
+
+VGClaw stores your selection in the `user.theme` Postgres column instead of browser `localStorage`. Reloading the page or signing in on another device reads that preference from your account in the database.
+
+Apply the database migration that adds `user.theme` before starting an app build that uses it. Running `pnpm dev` starts Aspire, which runs `drizzle-kit generate` and `drizzle-kit migrate` automatically before starting Vite. If you start the app without Aspire, run `pnpm db:migrate` against your database first.
+
 ## React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

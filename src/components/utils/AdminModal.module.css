@@ -1,9 +1,7 @@
 .section {
-  background-color: #ffffff;
-  border: 2px solid var(--em-border-frame);
-  box-shadow:
-    inset 2px 2px 0 #ffffff,
-    inset -2px -2px 0 var(--em-paper-lo);
+  background-color: var(--ui-paper-white);
+  border: 2px solid var(--ui-border-frame);
+  box-shadow: var(--ui-bevel-paper);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -16,7 +14,7 @@
   justify-content: space-between;
   gap: 10px;
   padding-bottom: 8px;
-  border-bottom: 2px solid var(--em-paper-lo);
+  border-bottom: 2px solid var(--ui-paper-lo);
 }
 
 .sectionTitle {
@@ -24,7 +22,7 @@
   font-size: 1.15rem;
   font-weight: 400;
   letter-spacing: 0.03em;
-  color: var(--em-ink);
+  color: var(--ui-ink);
   line-height: 1.15;
 }
 
@@ -42,9 +40,9 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px 10px;
-  background-color: var(--em-paper);
-  border: 2px solid #96a496;
-  box-shadow: inset 1px 1px 0 #ffffff;
+  background-color: var(--ui-paper);
+  border: 2px solid var(--ui-border-subtle);
+  box-shadow: var(--ui-bevel-paper);
 }
 
 .userInfo {
@@ -56,7 +54,7 @@
 
 .userName {
   font-size: 1.05rem;
-  color: var(--em-ink);
+  color: var(--ui-ink);
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -65,7 +63,7 @@
 
 .userDiscord {
   font-size: 0.92rem;
-  color: var(--em-ink-muted);
+  color: var(--ui-ink-muted);
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -74,9 +72,9 @@
 
 .emptyState {
   padding: 12px;
-  background-color: var(--em-paper);
-  border: 2px dashed #96a496;
-  color: var(--em-ink-muted);
+  background-color: var(--ui-paper);
+  border: 2px dashed var(--ui-border-subtle);
+  color: var(--ui-ink-muted);
   font-size: 0.98rem;
   line-height: 1.35;
 }
@@ -86,24 +84,22 @@
   align-items: center;
   gap: 10px;
   padding: 12px;
-  color: var(--em-ink-muted);
+  color: var(--ui-ink-muted);
   font-size: 0.98rem;
 }
 
 .helpText {
   font-size: 0.92rem;
-  color: var(--em-ink-muted);
+  color: var(--ui-ink-muted);
   line-height: 1.35;
   margin: 0;
 }
 
 .successAlert {
-  border-color: var(--em-green);
-  background-color: #eaf5ec;
-  color: #143d22;
-  box-shadow:
-    inset 2px 2px 0 #ffffff,
-    inset -2px -2px 0 #b8dfc4;
+  border-color: var(--ui-primary);
+  background-color: var(--ui-success-bg);
+  color: var(--ui-success-ink);
+  box-shadow: var(--ui-bevel-paper);
 }
 
 @media (max-width: 480px) {

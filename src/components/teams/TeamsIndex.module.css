@@ -7,11 +7,9 @@
 .teamCard {
   position: relative;
   height: 100%;
-  background-color: var(--em-paper);
-  border: 2px solid var(--em-border-dark);
-  box-shadow:
-    inset 2px 2px 0 #ffffff,
-    inset -2px -2px 0 var(--em-paper-lo);
+  background-color: var(--ui-paper);
+  border: 2px solid var(--ui-border);
+  box-shadow: var(--ui-bevel-paper);
   display: flex;
   flex-direction: column;
   transition:
@@ -36,11 +34,8 @@
 
 .teamCard:has(.teamCardLink:hover),
 .teamCard:has(.teamCardLink:focus-visible) {
-  border-color: var(--em-gold);
-  box-shadow:
-    inset 2px 2px 0 #ffffff,
-    inset -2px -2px 0 #c8deb8,
-    0 0 0 2px var(--em-border-dark);
+  border-color: var(--ui-accent);
+  box-shadow: var(--ui-card-selected-shadow);
   transform: translateY(-2px);
 }
 
@@ -54,10 +49,14 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  background-color: var(--em-green);
-  border-bottom: 2px solid var(--em-border-dark);
-  box-shadow: inset 0 2px 0 var(--em-green-hi);
-  color: #ffffff;
+  background-color: var(--ui-primary);
+  border-bottom: 2px solid var(--ui-border);
+  box-shadow: inset 0 2px 0 var(--ui-primary-hi);
+  color: var(--ui-ink-light);
+}
+
+:global([data-theme="red-blue"]) .teamCardHeader {
+  box-shadow: none;
 }
 
 .teamCardTitle {
@@ -66,13 +65,17 @@
   gap: 6px;
   font-size: 1.2rem;
   letter-spacing: 0.03em;
-  text-shadow: 1px 1px 0 rgba(10, 16, 20, 0.85);
+  text-shadow: var(--ui-text-shadow-button);
 }
 
 .cardCursor {
-  color: var(--em-gold);
+  color: var(--ui-accent);
   font-size: 0.9rem;
   opacity: 0;
+}
+
+:global([data-theme="red-blue"]) .cardCursor {
+  color: var(--ui-ink-light);
 }
 
 .teamCardLink:hover .cardCursor,
@@ -88,7 +91,7 @@
 
 .teamIdTag {
   font-size: 0.9rem;
-  color: #dff0d8;
+  color: var(--ui-bar-nav-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -96,7 +99,7 @@
   padding: 2px 8px;
   background-color: rgba(10, 16, 20, 0.45);
   border: 1px solid rgba(10, 16, 20, 0.7);
-  color: #ffffff;
+  color: var(--ui-ink-light);
   font-size: 0.95rem;
   line-height: 1.15;
 }
@@ -110,12 +113,10 @@
   min-width: 28px;
   height: 26px;
   padding: 2px 6px;
-  background-color: var(--em-crimson);
-  border: 2px solid var(--em-border-dark);
-  box-shadow:
-    inset 1px 1px 0 var(--em-crimson-hi),
-    inset -1px -1px 0 var(--em-crimson-lo);
-  color: #ffffff;
+  background-color: var(--ui-danger);
+  border: 2px solid var(--ui-border);
+  box-shadow: var(--ui-bevel-danger);
+  color: var(--ui-ink-light);
   cursor: pointer;
   transition:
     transform 80ms steps(2),
@@ -123,7 +124,7 @@
 }
 
 .deleteCardButton:hover:not(:disabled) {
-  background-color: #b43b60;
+  background-color: var(--ui-danger-hover);
 }
 
 .deleteCardButton:active:not(:disabled) {
@@ -131,7 +132,7 @@
 }
 
 .deleteCardButton:focus-visible {
-  outline: 2px solid var(--em-gold);
+  outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
 }
 
@@ -159,16 +160,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #eaf2e2;
-  border: 2px solid #7c9c74;
-  box-shadow: inset 1px 1px 0 #ffffff;
+  background-color: var(--ui-mini-slot-bg);
+  border: 2px solid var(--ui-mini-slot-border);
+  box-shadow: inset 1px 1px 0 var(--ui-paper-white);
   overflow: hidden;
 }
 
+:global([data-theme="red-blue"]) .miniSlot {
+  box-shadow: none;
+}
+
 .miniSlotEmpty {
-  background-color: #e4e4da;
-  border-color: #a8b4a4;
-  box-shadow: inset 1px 1px 0 #c8c8be;
+  background-color: var(--ui-mini-slot-empty-bg);
+  border-color: var(--ui-mini-slot-empty-border);
+  box-shadow: inset 1px 1px 0 var(--ui-paper-lo);
+}
+
+:global([data-theme="red-blue"]) .miniSlotEmpty {
+  box-shadow: none;
 }
 
 .miniSprite {
@@ -182,15 +191,15 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 2px solid #6c7a6c;
+  border: 2px solid var(--ui-socket-border);
   background: linear-gradient(
     to bottom,
-    #b8c2b4 0%,
-    #b8c2b4 45%,
-    #6c7a6c 45%,
-    #6c7a6c 55%,
-    #d4dad0 55%,
-    #d4dad0 100%
+    var(--ui-socket-bg-top) 0%,
+    var(--ui-socket-bg-top) 45%,
+    var(--ui-socket-border) 45%,
+    var(--ui-socket-border) 55%,
+    var(--ui-socket-bg-bottom) 55%,
+    var(--ui-socket-bg-bottom) 100%
   );
   opacity: 0.75;
 }
@@ -198,7 +207,7 @@
 .speciesSummary {
   margin: 0;
   font-size: 1.05rem;
-  color: var(--em-ink-muted);
+  color: var(--ui-ink-muted);
   line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -208,11 +217,9 @@
 
 .emptyPanel {
   padding: 28px 20px;
-  background-color: var(--em-paper);
-  border: 2px solid var(--em-border-dark);
-  box-shadow:
-    inset 2px 2px 0 #ffffff,
-    inset -2px -2px 0 var(--em-paper-lo);
+  background-color: var(--ui-paper);
+  border: 2px solid var(--ui-border);
+  box-shadow: var(--ui-bevel-paper);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -224,13 +231,13 @@
   margin: 0;
   font-size: 1.35rem;
   font-weight: 400;
-  color: #1c3d2d;
+  color: var(--ui-ink-heading);
 }
 
 .emptyText {
   margin: 0;
   font-size: 1.08rem;
-  color: var(--em-ink-muted);
+  color: var(--ui-ink-muted);
   max-width: 380px;
   line-height: 1.35;
 }
@@ -238,41 +245,43 @@
 .deletePrompt {
   margin: 0;
   font-size: 1.12rem;
-  color: var(--em-ink);
+  color: var(--ui-ink);
   line-height: 1.35;
 }
 
 .deleteTeamId {
   font-variant-numeric: tabular-nums;
-  color: var(--em-ink-muted);
+  color: var(--ui-ink-muted);
 }
 
 .deleteRosterSummary {
   margin: 0;
   font-size: 1rem;
-  color: var(--em-ink-muted);
+  color: var(--ui-ink-muted);
   line-height: 1.35;
 }
 
 .deleteWarning {
-  border-color: #9e6b16;
-  background-color: #fdf6e2;
-  color: #4a3208;
+  border-color: var(--ui-warning-border);
+  background-color: var(--ui-warning-bg);
+  color: var(--ui-warning-ink);
   box-shadow:
-    inset 2px 2px 0 #ffffff,
-    inset -2px -2px 0 #e6d5a8;
+    inset 2px 2px 0 var(--ui-paper-white),
+    inset -2px -2px 0 var(--ui-warning-bg-lo);
+}
+
+:global([data-theme="red-blue"]) .deleteWarning {
+  box-shadow: none;
 }
 
 .dangerButton {
-  background-color: var(--em-crimson);
-  color: #ffffff;
-  box-shadow:
-    inset 2px 2px 0 var(--em-crimson-hi),
-    inset -2px -2px 0 var(--em-crimson-lo);
+  background-color: var(--ui-danger);
+  color: var(--ui-ink-light);
+  box-shadow: var(--ui-bevel-danger);
 }
 
 .dangerButton:hover:not(:disabled) {
-  background-color: #b43b60;
+  background-color: var(--ui-danger-hover);
 }
 
 .dangerButton:disabled {

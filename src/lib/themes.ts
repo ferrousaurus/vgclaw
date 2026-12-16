@@ -1,0 +1,69 @@
+import type { MantineColorsTuple } from "@mantine/core";
+
+export const THEME_IDS = ["emerald", "red-blue"] as const;
+
+export type ThemeId = (typeof THEME_IDS)[number];
+
+export const DEFAULT_THEME_ID: ThemeId = "emerald";
+
+export type ThemeDefinition = {
+  id: ThemeId;
+  label: string;
+  subtitle: string;
+  description: string;
+  fontFamily: string;
+  mantineColors: MantineColorsTuple;
+};
+
+export const themes: readonly ThemeDefinition[] = [
+  {
+    id: "emerald",
+    label: "Pokémon Emerald",
+    subtitle: "HOENN · GBA",
+    description: "Deep forest greens, beveled pixel frames, and warm gold accents.",
+    fontFamily: '"Pokemon Emerald", system-ui, sans-serif',
+    mantineColors: [
+      "#eaf2e2",
+      "#d5e6d8",
+      "#a8c89c",
+      "#78c8b8",
+      "#48a468",
+      "#277240",
+      "#2c5c44",
+      "#244c38",
+      "#1c3d2d",
+      "#102018",
+    ],
+  },
+  {
+    id: "red-blue",
+    label: "Pokémon Red & Blue",
+    subtitle: "KANTO · GAME BOY",
+    description: "Crisp monochrome paper, flat double-ruled frames, and zero bevels.",
+    fontFamily: '"Silkscreen", "Pokemon Emerald", system-ui, sans-serif',
+    mantineColors: [
+      "#f8f8f8",
+      "#ecece8",
+      "#d8d8d0",
+      "#b8b8b0",
+      "#888880",
+      "#585850",
+      "#383834",
+      "#242420",
+      "#181818",
+      "#101010",
+    ],
+  },
+] as const;
+
+export function isThemeId(value: unknown): value is ThemeId {
+  return typeof value === "string" && (THEME_IDS as readonly string[]).includes(value);
+}
+
+export function parseThemeId(value: unknown): ThemeId {
+  return isThemeId(value) ? value : DEFAULT_THEME_ID;
+}
+
+export function getThemeDefinition(id: ThemeId): ThemeDefinition {
+  return themes.find((theme) => theme.id === id) ?? themes[0];
+}

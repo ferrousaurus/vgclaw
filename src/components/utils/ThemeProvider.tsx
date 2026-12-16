@@ -1,0 +1,265 @@
+import { authClient } from "#vgclaw/lib/auth-client.ts";
+import { getThemePreference, setThemePreference } from "#vgclaw/lib/theme/server.ts";
+import {
+  DEFAULT_THEME_ID,
+  getThemeDefinition,
+  parseThemeId,
+  type ThemeId,
+} from "#vgclaw/lib/themes.ts";
+import { createTheme, MantineProvider } from "@mantine/core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PropsWithChildren,
+} from "react";
+
+export type ThemeContextValue = {
+  theme: ThemeId;
+  isSignedIn: boolean;
+  isLoadingPreference: boolean;
+  isPreferenceReady: boolean;
+  isSaving: boolean;
+  loadError: string | null;
+  saveError: string | null;
+  selectTheme: (nextTheme: ThemeId) => Promise<boolean>;
+  retryLoad: () => Promise<void>;
+  clearSaveError: () => void;
+};
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+export function useTheme(): ThemeContextValue {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) {
+    throw new Error("useTheme must be used within a ThemeProvider");
+  }
+  return ctx;
+}
+
+export type ThemeProviderProps = PropsWithChildren<{
+  getPreference?: () => Promise<{ theme: ThemeId }>;
+  setPreference?: (input: { data: { theme: ThemeId } }) => Promise<{ theme: ThemeId }>;
+  sessionOverride?: {
+    userId: string | null;
+    isPending?: boolean;
+  };
+}>;
+
+type ThemeAccountScopeProps = PropsWithChildren<{
+  userId: string | null;
+  isSessionPending: boolean;
+  fetchThemePreference: () => Promise<{ theme: ThemeId }>;
+  saveThemePreference: (input: { data: { theme: ThemeId } }) => Promise<{ theme: ThemeId }>;
+}>;
+
+function ThemeAccountScope({
+  children,
+  userId,
+  isSessionPending,
+  fetchThemePreference,
+  saveThemePreference,
+}: Readonly<ThemeAccountScopeProps>) {
+  const queryClient = useQueryClient();
+  const isMountedRef = useRef(true);
+  const opIdRef = useRef(0);
+  const mutationEpochRef = useRef(0);
+
+  const [optimisticTheme, setOptimisticTheme] = useState<ThemeId | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const isSignedIn = !isSessionPending && userId !== null;
+
+  const themeQuery = useQuery({
+    queryKey: ["theme-preference", userId],
+    queryFn: async ({ signal }) => {
+      const readEpoch = mutationEpochRef.current;
+      const result = await fetchThemePreference();
+      if (signal.aborted || mutationEpochRef.current !== readEpoch) {
+        throw new DOMException("Superseded by newer theme write", "AbortError");
+      }
+      return result;
+    },
+    enabled: isSignedIn && !isSaving,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: 1,
+  });
+
+  const isLoadingPreference =
+    isSignedIn && themeQuery.isPending && !themeQuery.isError && !themeQuery.isSuccess;
+  const isPreferenceReady = isSignedIn && themeQuery.isSuccess;
+
+  const persistedTheme: ThemeId =
+    isSignedIn && themeQuery.isSuccess ? parseThemeId(themeQuery.data.theme) : DEFAULT_THEME_ID;
+
+  const activeTheme: ThemeId = isSignedIn && optimisticTheme ? optimisticTheme : persistedTheme;
+
+  const loadError =
+    isSignedIn && themeQuery.isError
+      ? themeQuery.error instanceof Error
+        ? themeQuery.error.message
+        : "Unable to load your theme preference."
+      : null;
+
+  // Apply data-theme to <html> after hydration so SSR HTML stays consistent
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.setAttribute("data-theme", activeTheme);
+  }, [activeTheme]);
+
+  const clearSaveError = useCallback(() => {
+    setSaveError(null);
+  }, []);
+
+  const retryLoad = useCallback(async () => {
+    if (!isSignedIn) return;
+    await themeQuery.refetch();
+  }, [isSignedIn, themeQuery]);
+
+  const selectTheme = useCallback(
+    async (nextTheme: ThemeId): Promise<boolean> => {
+      if (!userId || !isPreferenceReady || isSaving) {
+        return false;
+      }
+
+      if (nextTheme === activeTheme) {
+        setSaveError(null);
+        return true;
+      }
+
+      const opId = ++opIdRef.current;
+      mutationEpochRef.current += 1;
+
+      setSaveError(null);
+      setIsSaving(true);
+      setOptimisticTheme(nextTheme);
+
+      // Cancel any in-flight preference GET so an older read cannot overwrite our write
+      await queryClient.cancelQueries({ queryKey: ["theme-preference", userId] });
+
+      try {
+        const saved = await saveThemePreference({ data: { theme: nextTheme } });
+        const confirmedTheme = parseThemeId(saved.theme);
+
+        if (!isMountedRef.current || opIdRef.current !== opId) {
+          return false;
+        }
+
+        queryClient.setQueryData(["theme-preference", userId], { theme: confirmedTheme });
+        setOptimisticTheme(null);
+        return true;
+      } catch (error) {
+        if (!isMountedRef.current || opIdRef.current !== opId) {
+          return false;
+        }
+
+        setOptimisticTheme(null);
+        setSaveError(
+          error instanceof Error
+            ? error.message
+            : "Unable to save theme preference. Please try again.",
+        );
+        return false;
+      } finally {
+        if (isMountedRef.current && opIdRef.current === opId) {
+          setIsSaving(false);
+        }
+      }
+    },
+    [activeTheme, isPreferenceReady, isSaving, queryClient, saveThemePreference, userId],
+  );
+
+  const mantineTheme = useMemo(() => {
+    const def = getThemeDefinition(activeTheme);
+    return createTheme({
+      fontFamily: def.fontFamily,
+      headings: { fontFamily: def.fontFamily },
+      defaultRadius: 0,
+      cursorType: "pointer",
+      primaryColor: "brand",
+      colors: {
+        brand: def.mantineColors,
+      },
+    });
+  }, [activeTheme]);
+
+  const contextValue = useMemo<ThemeContextValue>(
+    () => ({
+      theme: activeTheme,
+      isSignedIn,
+      isLoadingPreference,
+      isPreferenceReady,
+      isSaving,
+      loadError,
+      saveError,
+      selectTheme,
+      retryLoad,
+      clearSaveError,
+    }),
+    [
+      activeTheme,
+      clearSaveError,
+      isLoadingPreference,
+      isPreferenceReady,
+      isSaving,
+      isSignedIn,
+      loadError,
+      retryLoad,
+      saveError,
+      selectTheme,
+    ],
+  );
+
+  return (
+    <ThemeContext.Provider value={contextValue}>
+      <MantineProvider theme={mantineTheme}>{children}</MantineProvider>
+    </ThemeContext.Provider>
+  );
+}
+
+export default function ThemeProvider({
+  children,
+  getPreference,
+  setPreference,
+  sessionOverride,
+}: Readonly<ThemeProviderProps>) {
+  const sessionResult = authClient.useSession();
+  const serverGetTheme = useServerFn(getThemePreference);
+  const serverSetTheme = useServerFn(setThemePreference);
+
+  const fetchThemePreference = getPreference ?? serverGetTheme;
+  const saveThemePreference = setPreference ?? serverSetTheme;
+
+  const isSessionPending = sessionOverride
+    ? Boolean(sessionOverride.isPending)
+    : sessionResult.isPending;
+  const userId = sessionOverride ? sessionOverride.userId : (sessionResult.data?.user?.id ?? null);
+
+  return (
+    <ThemeAccountScope
+      key={userId ?? "anon"}
+      userId={userId}
+      isSessionPending={isSessionPending}
+      fetchThemePreference={fetchThemePreference}
+      saveThemePreference={saveThemePreference}
+    >
+      {children}
+    </ThemeAccountScope>
+  );
+}

@@ -1,17 +1,11 @@
-/* Shared Pokémon Emerald UI Primitives */
+/* Shared Themeable UI Primitives */
 
 .stage {
   min-height: calc(100dvh - var(--app-shell-header-offset, 0px));
   padding: 20px 16px 32px;
-  background-color: var(--em-stage-bg);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.025) 0,
-    rgba(255, 255, 255, 0.025) 2px,
-    rgba(0, 0, 0, 0.08) 2px,
-    rgba(0, 0, 0, 0.08) 4px
-  );
-  color: var(--em-ink);
+  background-color: var(--ui-stage-bg);
+  background-image: var(--ui-stage-pattern);
+  color: var(--ui-ink);
 }
 
 .stageCentered {
@@ -25,12 +19,9 @@
   width: 100%;
   max-width: 1040px;
   margin: 0 auto;
-  background-color: var(--em-frame-bg);
-  border: 3px solid var(--em-border-frame);
-  box-shadow:
-    inset 2px 2px 0 var(--em-frame-hi),
-    inset -2px -2px 0 var(--em-frame-lo),
-    0 8px 0 rgba(10, 20, 15, 0.45);
+  background-color: var(--ui-frame-bg);
+  border: 3px solid var(--ui-border-frame);
+  box-shadow: var(--ui-bevel-frame);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -44,11 +35,9 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding: 10px 14px;
-  background-color: var(--em-topbar-bg);
-  border: 2px solid var(--em-border-dark);
-  box-shadow:
-    inset 2px 2px 0 var(--em-topbar-hi),
-    inset -2px -2px 0 var(--em-topbar-lo);
+  background-color: var(--ui-bar-bg);
+  border: 2px solid var(--ui-border);
+  box-shadow: var(--ui-bevel-topbar);
 }
 
 .topBarTitle {
@@ -56,11 +45,11 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  color: var(--em-ink-light);
+  color: var(--ui-ink-light);
   font-size: 1.55rem;
   font-weight: 400;
   letter-spacing: 0.03em;
-  text-shadow: 2px 2px 0 #0d1c14;
+  text-shadow: var(--ui-text-shadow-title);
   line-height: 1.15;
 }
 
@@ -68,10 +57,14 @@
   display: inline-block;
   width: 14px;
   height: 14px;
-  background-color: var(--em-gold);
-  border: 2px solid var(--em-border-dark);
-  box-shadow: inset 2px 2px 0 var(--em-gold-hi);
+  background-color: var(--ui-accent);
+  border: 2px solid var(--ui-border);
+  box-shadow: inset 2px 2px 0 var(--ui-accent-hi);
   flex-shrink: 0;
+}
+
+:global([data-theme="red-blue"]) .topBarEmblem {
+  box-shadow: none;
 }
 
 .topBarActions {
@@ -83,12 +76,12 @@
 
 .metaBadge {
   padding: 4px 10px;
-  background-color: #264f3b;
-  border: 2px solid var(--em-border-dark);
-  box-shadow: inset 1px 1px 0 #4d8868;
-  color: #f0f8f0;
+  background-color: var(--ui-bar-control-bg);
+  border: 2px solid var(--ui-border);
+  box-shadow: var(--ui-bevel-control);
+  color: var(--ui-ink-light);
   font-size: 1.02rem;
-  text-shadow: 1px 1px 0 #0d1a14;
+  text-shadow: var(--ui-text-shadow-body);
   line-height: 1.2;
 }
 
@@ -96,13 +89,10 @@
   width: 100%;
   max-width: 480px;
   padding: 18px 20px;
-  background-color: var(--em-paper-white);
-  border: 3px solid var(--em-teal-border);
-  box-shadow:
-    inset 0 0 0 2px var(--em-teal-ring),
-    inset 0 0 0 4px var(--em-paper-lo),
-    0 8px 0 rgba(10, 20, 15, 0.45);
-  color: var(--em-ink);
+  background-color: var(--ui-paper-white);
+  border: 3px solid var(--ui-info-border);
+  box-shadow: var(--ui-bevel-dialogue);
+  color: var(--ui-ink);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -114,15 +104,15 @@
   margin: 0;
   font-size: 1.45rem;
   font-weight: 400;
-  color: #1c3d2d;
-  text-shadow: 1px 1px 0 #e2e2d6;
+  color: var(--ui-ink-heading);
+  text-shadow: var(--ui-text-shadow-paper);
   line-height: 1.2;
 }
 
 .dialogueBody {
   margin: 0;
   font-size: 1.12rem;
-  color: var(--em-ink-muted);
+  color: var(--ui-ink-muted);
   line-height: 1.35;
 }
 
@@ -131,15 +121,15 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 2px solid #13281d;
+  border: 2px solid var(--ui-socket-border);
   background: linear-gradient(
     to bottom,
-    #315b45 0%,
-    #315b45 45%,
-    #13281d 45%,
-    #13281d 55%,
-    #224232 55%,
-    #224232 100%
+    var(--ui-socket-bg-top) 0%,
+    var(--ui-socket-bg-top) 45%,
+    var(--ui-socket-border) 45%,
+    var(--ui-socket-border) 55%,
+    var(--ui-socket-bg-bottom) 55%,
+    var(--ui-socket-bg-bottom) 100%
   );
   position: relative;
 }
@@ -153,21 +143,19 @@
   height: 6px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background-color: #224232;
-  border: 2px solid #13281d;
+  background-color: var(--ui-socket-bg-bottom);
+  border: 2px solid var(--ui-socket-border);
 }
 
 .messageStrip {
   padding: 10px 14px;
-  background-color: var(--em-paper-white);
-  border: 3px solid var(--em-teal-border);
-  box-shadow:
-    inset 0 0 0 2px var(--em-teal-ring),
-    inset 0 0 0 4px var(--em-paper-lo);
-  color: #242e2e;
+  background-color: var(--ui-paper-white);
+  border: 3px solid var(--ui-info-border);
+  box-shadow: var(--ui-bevel-strip);
+  color: var(--ui-ink);
   font-size: 1.12rem;
   line-height: 1.35;
-  text-shadow: 1px 1px 0 #e4e4dc;
+  text-shadow: var(--ui-text-shadow-paper);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -175,7 +163,7 @@
 }
 
 .continueArrow {
-  color: #c83828;
+  color: var(--ui-cursor-color);
   font-size: 0.95rem;
   flex-shrink: 0;
 }

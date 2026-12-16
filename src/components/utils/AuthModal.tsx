@@ -48,17 +48,17 @@ export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>)
       withCloseButton={!isSubmitting}
     >
       <Stack gap="md" aria-busy={isSubmitting}>
-        <Text size="md" style={{ color: "#242e2e", lineHeight: 1.35 }}>
+        <Text size="md" style={{ color: "var(--ui-ink)", lineHeight: 1.35 }}>
           Sign in with your Discord account to save teams and use the AI advisor.
         </Text>
 
         <Alert
           role="note"
           style={{
-            borderColor: "var(--em-teal-border)",
-            backgroundColor: "#ebf6f4",
-            color: "#133832",
-            boxShadow: "inset 2px 2px 0 #ffffff, inset -2px -2px 0 #bce0da",
+            borderColor: "var(--ui-info-border)",
+            backgroundColor: "var(--ui-info-bg)",
+            color: "var(--ui-info-ink)",
+            boxShadow: "var(--ui-bevel-paper)",
           }}
         >
           New accounts require admin approval before you can access teams or chat. After signing in,

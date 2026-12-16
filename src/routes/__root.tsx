@@ -3,7 +3,7 @@ import { createRootRoute } from "@tanstack/react-router";
 
 import "#vgclaw/styles/app.css";
 import "#vgclaw/styles/mantine.css";
-import "#vgclaw/styles/emerald.css";
+import "#vgclaw/styles/themes.css";
 
 export const Route = createRootRoute({
   head: () => ({

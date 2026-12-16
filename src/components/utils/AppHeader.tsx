@@ -8,6 +8,7 @@ import { useState } from "react";
 import AdminModal from "./AdminModal.tsx";
 import classes from "./AppHeader.module.css";
 import AuthModal from "./AuthModal.tsx";
+import ThemeModal from "./ThemeModal.tsx";
 
 export default function AppHeader() {
   const { data: session, isPending: isSessionPending } = authClient.useSession();
@@ -17,6 +18,7 @@ export default function AppHeader() {
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [menuOpened, setMenuOpened] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -54,8 +56,10 @@ export default function AppHeader() {
       }
       setMenuOpened(false);
       setAdminModalOpen(false);
+      setThemeModalOpen(false);
       queryClient.removeQueries({ queryKey: ["account-status"] });
       queryClient.removeQueries({ queryKey: ["admin"] });
+      queryClient.removeQueries({ queryKey: ["theme-preference"] });
       await router.invalidate();
     } catch (error) {
       setSignOutError(
@@ -212,6 +216,17 @@ export default function AppHeader() {
                 </Alert>
               )}
 
+              <Menu.Divider />
+
+              <Menu.Item
+                onClick={() => {
+                  setMenuOpened(false);
+                  setThemeModalOpen(true);
+                }}
+              >
+                THEME
+              </Menu.Item>
+
               {isAdmin && (
                 <>
                   <Menu.Divider />
@@ -253,6 +268,7 @@ export default function AppHeader() {
       </div>
 
       <AuthModal opened={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+      {user && <ThemeModal opened={themeModalOpen} onClose={() => setThemeModalOpen(false)} />}
       {isAdmin && <AdminModal opened={adminModalOpen} onClose={() => setAdminModalOpen(false)} />}
     </>
   );

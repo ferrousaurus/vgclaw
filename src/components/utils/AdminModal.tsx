@@ -192,7 +192,7 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
 
           {pendingUsersQuery.isPending ? (
             <div className={classes.loadingState} role="status" aria-live="polite">
-              <Loader size="xs" color="emerald" />
+              <Loader size="xs" color="brand" />
               <span>Loading pending accounts...</span>
             </div>
           ) : pendingUsersQuery.isError ? (
