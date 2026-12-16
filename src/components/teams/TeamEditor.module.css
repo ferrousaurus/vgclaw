@@ -13,7 +13,7 @@
   );
   color: #202820;
   display: grid;
-  grid-template-columns: minmax(0, 840px) minmax(360px, 1fr);
+  grid-template-columns: minmax(0, 900px) minmax(350px, 1fr);
   gap: 16px;
   align-items: start;
   justify-content: center;
@@ -114,10 +114,10 @@
   color: #fff8d0;
 }
 
-/* Main Workspace: Left Party Rail + Right Summary Editor */
+/* Main Workspace: Full-width Party Grid */
 .workspace {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
@@ -155,42 +155,88 @@
 }
 
 .partyList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 10px;
+  align-items: start;
 }
 
-/* Party Slot Button */
+/* Party Slot Card */
 .partySlot {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
   padding: 8px 10px;
   border: 2px solid #102018;
   border-radius: 0;
   text-align: left;
-  cursor: pointer;
   font-family: inherit;
   transition:
     transform 80ms steps(2),
     background-color 80ms linear;
 }
 
-.partySlot:hover {
-  transform: translateX(2px);
+.slotSpriteSelectTrigger {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.partySlot:focus-visible {
+.slotSpriteSelectTrigger:hover .slotSpriteBox {
+  border-color: #f8d038;
+}
+
+.slotEmptyBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.slotSpriteSelectTrigger:focus-visible {
   outline: 3px solid #f8d038;
   outline-offset: 2px;
-  z-index: 2;
 }
 
-.partySlotCompact {
-  min-height: 58px;
+.slotNicknameInput {
+  min-height: 28px;
+  height: 28px;
+  padding: 2px 6px;
+  border-radius: 0;
+  border: 1px solid rgba(16, 32, 24, 0.7);
+  background-color: rgba(16, 34, 44, 0.42);
+  box-shadow: inset 1px 1px 0 rgba(16, 32, 24, 0.35);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1.12rem;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 1px 1px 0 #102028;
+}
+
+.slotNicknameInput::placeholder {
+  color: #e6f6fc;
+  opacity: 0.92;
+}
+
+.slotNicknameInput:focus {
+  border-color: #f8d038;
+  background-color: rgba(12, 24, 30, 0.72);
+  outline: 2px solid #f8d038;
+  outline-offset: 1px;
 }
 
 /* Slot State Palettes */
@@ -202,17 +248,8 @@
   color: #ffffff;
 }
 
-.partySlotPopulatedActive {
-  background: linear-gradient(180deg, #3c86a2 0%, #2d6a82 100%);
-  border-color: #f8d038;
-  box-shadow:
-    inset 2px 2px 0 #8ad4ec,
-    inset -2px -2px 0 #1a4454,
-    0 0 0 2px #102018;
-  color: #ffffff;
-}
-
 .partySlotEmpty {
+  min-height: 58px;
   background-color: #1c3b2c;
   box-shadow:
     inset 2px 2px 0 #12281d,
@@ -220,42 +257,28 @@
   color: #b4d4be;
 }
 
-.partySlotEmptyActive {
-  background-color: #2b5942;
-  border-color: #f8d038;
-  box-shadow:
-    inset 2px 2px 0 #5ca07c,
-    inset -2px -2px 0 #193828,
-    0 0 0 2px #102018;
-  color: #f8fff0;
-}
-
-.slotCursor {
-  width: 12px;
-  flex-shrink: 0;
-  font-size: 1rem;
-  line-height: 1;
-  color: #f8d038;
-  text-shadow: 1px 1px 0 #102018;
-}
-
 .slotSpriteBox {
-  width: 44px;
-  height: 44px;
+  width: 68px;
+  height: 68px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(16, 32, 24, 0.35);
+  background-color: rgba(16, 32, 24, 0.42);
   border: 2px solid #163023;
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.14);
   overflow: hidden;
 }
 
+.partySlotEmpty .slotSpriteBox {
+  width: 44px;
+  height: 44px;
+}
+
 .slotSprite {
   image-rendering: pixelated;
-  max-width: 100%;
-  max-height: 100%;
+  max-width: 60px;
+  max-height: 60px;
   object-fit: contain;
 }
 
@@ -296,49 +319,272 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
 }
 
-.slotTopRow {
-  display: flex;
+.slotHeaderRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
 }
 
-.slotTag {
-  font-size: 0.95rem;
-  letter-spacing: 0.03em;
-  padding: 1px 6px;
-  background-color: rgba(12, 24, 18, 0.55);
-  border: 1px solid rgba(12, 24, 18, 0.75);
-  color: #eaf6f8;
-  text-shadow: 1px 1px 0 #0c1812;
-  line-height: 1.2;
+.slotTraitsGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.slotTraitsButton {
+  min-width: 26px;
+  width: 26px;
+  height: 28px;
+  padding: 0;
+  border-radius: 0;
+  border: 1px solid #102018;
+  background-color: rgba(12, 24, 30, 0.72);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.14);
+  color: #dff2f8;
+  font-family: inherit;
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+.slotShinyActive {
+  color: #ffe47a;
+}
+
+.slotTraitsButton:hover {
+  border-color: #f8d038;
+  background-color: rgba(16, 34, 44, 0.85);
+}
+
+.slotTraitsButton:focus-visible {
+  outline: 2px solid #f8d038;
+  outline-offset: 1px;
+}
+
+.appearanceMenuSprite {
+  image-rendering: pixelated;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.slotAlert {
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  border-radius: 0;
 }
 
 .slotName {
-  font-size: 1.18rem;
-  line-height: 1.2;
+  font-size: 1.2rem;
+  line-height: 1.15;
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   text-shadow: 1px 1px 0 #102028;
 }
 
-.partySlotEmpty .slotName,
-.partySlotEmptyActive .slotName {
+.partySlotEmpty .slotName {
+  text-align: left;
+  font-size: 1.12rem;
   text-shadow: 1px 1px 0 #102018;
 }
 
-.slotSubRow {
+.slotEmptyHint {
+  font-size: 0.88rem;
+  line-height: 1.2;
+  color: #9ec0aa;
+  text-shadow: 1px 1px 0 #102018;
+}
+
+.slotGearStack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 136px;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.cardSelectInput,
+.cardMoveInput {
+  min-height: 28px;
+  height: 28px;
+  padding: 3px 22px 3px 6px;
+  border-radius: 0;
+  border: 1px solid #102018;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.14);
+  font-family: inherit;
+  font-size: 1.02rem;
+  line-height: 1.15;
+}
+
+.cardSelectInput {
+  background-color: rgba(12, 24, 30, 0.72);
+  color: #f4fbff;
+}
+
+.cardMoveInput {
+  background-color: rgba(16, 34, 44, 0.72);
+  color: #f8fcff;
+}
+
+.cardSelectInput::placeholder,
+.cardMoveInput::placeholder {
+  color: #9ec4d2;
+  opacity: 1;
+}
+
+.cardSelectInput:focus,
+.cardSelectInput:focus-within,
+.cardMoveInput:focus,
+.cardMoveInput:focus-within {
+  border-color: #f8d038;
+  outline: 2px solid #f8d038;
+  outline-offset: 1px;
+}
+
+.cardSelectSection {
+  width: 20px;
+  color: #cfe6ef;
+}
+
+.natureSearchInput {
+  border-radius: 0;
+  border: 1px solid #304234;
+  background-color: #ffffff;
+  color: #1c241c;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.slotStatsBar {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background-color: #102018;
+  border: 1px solid #102018;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.slotStatsBar:hover .slotStatSegment {
+  filter: brightness(1.08);
+}
+
+.slotStatsBar:focus-visible {
+  outline: 2px solid #f8d038;
+  outline-offset: 1px;
+}
+
+.slotStatSegment {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 5px;
+  background-color: #1a3d4e;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.12);
+  color: #f4fbff;
+  font-size: 0.98rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 1px 1px 0 #0c1820;
+}
+
+.slotStatPlus {
+  color: #ffe47a;
+}
+
+.slotStatMinus {
+  color: #ffb0a8;
+}
+
+.slotMovesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.slotSkillsDrawer {
+  padding: 8px;
+  background-color: rgba(12, 26, 34, 0.78);
+  border: 1px solid #102018;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slotSkillsHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+
+.slotDrawerLabel {
+  font-size: 0.88rem;
+  color: #dff2f8;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+
+.slotPointsSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.slotPointsMeta {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: #eaf6f8;
+  line-height: 1.15;
+}
+
+.slotSlidersList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.slotSliderRow {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 30px;
   gap: 8px;
-  font-size: 0.95rem;
-  color: #dcf2f8;
-  text-shadow: 1px 1px 0 #122832;
+  align-items: center;
+}
+
+.slotSliderLabel {
+  padding: 2px 3px;
+  background-color: #244a5e;
+  border: 1px solid #102018;
+  color: #eaf6f8;
+  font-size: 0.86rem;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.slotSliderValue {
+  color: #ffffff;
+  font-size: 0.9rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
 }
 
 /* Right Summary / Editor Pane */
@@ -524,11 +770,25 @@
 }
 
 /* Skills / Stat Points */
+.skillsTopRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.skillsTraitsRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 .pointsMeterWrap {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 12px;
   padding: 10px 12px;
   background-color: #ececf8;
   border: 2px solid #7878b0;
@@ -633,6 +893,10 @@
   border: 2px solid #18281c;
   background-color: #ffffff;
   box-shadow: 4px 4px 0 rgba(16, 32, 24, 0.35);
+}
+
+.speciesDropdown {
+  max-width: calc(100vw - 24px);
 }
 
 .selectOption {
@@ -958,12 +1222,6 @@
 }
 
 /* Responsive Breakpoints */
-@media (min-width: 1121px) {
-  .workspace {
-    grid-template-columns: 270px minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 1120px) {
   .stage {
     grid-template-columns: minmax(0, 1120px);
@@ -972,13 +1230,8 @@
 }
 
 @media (max-width: 860px) {
-  .workspace {
-    grid-template-columns: 1fr;
-  }
-
   .partyList {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     gap: 8px;
   }
 }
@@ -1007,25 +1260,32 @@
   }
 
   .partyList {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     gap: 6px;
   }
 
-  .partySlot,
-  .partySlotCompact {
+  .partySlot {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+
+  .partySlotEmpty {
     min-height: 48px;
-    padding: 6px;
-    gap: 6px;
-  }
-
-  .slotCursor {
-    width: 9px;
-    font-size: 0.9rem;
   }
 
   .slotSpriteBox {
-    width: 34px;
-    height: 34px;
+    width: 56px;
+    height: 56px;
+  }
+
+  .partySlotEmpty .slotSpriteBox {
+    width: 36px;
+    height: 36px;
+  }
+
+  .slotSprite {
+    max-width: 50px;
+    max-height: 50px;
   }
 
   .pokeballSocket {
@@ -1033,21 +1293,33 @@
     height: 18px;
   }
 
-  .slotTopRow {
+  .slotName {
+    font-size: 1.08rem;
+  }
+
+  .slotHeaderRow {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .slotGearStack {
+    grid-column: 1 / -1;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
   }
 
-  .slotTag {
-    font-size: 0.82rem;
-    padding: 1px 4px;
+  .cardSelectInput,
+  .cardMoveInput {
+    min-height: 26px;
+    height: 26px;
+    font-size: 0.94rem;
   }
 
-  .slotName {
-    font-size: 1rem;
-  }
-
-  .slotSubRow {
-    display: none;
+  .slotStatSegment {
+    font-size: 0.9rem;
+    padding: 3px 4px;
   }
 
   .sectionBody {
@@ -1065,7 +1337,10 @@
   }
 
   .gearGrid,
-  .movesGrid {
+  .movesGrid,
+  .skillsTopRow,
+  .skillsTraitsRow,
+  .slotSkillsHeader {
     grid-template-columns: 1fr;
   }
 

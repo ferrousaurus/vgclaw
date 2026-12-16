@@ -1,63 +1,30 @@
 import TeamChats from "#vgclaw/components/chat/TeamChats.tsx";
-import HeldItemSelect from "#vgclaw/components/HeldItemSelect.tsx";
-import PokemonAbilitySelect from "#vgclaw/components/PokemonAbilitySelect.tsx";
-import PokemonMoveSelect from "#vgclaw/components/PokemonMoveSelect.tsx";
-import PokemonSelect from "#vgclaw/components/PokemonSelect.tsx";
+import {
+  applySlotSpeciesChange,
+  getOtherSpecies,
+  PartySlotCard,
+} from "#vgclaw/components/teams/PartySlotCard.tsx";
 import classes from "#vgclaw/components/teams/TeamEditor.module.css";
 import { battleFormatSchema, type BattleFormat } from "#vgclaw/lib/teams/format.ts";
-import { getRosterReference, type RosterReferenceKind } from "#vgclaw/lib/teams/identifiers.ts";
-import { maxStatPoints, type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
+import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
 import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
 import common from "#vgclaw/styles/EmeraldCommon.module.css";
 import {
-    Alert,
-    Box,
-    Button,
-    Dialog,
-    Group,
-    Modal,
-    SegmentedControl,
-    Select,
-    Slider,
-    Stack,
-    Text,
-    Textarea,
-    TextInput,
+  Alert,
+  Button,
+  Dialog,
+  Group,
+  Modal,
+  SegmentedControl,
+  Stack,
+  Text,
+  Textarea,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { Dex } from "@pkmn/dex";
-import { Sprites } from "@pkmn/img";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useId, useRef, useState } from "react";
-
-const stats = [
-  ["hp", "HP"],
-  ["atk", "Atk"],
-  ["def", "Def"],
-  ["spa", "SpA"],
-  ["spd", "SpD"],
-  ["spe", "Spe"],
-] as const;
-
-const statLabels = Object.fromEntries(stats);
-const natureOptions = Dex.natures.all().map(({ id, name, plus, minus }) => ({
-  value: id,
-  label:
-    plus && minus ? `${name} (+${statLabels[plus]}, −${statLabels[minus]})` : `${name} (neutral)`,
-}));
-
-const genderOptions = [
-  { value: "M", label: "Male" },
-  { value: "F", label: "Female" },
-  { value: "N", label: "Genderless" },
-];
-
-const appearanceOptions = [
-  { value: "standard", label: "Standard" },
-  { value: "shiny", label: "Shiny" },
-];
 
 const battleFormatOptions: Array<{ value: BattleFormat; label: string }> = [
   { value: "doubles", label: "4v4 Doubles" },
@@ -79,23 +46,6 @@ type TeamSnapshot = {
 
 function isSameSnapshot(a: TeamSnapshot, b: TeamSnapshot): boolean {
   return a.roster === b.roster && a.battleFormat === b.battleFormat;
-}
-
-const selectClassNames = {
-  input: classes.selectInput,
-  dropdown: classes.selectDropdown,
-  option: classes.selectOption,
-};
-
-const sliderClassNames = {
-  root: classes.sliderRoot,
-  track: classes.sliderTrack,
-  bar: classes.sliderBar,
-  thumb: classes.sliderThumb,
-};
-
-function getSlotStatTotal(slot: NonNullable<RosterSlot>) {
-  return stats.reduce((sum, [key]) => sum + slot[key], 0);
 }
 
 function TeamPage() {
@@ -162,7 +112,6 @@ function TeamEditor({
 }>) {
   const [roster, setRoster] = useState<Roster>(() => initialRoster);
   const [battleFormat, setBattleFormat] = useState<BattleFormat>(() => initialBattleFormat);
-  const [activeIndex, setActiveIndex] = useState(0);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -309,15 +258,16 @@ function TeamEditor({
     };
   }, [roster, battleFormat]);
 
-  const selected = roster[activeIndex];
-
-  function updateActiveSlot(update: (slot: NonNullable<RosterSlot>) => NonNullable<RosterSlot>) {
+  function updateSlotAt(
+    index: number,
+    update: (slot: NonNullable<RosterSlot>) => NonNullable<RosterSlot>,
+  ) {
     setRoster((current) => {
-      const slot = current[activeIndex];
+      const slot = current[index];
       if (!slot) return current;
 
       const next: Roster = [...current];
-      next[activeIndex] = update(slot);
+      next[index] = update(slot);
       return next;
     });
   }
@@ -355,7 +305,6 @@ function TeamEditor({
     try {
       const nextRoster = importRoster(importText);
       setRoster(nextRoster);
-      setActiveIndex(0);
       closeImportModal();
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Unable to import team.");
@@ -450,13 +399,6 @@ function TeamEditor({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isMobile, advisorOpen, importModalOpen, exportModalOpen]);
 
-  const selectedPointsUsed = selected ? getSlotStatTotal(selected) : 0;
-  const selectedPointsLeft = maxStatPoints - selectedPointsUsed;
-  const selectedMovesCount = selected ? selected.moves.filter((m) => m !== null).length : 0;
-  const selectedSpecies = selected ? Dex.species.get(selected.id) : null;
-  const selectedSprite = selected ? getSlotSprite(selected, "gen5") : null;
-  const unavailableReferences = selected ? getUnavailableReferences(selected) : [];
-
   const advisorChat = (
     <TeamChats
       key={teamId}
@@ -550,361 +492,20 @@ function TeamEditor({
             </div>
 
             <div className={classes.partyList}>
-              {roster.map((slot, index) => {
-                const isDefined = index === activeIndex;
-                const isEmpty = slot === null;
-                const stateClass = isEmpty
-                  ? isDefined
-                    ? classes.partySlotEmptyActive
-                    : classes.partySlotEmpty
-                  : isDefined
-                    ? classes.partySlotPopulatedActive
-                    : classes.partySlotPopulated;
-
-                const sprite = slot ? getSlotSprite(slot, isDefined ? "gen5ani" : "gen5") : null;
-                const slotPoints = slot ? getSlotStatTotal(slot) : 0;
-                const slotMoves = slot ? slot.moves.filter((m) => m !== null).length : 0;
-
-                return (
-                  <button
-                    key={index}
-                    type="button"
-                    aria-pressed={isDefined}
-                    className={`${classes.partySlot} ${classes.partySlotCompact} ${stateClass}`}
-                    onClick={() => setActiveIndex(index)}
-                  >
-                    <span className={classes.slotCursor} aria-hidden="true">
-                      {isDefined ? "▶" : ""}
-                    </span>
-                    <span className={classes.slotSpriteBox} aria-hidden="true">
-                      {sprite ? (
-                        <img
-                          src={sprite.url}
-                          width={sprite.w}
-                          height={sprite.h}
-                          alt=""
-                          className={classes.slotSprite}
-                        />
-                      ) : (
-                        <span className={classes.pokeballSocket} />
-                      )}
-                    </span>
-                    <span className={classes.slotBody}>
-                      <span className={classes.slotTopRow}>
-                        {slot && (
-                          <span className={classes.slotTag}>
-                            PTS {slotPoints}/{maxStatPoints}
-                          </span>
-                        )}
-                      </span>
-                      <span className={classes.slotName}>
-                        {slot
-                          ? slot.nickname.trim() || Dex.species.get(slot.id).name
-                          : "EMPTY SLOT"}
-                      </span>
-                      {slot && (
-                        <span className={classes.slotSubRow}>
-                          <span>MOVES {slotMoves}/4</span>
-                          <span>{slot.item ? Dex.items.get(slot.item.id).name : "NO ITEM"}</span>
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
+              {roster.map((slot, index) => (
+                <PartySlotCard
+                  key={index}
+                  slot={slot}
+                  slotIndex={index}
+                  excludedSpecies={getOtherSpecies(roster, index)}
+                  onChangeSpecies={(id) => {
+                    setRoster((current) => applySlotSpeciesChange(current, index, id));
+                  }}
+                  onUpdateSlot={(update) => updateSlotAt(index, update)}
+                  classes={classes}
+                />
+              ))}
             </div>
-          </section>
-
-          <section className={classes.summaryPane} aria-label="Pokémon summary editor">
-            {unavailableReferences.length > 0 && (
-              <Alert color="yellow" role="status">
-                Reference data is unavailable for: {unavailableReferences.join(", ")}. These saved
-                values are retained. Choose replacements to update this Pokémon.
-              </Alert>
-            )}
-            <div className={classes.sectionPanel}>
-              <div className={`${classes.sectionHeader} ${classes.sectionHeaderInfo}`}>
-                <h2 className={classes.sectionHeading}>POKéMON INFO</h2>
-              </div>
-              <div className={classes.sectionBody}>
-                <div className={classes.dossierRow}>
-                  <div className={classes.portraitFrame}>
-                    {selected && selectedSpecies && selectedSprite ? (
-                      <img
-                        src={selectedSprite.url}
-                        width={selectedSprite.w}
-                        height={selectedSprite.h}
-                        alt={`${selected.shiny ? "Shiny " : ""}${selectedSpecies.name}`}
-                        className={classes.portraitSprite}
-                      />
-                    ) : (
-                      <span className={classes.pokeballSocket} aria-hidden="true" />
-                    )}
-                  </div>
-
-                  <div className={classes.dossierControls}>
-                    <label htmlFor="pokemon-species-select" className={classes.fieldLabel}>
-                      SPECIES
-                    </label>
-                    <PokemonSelect
-                      id="pokemon-species-select"
-                      placeholder="Choose a Pokémon..."
-                      classNames={selectClassNames}
-                      value={selected?.id ?? null}
-                      excludedSpecies={getOtherSpecies(roster, activeIndex)}
-                      searchable
-                      clearable
-                      allowDeselect={false}
-                      onChange={(id) => {
-                        setRoster((current) => {
-                          if (current[activeIndex]?.id === id) return current;
-                          if (
-                            id !== null &&
-                            getOtherSpecies(current, activeIndex).includes(
-                              Dex.species.get(id).baseSpecies,
-                            )
-                          ) {
-                            return current;
-                          }
-
-                          const next: Roster = [...current];
-                          next[activeIndex] = id === null ? null : createRosterSlot(id);
-                          return next;
-                        });
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {selected && selectedSpecies ? (
-                  <Box className={classes.gearGrid} mt="sm">
-                    <div className={classes.fieldGroup}>
-                      <label htmlFor="pokemon-nickname" className={classes.fieldLabel}>
-                        NICKNAME
-                      </label>
-                      <TextInput
-                        id="pokemon-nickname"
-                        classNames={{ input: classes.selectInput }}
-                        placeholder={selectedSpecies.name}
-                        maxLength={12}
-                        value={selected.nickname}
-                        onChange={(event) => {
-                          const nickname = event.currentTarget.value;
-                          updateActiveSlot((slot) => ({ ...slot, nickname }));
-                        }}
-                      />
-                    </div>
-                    <div className={classes.fieldGroup}>
-                      <label htmlFor="pokemon-nature-select" className={classes.fieldLabel}>
-                        NATURE
-                      </label>
-                      <Select
-                        id="pokemon-nature-select"
-                        classNames={selectClassNames}
-                        data={natureOptions}
-                        value={selected.nature}
-                        searchable
-                        allowDeselect={false}
-                        onChange={(nature) => {
-                          if (nature !== null) updateActiveSlot((slot) => ({ ...slot, nature }));
-                        }}
-                      />
-                    </div>
-                    <div className={classes.fieldGroup}>
-                      <label htmlFor="pokemon-gender-select" className={classes.fieldLabel}>
-                        GENDER
-                      </label>
-                      <Select
-                        id="pokemon-gender-select"
-                        classNames={selectClassNames}
-                        placeholder="Unspecified"
-                        data={genderOptions.filter(({ value }) =>
-                          selectedSpecies.gender ? value === selectedSpecies.gender : value !== "N",
-                        )}
-                        value={selected.gender}
-                        disabled={Boolean(selectedSpecies.gender)}
-                        clearable={!selectedSpecies.gender}
-                        onChange={(gender) => {
-                          if (gender === null || gender === "M" || gender === "F") {
-                            updateActiveSlot((slot) => ({ ...slot, gender }));
-                          }
-                        }}
-                      />
-                    </div>
-                    <div className={classes.fieldGroup}>
-                      <label htmlFor="pokemon-appearance-select" className={classes.fieldLabel}>
-                        APPEARANCE
-                      </label>
-                      <Select
-                        id="pokemon-appearance-select"
-                        classNames={selectClassNames}
-                        data={appearanceOptions}
-                        value={selected.shiny ? "shiny" : "standard"}
-                        allowDeselect={false}
-                        onChange={(appearance) => {
-                          updateActiveSlot((slot) => ({
-                            ...slot,
-                            shiny: appearance === "shiny",
-                          }));
-                        }}
-                      />
-                    </div>
-                  </Box>
-                ) : (
-                  <div className={classes.emptyNotice}>
-                    <div className={classes.emptyNoticeTitle}>NO POKéMON IN THIS SLOT</div>
-                    <div className={classes.emptyNoticeText}>
-                      Select a species above to build this Pokémon’s battle set.
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {selected && (
-              <>
-                <div className={classes.sectionPanel}>
-                  <div className={`${classes.sectionHeader} ${classes.sectionHeaderGear}`}>
-                    <h2 className={classes.sectionHeading}>ABILITY &amp; HELD ITEM</h2>
-                    <span className={classes.sectionHeaderMeta}>
-                      {selectedSpecies?.name.toUpperCase()}
-                    </span>
-                  </div>
-                  <div className={classes.sectionBody}>
-                    <div className={classes.gearGrid}>
-                      <div className={classes.fieldGroup}>
-                        <label htmlFor="pokemon-ability-select" className={classes.fieldLabel}>
-                          ABILITY
-                        </label>
-                        <PokemonAbilitySelect
-                          id="pokemon-ability-select"
-                          placeholder="Select ability..."
-                          classNames={selectClassNames}
-                          pokemon={selected.id}
-                          value={selected.ability?.id ?? null}
-                          clearable
-                          onChange={(id) => {
-                            updateActiveSlot((slot) => ({
-                              ...slot,
-                              ability: id === null ? null : { id },
-                            }));
-                          }}
-                        />
-                      </div>
-
-                      <div className={classes.fieldGroup}>
-                        <label htmlFor="held-item-select" className={classes.fieldLabel}>
-                          HELD ITEM
-                        </label>
-                        <HeldItemSelect
-                          id="held-item-select"
-                          placeholder="Select held item..."
-                          classNames={selectClassNames}
-                          value={selected.item?.id ?? null}
-                          searchable
-                          clearable
-                          onChange={(id) => {
-                            updateActiveSlot((slot) => ({
-                              ...slot,
-                              item: id === null ? null : { id },
-                            }));
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className={classes.sectionPanel}>
-                  <div className={`${classes.sectionHeader} ${classes.sectionHeaderMoves}`}>
-                    <h2 className={classes.sectionHeading}>BATTLE MOVES</h2>
-                    <span className={classes.sectionHeaderMeta}>{selectedMovesCount}/4</span>
-                  </div>
-                  <div className={classes.sectionBody}>
-                    <div className={classes.movesGrid}>
-                      {selected.moves.map((move, i) => (
-                        <div key={i} className={classes.moveSlotBox}>
-                          <label htmlFor={`move-slot-${i}`} className={classes.fieldLabel}>
-                            MOVE {i + 1}
-                          </label>
-                          <PokemonMoveSelect
-                            id={`move-slot-${i}`}
-                            placeholder="Select move..."
-                            classNames={selectClassNames}
-                            pokemon={selected.id}
-                            value={move?.id ?? null}
-                            excludedMoveIds={getOtherMoveIds(selected.moves, i)}
-                            searchable
-                            clearable
-                            onChange={(id) => {
-                              updateActiveSlot((slot) => {
-                                if (id !== null && getOtherMoveIds(slot.moves, i).includes(id)) {
-                                  return slot;
-                                }
-                                const moves: typeof slot.moves = [...slot.moves];
-                                moves[i] = id === null ? null : { id };
-                                return { ...slot, moves };
-                              });
-                            }}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className={classes.sectionPanel}>
-                  <div className={`${classes.sectionHeader} ${classes.sectionHeaderSkills}`}>
-                    <h2 className={classes.sectionHeading}>POKéMON SKILLS</h2>
-                    <span className={classes.sectionHeaderMeta}>
-                      PTS {selectedPointsUsed}/{maxStatPoints}
-                    </span>
-                  </div>
-                  <div className={classes.sectionBody}>
-                    <div className={classes.pointsMeterWrap}>
-                      <div className={classes.pointsMeterTop}>
-                        <span>STAT POINTS ALLOCATED</span>
-                        <span>
-                          {selectedPointsUsed} / {maxStatPoints} ({selectedPointsLeft} LEFT)
-                        </span>
-                      </div>
-                      <div className={classes.pointsTrack}>
-                        <div
-                          className={`${classes.pointsFill} ${
-                            selectedPointsLeft === 0 ? classes.pointsFillFull : ""
-                          }`}
-                          style={{
-                            width: `${Math.min(100, (selectedPointsUsed / maxStatPoints) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className={classes.statsList}>
-                      {stats.map(([stat, label]) => (
-                        <div key={stat} className={classes.statRow}>
-                          <div className={classes.statLabel}>{label}</div>
-                          <Slider
-                            classNames={sliderClassNames}
-                            thumbLabel={label}
-                            value={selected[stat]}
-                            max={32}
-                            onChange={(value) => {
-                              updateActiveSlot((slot) => {
-                                const remaining = maxStatPoints - getSlotStatTotal(slot);
-                                const nextValue = Math.min(value, slot[stat] + remaining);
-                                return { ...slot, [stat]: nextValue };
-                              });
-                            }}
-                          />
-                          <div className={classes.statValue}>{selected[stat]}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
           </section>
         </div>
       </div>
@@ -1097,52 +698,3 @@ export const Route = createFileRoute("/teams/$teamId")({
   loader: ({ params }) => getTeam({ data: { teamId: params.teamId } }),
   component: TeamPage,
 });
-
-function getOtherSpecies(roster: Roster, activeIndex: number) {
-  return roster.flatMap((slot, index) =>
-    slot && index !== activeIndex ? [Dex.species.get(slot.id).baseSpecies] : [],
-  );
-}
-
-function getOtherMoveIds(moves: NonNullable<RosterSlot>["moves"], moveIndex: number) {
-  return moves.flatMap((move, index) => (move && index !== moveIndex ? [move.id] : []));
-}
-
-function createRosterSlot(id: string): NonNullable<RosterSlot> {
-  return {
-    id,
-    ability: null,
-    moves: [null, null, null, null],
-    item: null,
-    nature: "hardy",
-    nickname: "",
-    gender: Dex.species.get(id).gender ?? null,
-    shiny: false,
-    hp: 0,
-    atk: 0,
-    def: 0,
-    spa: 0,
-    spd: 0,
-    spe: 0,
-  };
-}
-
-function getSlotSprite(slot: NonNullable<RosterSlot>, gen: "gen5" | "gen5ani") {
-  if (!Dex.species.get(slot.id).exists) return null;
-  return Sprites.getPokemon(slot.id, { gen, shiny: slot.shiny, gender: slot.gender ?? undefined });
-}
-
-function getUnavailableReferences(slot: NonNullable<RosterSlot>): string[] {
-  const references: Array<[RosterReferenceKind, string]> = [
-    ["species", slot.id],
-    ["nature", slot.nature],
-  ];
-  if (slot.ability) references.push(["ability", slot.ability.id]);
-  if (slot.item) references.push(["item", slot.item.id]);
-  for (const move of slot.moves) {
-    if (move) references.push(["move", move.id]);
-  }
-  return references.flatMap(([kind, id]) =>
-    getRosterReference(kind, id) === null ? [`${kind} (${id})`] : [],
-  );
-}
