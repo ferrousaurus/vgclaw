@@ -6,6 +6,7 @@ import {
 } from "#vgclaw/components/teams/PartySlotCard.tsx";
 import classes from "#vgclaw/components/teams/TeamEditor.module.css";
 import { battleFormatSchema, type BattleFormat } from "#vgclaw/lib/teams/format.ts";
+import { maxTeamNameLength } from "#vgclaw/lib/teams/name.ts";
 import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
 import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
@@ -20,6 +21,8 @@ import {
   Stack,
   Text,
   Textarea,
+  TextInput,
+  VisuallyHidden,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { createFileRoute } from "@tanstack/react-router";
@@ -40,12 +43,13 @@ const segmentedClassNames = {
 };
 
 type TeamSnapshot = {
+  name: string;
   roster: Roster;
   battleFormat: BattleFormat;
 };
 
 function isSameSnapshot(a: TeamSnapshot, b: TeamSnapshot): boolean {
-  return a.roster === b.roster && a.battleFormat === b.battleFormat;
+  return a.name === b.name && a.roster === b.roster && a.battleFormat === b.battleFormat;
 }
 
 function TeamPage() {
@@ -95,6 +99,7 @@ function TeamPage() {
     <TeamEditor
       key={data.team.id}
       teamId={data.team.id}
+      initialName={data.team.name}
       initialRoster={data.team.roster}
       initialBattleFormat={data.team.battleFormat}
     />
@@ -103,13 +108,16 @@ function TeamPage() {
 
 function TeamEditor({
   teamId,
+  initialName,
   initialRoster,
   initialBattleFormat,
 }: Readonly<{
   teamId: string;
+  initialName: string;
   initialRoster: Roster;
   initialBattleFormat: BattleFormat;
 }>) {
+  const [name, setName] = useState<string>(() => initialName);
   const [roster, setRoster] = useState<Roster>(() => initialRoster);
   const [battleFormat, setBattleFormat] = useState<BattleFormat>(() => initialBattleFormat);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -132,10 +140,12 @@ function TeamEditor({
 
   const saveTeamFn = useServerFn(saveTeam);
   const latestSnapshotRef = useRef<TeamSnapshot>({
+    name: initialName,
     roster: initialRoster,
     battleFormat: initialBattleFormat,
   });
   const lastPersistedSnapshotRef = useRef<TeamSnapshot>({
+    name: initialName,
     roster: initialRoster,
     battleFormat: initialBattleFormat,
   });
@@ -184,6 +194,7 @@ function TeamEditor({
         const result = await saveTeamFn({
           data: {
             teamId,
+            name: snapshotToSave.name,
             roster: snapshotToSave.roster,
             battleFormat: snapshotToSave.battleFormat,
           },
@@ -227,7 +238,7 @@ function TeamEditor({
   });
 
   useEffect(() => {
-    const nextSnapshot: TeamSnapshot = { roster, battleFormat };
+    const nextSnapshot: TeamSnapshot = { name, roster, battleFormat };
     latestSnapshotRef.current = nextSnapshot;
 
     if (isSameSnapshot(nextSnapshot, lastPersistedSnapshotRef.current)) {
@@ -256,7 +267,7 @@ function TeamEditor({
         saveTimerRef.current = null;
       }
     };
-  }, [roster, battleFormat]);
+  }, [name, roster, battleFormat]);
 
   function updateSlotAt(
     index: number,
@@ -413,10 +424,21 @@ function TeamEditor({
     <div className={classes.stage}>
       <div className={classes.frame}>
         <header className={classes.topBar}>
-          <h1 className={classes.topBarTitle}>
+          <div className={`${classes.topBarTitle} ${classes.teamNameTitle}`}>
             <span className={classes.topBarEmblem} aria-hidden="true" />
-            <span>POKéMON PARTY &amp; SUMMARY</span>
-          </h1>
+            <VisuallyHidden component="h1">{name || "Team editor"}</VisuallyHidden>
+            <TextInput
+              aria-label="Team name"
+              placeholder="Team name"
+              maxLength={maxTeamNameLength}
+              size="xs"
+              value={name}
+              classNames={{ root: classes.teamNameInputRoot, input: classes.teamNameInput }}
+              onChange={(event) => {
+                setName(event.currentTarget.value);
+              }}
+            />
+          </div>
           <div className={classes.topBarMeta}>
             <SegmentedControl
               aria-label="Battle format"

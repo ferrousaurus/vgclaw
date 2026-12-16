@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "787fc050-8ccf-4d2b-964e-3bed19b8ba74",
+  "prevIds": [
+    "99786664-3e78-4abe-b8c6-7f5e8681faa2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "team",
+        "name"
+      ],
+      "writes": [
+        "s|col|public.team.name",
+        "n|col|public.team.name",
+        "e|col|public.team.name"
+      ],
+      "reads": [
+        "n|tbl|public.team",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

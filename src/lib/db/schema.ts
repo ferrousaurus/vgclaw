@@ -98,6 +98,7 @@ export const team = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     roster: jsonb("roster").$type<Roster>().notNull(),
+    name: text("name").notNull().default(""),
     battleFormat: teamBattleFormat("battle_format").notNull().default("doubles"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")

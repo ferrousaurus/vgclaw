@@ -73,6 +73,53 @@
   flex-shrink: 0;
 }
 
+.teamNameTitle {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.teamNameInputRoot {
+  flex: 1;
+  min-width: 0;
+  max-width: 340px;
+}
+
+.teamNameInput {
+  min-height: 36px;
+  height: auto;
+  padding: 4px 10px;
+  border-radius: 0;
+  border: 2px solid #102018;
+  background-color: #142c20;
+  box-shadow:
+    inset 1px 1px 0 #0d1c14,
+    inset -1px -1px 0 #35694e;
+  color: #f8f8f0;
+  font-family: inherit;
+  font-size: 1.45rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  text-shadow: 2px 2px 0 #0d1c14;
+}
+
+.teamNameInput::placeholder {
+  color: #a8ccb6;
+  opacity: 1;
+}
+
+.teamNameInput:hover {
+  border-color: #4d8868;
+}
+
+.teamNameInput:focus,
+.teamNameInput:focus-visible {
+  border-color: #f8d038;
+  background-color: #10241a;
+  outline: 2px solid #f8d038;
+  outline-offset: 1px;
+}
+
 .topBarMeta {
   display: flex;
   align-items: center;
@@ -1252,6 +1299,20 @@
 
   .topBarTitle {
     font-size: 1.4rem;
+  }
+
+  .teamNameTitle {
+    flex: 1 1 100%;
+  }
+
+  .teamNameInputRoot {
+    max-width: none;
+  }
+
+  .teamNameInput {
+    min-height: 32px;
+    padding: 3px 8px;
+    font-size: 1.25rem;
   }
 
   .partyRail {

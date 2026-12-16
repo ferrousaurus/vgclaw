@@ -6,6 +6,7 @@ import { getAccountAccess } from "#vgclaw/lib/account-access.ts";
 import db from "#vgclaw/lib/db/client.ts";
 import { team } from "#vgclaw/lib/db/schema.ts";
 import { battleFormatSchema } from "#vgclaw/lib/teams/format.ts";
+import { teamNameSchema } from "#vgclaw/lib/teams/name.ts";
 import { rosterSchema, type Roster } from "#vgclaw/lib/teams/roster.ts";
 import {
   normalizeStoredRoster,
@@ -131,7 +132,7 @@ export const getTeam = createServerFn({ method: "GET" })
       const roster = await normalizeStoredRoster(found.roster);
       return {
         status: "ok",
-        team: { id: found.id, roster, battleFormat: found.battleFormat },
+        team: { id: found.id, name: found.name, roster, battleFormat: found.battleFormat },
       } as const;
     } catch (error) {
       if (!(error instanceof RosterNormalizationError)) throw error;
@@ -143,6 +144,7 @@ export const saveTeam = createServerFn({ method: "POST" })
   .validator(
     z.object({
       teamId: z.string(),
+      name: teamNameSchema,
       roster: rosterSchema,
       battleFormat: battleFormatSchema,
     }),
@@ -160,7 +162,7 @@ export const saveTeam = createServerFn({ method: "POST" })
 
     const [updated] = await db
       .update(team)
-      .set({ roster: data.roster, battleFormat: data.battleFormat })
+      .set({ name: data.name, roster: data.roster, battleFormat: data.battleFormat })
       .where(and(eq(team.id, data.teamId), eq(team.userId, userId)))
       .returning();
 
@@ -171,6 +173,11 @@ export const saveTeam = createServerFn({ method: "POST" })
 
     return {
       status: "ok",
-      team: { id: updated.id, roster: updated.roster, battleFormat: updated.battleFormat },
+      team: {
+        id: updated.id,
+        name: updated.name,
+        roster: updated.roster,
+        battleFormat: updated.battleFormat,
+      },
     } as const;
   });
