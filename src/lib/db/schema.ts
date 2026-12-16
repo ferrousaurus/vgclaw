@@ -33,7 +33,12 @@ export const user = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (table) => [check("user_theme_check", sql`${table.theme} in ('emerald', 'red-blue')`)],
+  (table) => [
+    check(
+      "user_theme_check",
+      sql`${table.theme} in ('emerald', 'red-blue', 'black-white', 'champions')`,
+    ),
+  ],
 );
 
 export const session = pgTable(

@@ -1,0 +1,1 @@
+ALTER TABLE "user" DROP CONSTRAINT "user_theme_check", ADD CONSTRAINT "user_theme_check" CHECK ("theme" in ('emerald', 'red-blue', 'black-white', 'champions'));

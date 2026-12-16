@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cfee11a1-7847-4d0f-b0b7-097d9754482c",
+  "prevIds": [
+    "eff9491b-c3ee-4d0e-8c5b-ced16766ee9a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "user"
+      ],
+      "writes": [
+        "s|ck|public.user.user_theme_check"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user.theme",
+        "e|col|public.user.theme"
+      ],
+      "sqlHash": "bffea31ac51ef306"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"user\",\"user_theme_check\"]",
+      "set": {
+        "value": "\"theme\" in ('emerald', 'red-blue', 'black-white', 'champions')"
+      }
+    }
+  ]
+}
