@@ -14,12 +14,12 @@ import {
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-test("themes registry defines emerald as default and red-blue as distinct option", () => {
+test("themes registry keeps emerald as default and includes all four themes", () => {
   assert.equal(DEFAULT_THEME_ID, "emerald");
-  assert.deepEqual(THEME_IDS, ["emerald", "red-blue"]);
+  assert.deepEqual(THEME_IDS, ["emerald", "red-blue", "black-white", "champions"]);
   assert.deepEqual(
     themes.map((t) => t.id),
-    ["emerald", "red-blue"],
+    THEME_IDS,
   );
 
   for (const theme of themes) {
@@ -28,6 +28,7 @@ test("themes registry defines emerald as default and red-blue as distinct option
     assert.ok(theme.description.trim().length > 0);
     assert.ok(theme.fontFamily.trim().length > 0);
     assert.equal(theme.mantineColors.length, 10);
+    assert.equal(getThemeDefinition(theme.id), theme);
   }
 
   assert.notEqual(
@@ -37,8 +38,10 @@ test("themes registry defines emerald as default and red-blue as distinct option
 });
 
 test("isThemeId and parseThemeId validate strictly and fall back to emerald", () => {
-  assert.equal(isThemeId("emerald"), true);
-  assert.equal(isThemeId("red-blue"), true);
+  for (const id of THEME_IDS) {
+    assert.equal(isThemeId(id), true);
+    assert.equal(parseThemeId(id), id);
+  }
   assert.equal(isThemeId("gold"), false);
   assert.equal(isThemeId(""), false);
   assert.equal(isThemeId(null), false);
@@ -51,36 +54,30 @@ test("isThemeId and parseThemeId validate strictly and fall back to emerald", ()
   assert.equal(parseThemeId(null), "emerald");
 });
 
-test("themes.css defines identical --ui-* token sets for emerald and red-blue", () => {
+test("themes.css defines identical --ui-* token sets for every registered theme", () => {
   const css = fs.readFileSync(path.join(repoRoot, "src/styles/themes.css"), "utf8");
 
-  const emeraldStart = css.indexOf('[data-theme="emerald"] {');
-  const redBlueStart = css.indexOf('[data-theme="red-blue"] {');
-  assert.ok(emeraldStart !== -1, "Missing [data-theme='emerald'] block");
-  assert.ok(redBlueStart !== -1, "Missing [data-theme='red-blue'] block");
-
-  const emeraldBlock = css.slice(emeraldStart, redBlueStart);
-  const redBlueBlock = css.slice(redBlueStart, css.indexOf("html,", redBlueStart));
-
-  const extractTokens = (block: string) =>
-    new Set(Array.from(block.matchAll(/--ui-[a-z0-9-]+(?=\s*:)/g), (match) => match[0]));
-
-  const emeraldTokens = extractTokens(emeraldBlock);
-  const redBlueTokens = extractTokens(redBlueBlock);
-
+  const blocks = THEME_IDS.map((id) => {
+    const start = css.indexOf(`[data-theme="${id}"] {`);
+    assert.notEqual(start, -1, `Missing token block for ${id}`);
+    return css.slice(start, css.indexOf("}", start) + 1);
+  });
+  const tokenSets = blocks.map(
+    (block) => new Set(Array.from(block.matchAll(/--ui-[a-z0-9-]+(?=\s*:)/g), (match) => match[0])),
+  );
+  const emeraldTokens = tokenSets[0];
   assert.ok(emeraldTokens.size >= 50, "Expected comprehensive --ui-* token set");
 
-  const missingInRedBlue = [...emeraldTokens].filter((token) => !redBlueTokens.has(token));
-  const extraInRedBlue = [...redBlueTokens].filter((token) => !emeraldTokens.has(token));
-
-  assert.deepEqual(
-    missingInRedBlue,
-    [],
-    `Missing tokens in red-blue: ${missingInRedBlue.join(", ")}`,
-  );
-  assert.deepEqual(extraInRedBlue, [], `Extra tokens in red-blue: ${extraInRedBlue.join(", ")}`);
+  for (const [index, tokens] of tokenSets.entries()) {
+    assert.deepEqual(
+      [...tokens].sort(),
+      [...emeraldTokens].sort(),
+      `Token mismatch: ${THEME_IDS[index]}`,
+    );
+  }
 
   // Verify red-blue disables text-shadows and emerald bevels
+  const redBlueBlock = blocks[1];
   assert.match(redBlueBlock, /--ui-text-shadow-title:\s*none;/);
   assert.match(redBlueBlock, /--ui-text-shadow-body:\s*none;/);
   assert.match(redBlueBlock, /--ui-bevel-paper:\s*none;/);

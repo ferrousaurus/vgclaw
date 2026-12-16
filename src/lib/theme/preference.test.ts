@@ -5,16 +5,14 @@ import {
   themePreferenceInputSchema,
   type ThemeSession,
 } from "#vgclaw/lib/theme/preference.ts";
+import { THEME_IDS, type ThemeId } from "#vgclaw/lib/themes.ts";
 
 const headers = new Headers();
 
 test("validation accepts only registered theme ids", () => {
-  assert.deepEqual(themePreferenceInputSchema.parse({ theme: "emerald" }), {
-    theme: "emerald",
-  });
-  assert.deepEqual(themePreferenceInputSchema.parse({ theme: "red-blue" }), {
-    theme: "red-blue",
-  });
+  for (const theme of THEME_IDS) {
+    assert.deepEqual(themePreferenceInputSchema.parse({ theme }), { theme });
+  }
 
   for (const theme of [
     undefined,
@@ -33,6 +31,27 @@ test("validation accepts only registered theme ids", () => {
       false,
       `expected ${JSON.stringify(theme)} to be rejected`,
     );
+  }
+});
+
+test("all registered themes round-trip through the preference service", async () => {
+  let stored: ThemeId = "emerald";
+  const service = createThemePreferenceService({
+    getSession: async () => ({ user: { id: "theme-user" } }),
+    loadTheme: async (userId) => {
+      assert.equal(userId, "theme-user");
+      return stored;
+    },
+    saveTheme: async (userId, theme) => {
+      assert.equal(userId, "theme-user");
+      stored = theme;
+    },
+  });
+
+  for (const theme of THEME_IDS) {
+    assert.deepEqual(await service.set(headers, { theme }), { theme });
+    assert.equal(stored, theme);
+    assert.deepEqual(await service.get(headers), { theme });
   }
 });
 

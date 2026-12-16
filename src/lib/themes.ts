@@ -1,6 +1,6 @@
 import type { MantineColorsTuple } from "@mantine/core";
 
-export const THEME_IDS = ["emerald", "red-blue"] as const;
+export const THEME_IDS = ["emerald", "red-blue", "black-white", "champions"] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
@@ -52,6 +52,45 @@ export const themes: readonly ThemeDefinition[] = [
       "#242420",
       "#181818",
       "#101010",
+    ],
+  },
+  {
+    id: "black-white",
+    label: "Pokémon Black & White",
+    subtitle: "UNOVA · NINTENDO DS",
+    description:
+      "Stark obsidian and chalk duality, crisp metallic bevels, and monochrome contrast.",
+    fontFamily: '"Pokemon Emerald", "Silkscreen", system-ui, sans-serif',
+    mantineColors: [
+      "#f5f6f8",
+      "#e5e7ec",
+      "#cfd4dc",
+      "#aeb6c4",
+      "#7e8694",
+      "#555c68",
+      "#383d48",
+      "#22252c",
+      "#16181d",
+      "#0d0e12",
+    ],
+  },
+  {
+    id: "champions",
+    label: "Pokémon Champions",
+    subtitle: "FRONTIER CITY · ARENA",
+    description: "Royal indigo stadium panels, electric cyan ring lights, and championship gold.",
+    fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    mantineColors: [
+      "#f4f6fc",
+      "#e2e6f5",
+      "#c5cde8",
+      "#9aa6d4",
+      "#7c74e0",
+      "#5c58b9",
+      "#4c43b3",
+      "#2e2878",
+      "#1e1c4a",
+      "#14132b",
     ],
   },
 ] as const;
