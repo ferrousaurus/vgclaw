@@ -41,6 +41,7 @@ body {
   color: var(--em-ink-light);
   font-family: var(--em-font);
   -webkit-font-smoothing: none;
+  overflow-x: clip;
 }
 
 ::selection {
@@ -52,6 +53,9 @@ body {
 .mantine-AppShell-root,
 .mantine-AppShell-main {
   background-color: var(--em-stage-bg);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .mantine-AppShell-header {
@@ -201,6 +205,13 @@ body {
   box-shadow: inset 2px 2px 0 var(--em-paper-lo);
 }
 
+.mantine-Select-input,
+.mantine-Select-input[data-size],
+.mantine-TextInput-input,
+.mantine-TextInput-input[data-size] {
+  --input-fz: 1rem;
+}
+
 .mantine-Select-input:focus,
 .mantine-TextInput-input:focus {
   border-color: #183020;
@@ -213,6 +224,7 @@ body {
   border: 2px solid #18281c;
   background-color: #ffffff;
   box-shadow: 4px 4px 0 rgba(16, 32, 24, 0.35);
+  max-width: calc(100vw - 16px);
 }
 
 .mantine-Select-option {

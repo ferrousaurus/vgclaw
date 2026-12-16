@@ -21,6 +21,7 @@
 
 .frame {
   width: 100%;
+  min-width: 0;
   max-width: 1120px;
   margin: 0 auto;
   background-color: #2c5c44;
@@ -125,6 +126,8 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .headerActions {
@@ -153,6 +156,8 @@
   font-size: 1.05rem;
   text-shadow: 1px 1px 0 #0d1a14;
   line-height: 1.2;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .metaBadgeHighlight {
@@ -174,6 +179,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
   padding: 10px;
   background-color: #214533;
   border: 2px solid #102018;
@@ -206,6 +212,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
   gap: 10px;
   align-items: start;
+  min-width: 0;
 }
 
 /* Party Slot Card */
@@ -259,6 +266,8 @@
 }
 
 .slotNicknameInput {
+  min-width: 0;
+  width: 100%;
   min-height: 28px;
   height: 28px;
   padding: 2px 6px;
@@ -374,6 +383,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .slotTraitsGroup {
@@ -507,7 +517,7 @@
   background-color: #ffffff;
   color: #1c241c;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .slotStatsBar {
@@ -595,6 +605,7 @@
 
 .slotPointsMeta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -940,6 +951,7 @@
   border: 2px solid #18281c;
   background-color: #ffffff;
   box-shadow: 4px 4px 0 rgba(16, 32, 24, 0.35);
+  max-width: calc(100vw - 16px);
 }
 
 .speciesDropdown {
@@ -996,6 +1008,7 @@
 
 /* Mantine SegmentedControl Emerald Overrides (scoped via classNames) */
 .formatRoot {
+  max-width: 100%;
   padding: 2px;
   background-color: #142c20;
   border: 2px solid #102018;
@@ -1278,7 +1291,7 @@
 
 @media (max-width: 860px) {
   .partyList {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 }
@@ -1321,7 +1334,7 @@
   }
 
   .partyList {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
 
@@ -1373,9 +1386,9 @@
 
   .cardSelectInput,
   .cardMoveInput {
-    min-height: 26px;
-    height: 26px;
-    font-size: 0.94rem;
+    min-height: 28px;
+    height: 28px;
+    font-size: 1rem;
   }
 
   .slotStatSegment {
@@ -1402,7 +1415,7 @@
   .skillsTopRow,
   .skillsTraitsRow,
   .slotSkillsHeader {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .statRow {
