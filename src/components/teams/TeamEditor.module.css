@@ -1160,8 +1160,8 @@
 .chatFrame {
   max-width: none;
   position: sticky;
-  top: 16px;
-  height: min(760px, calc(100dvh - 40px));
+  top: calc(var(--app-shell-header-offset, 0px) + 20px);
+  height: min(760px, calc(100dvh - var(--app-shell-header-offset, 0px) - 52px));
   min-height: 440px;
 }
 
