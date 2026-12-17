@@ -90,17 +90,6 @@ export default function AppHeader() {
               </span>
               <span>TEAMS</span>
             </Link>
-
-            <Link
-              to="/chat"
-              className={classes.navLink}
-              activeProps={{ className: `${classes.navLink} ${classes.navLinkActive}` }}
-            >
-              <span className={classes.navCursor} aria-hidden="true">
-                ▶
-              </span>
-              <span>ADVISOR</span>
-            </Link>
           </nav>
         </div>
 

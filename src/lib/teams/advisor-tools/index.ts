@@ -21,6 +21,12 @@ import {
   createBoundedReferenceResolver,
   type ResolutionBudgetOptions,
 } from "#vgclaw/lib/teams/advisor-tools/resolution-bounds.ts";
+import { suggestToolName } from "#vgclaw/lib/teams/advisor-suggest.ts";
+import {
+  suggestOutputSchema,
+  suggestTeamChange,
+  suggestTeamChangeInputSchema,
+} from "#vgclaw/lib/teams/advisor-tools/suggest.ts";
 
 export type AdvisorToolContext = { roster: Roster; battleFormat: BattleFormat };
 export type AdvisorToolDependencies = {
@@ -459,12 +465,24 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
   const previewTeamChangeDef = toolDefinition({
     name: "preview_team_change",
     description:
-      "Preview one focused patch to a single slot 1-6 (species, one move index 1-4, item, ability, nature, or stat points) on the server-bound roster. " +
+      "Preview one focused patch to a single slot 1-6 (species, one move index 1-4, atomic four-move replacement, item, ability, nature, or stat points) on the server-bound roster. " +
       "Changing to a different species resets the slot like the editor before applying explicit patch fields. " +
       "Resolves editor identifiers, validates the proposed roster with rosterSchema and checkTeamLegality, rejects invalid point budgets and unknown input, " +
       "and returns immutable read-only before/after snapshots, diff, and coverage impact. Never persists or applies changes.",
     inputSchema: previewTeamChangeInputSchema,
     outputSchema: previewOutputSchema,
+  });
+
+  const suggestTeamChangeDef = toolDefinition({
+    name: suggestToolName,
+    description:
+      "Offer one to three verified alternative patches for the same single slot 1-6 as applyable suggestion buttons on the server-bound roster. " +
+      "Each option uses the same original snapshot and fully resolves references with canonical roster IDs; changing species resets the slot before applying explicit patch fields, and patch.moves replaces all four moves atomically (mutually exclusive with patch.move). " +
+      "Rejects any option with invalid references, an empty or no-op change, or a newly introduced known legality error; incomplete baseline teams are accepted. " +
+      "Returns a versioned ready group with original base snapshot, normalized afterSlot, concise change summaries, and warnings, or a structured rejected result with no partial options. " +
+      "Never writes or applies changes; reference checks do not establish current regulation legality.",
+    inputSchema: suggestTeamChangeInputSchema,
+    outputSchema: suggestOutputSchema,
   });
 
   const lookupBattleDataTool = lookupBattleDataDef.server(async (input) =>
@@ -535,6 +553,13 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
       ),
     ),
   );
+  const suggestTeamChangeTool = suggestTeamChangeDef.server(async (input) =>
+    suggestOutputSchema.parse(
+      await withInvocationResolver((invocationResolver) =>
+        suggestTeamChange(boundContext, input, { resolver: invocationResolver }),
+      ),
+    ),
+  );
   return [
     lookupBattleDataTool,
     checkTeamLegalityTool,
@@ -543,6 +568,7 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
     analyzeTeamStructureTool,
     findSlotCandidatesTool,
     previewTeamChangeTool,
+    suggestTeamChangeTool,
   ] as const;
 }
 
@@ -566,6 +592,12 @@ export {
   previewTeamChange,
   previewTeamChangeInputSchema,
 } from "#vgclaw/lib/teams/advisor-tools/preview.ts";
+export {
+  suggestTeamChange,
+  suggestTeamChangeInputSchema,
+  suggestOutputSchema,
+  suggestRejectedSchema,
+} from "#vgclaw/lib/teams/advisor-tools/suggest.ts";
 export {
   createReferenceResolver,
   getSharedReferenceResolver,

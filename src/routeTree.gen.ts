@@ -13,8 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiStatusRouteImport } from './routes/api/status'
-import { Route as ChatIndexRouteImport } from './routes/chat/index'
-import { Route as ChatThreadIdRouteImport } from './routes/chat/$threadId'
 import { Route as TeamsIndexRouteImport } from './routes/teams/index'
 import { Route as TeamsTeamIdRouteImport } from './routes/teams/$teamId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -39,16 +37,6 @@ const ApiStatusRoute = ApiStatusRouteImport.update({
   path: '/api/status',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ChatIndexRoute = ChatIndexRouteImport.update({
-  id: '/chat/',
-  path: '/chat/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ChatThreadIdRoute = ChatThreadIdRouteImport.update({
-  id: '/chat/$threadId',
-  path: '/chat/$threadId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TeamsIndexRoute = TeamsIndexRouteImport.update({
   id: '/teams/',
   path: '/teams/',
@@ -70,9 +58,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
   '/api/status': typeof ApiStatusRoute
-  '/chat/$threadId': typeof ChatThreadIdRoute
   '/teams/$teamId': typeof TeamsTeamIdRoute
-  '/chat/': typeof ChatIndexRoute
   '/teams/': typeof TeamsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -81,9 +67,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
   '/api/status': typeof ApiStatusRoute
-  '/chat/$threadId': typeof ChatThreadIdRoute
   '/teams/$teamId': typeof TeamsTeamIdRoute
-  '/chat': typeof ChatIndexRoute
   '/teams': typeof TeamsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -93,9 +77,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
   '/api/status': typeof ApiStatusRoute
-  '/chat/$threadId': typeof ChatThreadIdRoute
   '/teams/$teamId': typeof TeamsTeamIdRoute
-  '/chat/': typeof ChatIndexRoute
   '/teams/': typeof TeamsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -106,9 +88,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/health'
     | '/api/status'
-    | '/chat/$threadId'
     | '/teams/$teamId'
-    | '/chat/'
     | '/teams/'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
@@ -117,9 +97,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/health'
     | '/api/status'
-    | '/chat/$threadId'
     | '/teams/$teamId'
-    | '/chat'
     | '/teams'
     | '/api/auth/$'
   id:
@@ -128,9 +106,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/health'
     | '/api/status'
-    | '/chat/$threadId'
     | '/teams/$teamId'
-    | '/chat/'
     | '/teams/'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -140,9 +116,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiStatusRoute: typeof ApiStatusRoute
-  ChatThreadIdRoute: typeof ChatThreadIdRoute
   TeamsTeamIdRoute: typeof TeamsTeamIdRoute
-  ChatIndexRoute: typeof ChatIndexRoute
   TeamsIndexRoute: typeof TeamsIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -177,20 +151,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/chat/': {
-      id: '/chat/'
-      path: '/chat'
-      fullPath: '/chat/'
-      preLoaderRoute: typeof ChatIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/chat/$threadId': {
-      id: '/chat/$threadId'
-      path: '/chat/$threadId'
-      fullPath: '/chat/$threadId'
-      preLoaderRoute: typeof ChatThreadIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/teams/': {
       id: '/teams/'
       path: '/teams'
@@ -220,9 +180,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiStatusRoute: ApiStatusRoute,
-  ChatThreadIdRoute: ChatThreadIdRoute,
   TeamsTeamIdRoute: TeamsTeamIdRoute,
-  ChatIndexRoute: ChatIndexRoute,
   TeamsIndexRoute: TeamsIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

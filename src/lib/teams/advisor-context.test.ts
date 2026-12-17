@@ -48,11 +48,15 @@ test("advisor policy covers evidence tools, user decisions, and format boundarie
     "analyze_team_structure",
     "find_slot_candidates",
     "preview_team_change",
+    "suggest",
   ]) {
     assert.ok(doubles.includes(name));
   }
   assert.ok(doubles.includes("Advance one team-building decision"));
-  assert.ok(doubles.includes("All tools are read-only"));
+  assert.ok(doubles.includes("Tools never change or save the team themselves"));
+  assert.ok(doubles.includes("Only the trainer's click changes the editor"));
+  assert.ok(doubles.includes("full four-move patch"));
+  assert.ok(doubles.includes("do not claim a suggestion was applied or saved"));
   assert.ok(doubles.includes("@pkmn/* packages as the source of truth"));
   assert.ok(doubles.includes("never override package values with PokeAPI data"));
   assert.ok(doubles.includes("not proof of current regulation legality"));
@@ -63,7 +67,7 @@ test("advisor policy covers evidence tools, user decisions, and format boundarie
     battleFormat: "doubles",
     roster: [null, null, null, null, null, null],
   });
-  assert.equal(tools.length, 7);
+  assert.equal(tools.length, 8);
   for (const tool of tools) {
     assert.ok(doubles.includes(tool.name));
     assert.notEqual(tool.name, getCurrentTeamToolDef.name);

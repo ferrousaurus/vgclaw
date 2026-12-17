@@ -9,6 +9,7 @@ import {
   type UIMessage,
 } from "@tanstack/ai";
 import { persistChatStream } from "#vgclaw/lib/chats/stream.ts";
+import { suggestionGroupSchema } from "#vgclaw/lib/teams/advisor-suggest.ts";
 
 const userMessage: UIMessage = {
   id: "question",
@@ -114,4 +115,69 @@ test("failed storage never delivers unsaved content as a successful reply", asyn
   assert.ok(
     !delivered.some(({ type }) => type === "TEXT_MESSAGE_CONTENT" || type === "RUN_FINISHED"),
   );
+});
+
+test("suggestion buttons are persisted before delivery and survive reload and wire conversion", async () => {
+  const suggestion = suggestionGroupSchema.parse({
+    version: 1,
+    status: "ready",
+    slot: 1,
+    base: { battleFormat: "doubles", roster: [null, null, null, null, null, null] },
+    options: [
+      {
+        label: "Add Feraligatr with this moveset",
+        afterSlot: {
+          id: "feraligatr",
+          ability: null,
+          item: null,
+          nature: "hardy",
+          nickname: "",
+          gender: "M",
+          shiny: false,
+          moves: [{ id: "protect" }, { id: "liquidation" }, { id: "icepunch" }, { id: "crunch" }],
+          hp: 0,
+          atk: 0,
+          def: 0,
+          spa: 0,
+          spd: 0,
+          spe: 0,
+        },
+        changes: ["Add Feraligatr with four moves."],
+        warnings: [],
+      },
+    ],
+  });
+  const chunks = [
+    reply[0],
+    {
+      type: "TOOL_CALL_START",
+      toolCallId: "suggestion",
+      toolCallName: "suggest",
+      parentMessageId: "answer",
+    },
+    { type: "TOOL_CALL_ARGS", toolCallId: "suggestion", delta: "{}" },
+    { type: "TOOL_CALL_END", toolCallId: "suggestion" },
+    {
+      type: "TOOL_CALL_RESULT",
+      messageId: "result",
+      toolCallId: "suggestion",
+      content: JSON.stringify(suggestion),
+    },
+    reply[5],
+  ] as StreamChunk[];
+  let stored: UIMessage[] = [];
+  for await (const chunk of persistChatStream(events(chunks), [userMessage], async (messages) => {
+    stored = structuredClone(messages);
+  })) {
+    if (chunk.type === "TOOL_CALL_RESULT" || chunk.type === "RUN_FINISHED") {
+      assert.ok(JSON.stringify(stored).includes("Add Feraligatr with this moveset"));
+    }
+  }
+  const reloaded = await roundTripMessages(JSON.parse(JSON.stringify(stored)));
+  const call = reloaded
+    .flatMap((message) => message.parts)
+    .find((part) => part.type === "tool-call" && part.id === "suggestion");
+  assert.equal(call?.type, "tool-call");
+  if (call?.type !== "tool-call") return;
+  assert.deepEqual(suggestionGroupSchema.parse(call.output), suggestion);
 });

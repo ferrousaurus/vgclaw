@@ -1,6 +1,7 @@
 import Chat, { type TeamAdvisorContext } from "#vgclaw/components/chat/index.tsx";
 import classes from "#vgclaw/components/chat/TeamChats.module.css";
 import { createTeamChat, getTeamChat, listTeamChats } from "#vgclaw/lib/chats/server.ts";
+import type { TeamSuggestionControls } from "#vgclaw/lib/teams/advisor-suggest.ts";
 import type { UIMessage } from "@tanstack/ai-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -33,6 +34,7 @@ export type TeamChatsProps = {
   className?: string;
   emptyHint?: string;
   teamAdvisor?: TeamAdvisorContext;
+  teamSuggestions?: TeamSuggestionControls;
 };
 
 function getFailureMessage(status: string, action: "list" | "create" | "open"): string {
@@ -69,6 +71,7 @@ export default function TeamChats({
   className,
   emptyHint,
   teamAdvisor,
+  teamSuggestions,
 }: Readonly<TeamChatsProps>) {
   const [view, setView] = useState<"list" | "detail">("list");
   const [chats, setChats] = useState<Array<TeamChatSummary>>([]);
@@ -292,6 +295,7 @@ export default function TeamChats({
           emptyHint={emptyHint}
           teamAdvisor={teamAdvisor}
           teamChat={teamChatRef}
+          teamSuggestions={teamSuggestions}
           onLoadingChange={setIsStreaming}
         />
       </div>

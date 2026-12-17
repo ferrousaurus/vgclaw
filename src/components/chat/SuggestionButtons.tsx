@@ -1,0 +1,276 @@
+import type { AdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
+import {
+  getSuggestionState,
+  suggestToolName,
+  suggestionGroupSchema,
+  type SuggestionGroup,
+  type SuggestionState,
+  type TeamSuggestionControls,
+} from "#vgclaw/lib/teams/advisor-suggest.ts";
+import type { UIMessage } from "@tanstack/ai-react";
+import { useId } from "react";
+import { z } from "zod";
+
+type MessagePart = UIMessage["parts"][number];
+type ToolCallPart = Extract<MessagePart, { type: "tool-call" }>;
+type ToolResultPart = Extract<MessagePart, { type: "tool-result" }>;
+
+const rejectedSuggestionSchema = z
+  .object({
+    version: z.literal(1),
+    status: z.literal("rejected"),
+    message: z.string().trim().min(1),
+  })
+  .strict();
+
+export type ParsedSuggestionOutput =
+  | { kind: "ready"; group: SuggestionGroup }
+  | { kind: "rejected"; message: string }
+  | { kind: "malformed" };
+
+export function parseSuggestionOutput(raw: unknown): ParsedSuggestionOutput {
+  let candidate: unknown = raw;
+  if (typeof candidate === "string") {
+    try {
+      candidate = JSON.parse(candidate);
+    } catch {
+      return { kind: "malformed" };
+    }
+  }
+
+  const rejected = rejectedSuggestionSchema.safeParse(candidate);
+  if (rejected.success) {
+    return { kind: "rejected", message: rejected.data.message };
+  }
+
+  const ready = suggestionGroupSchema.safeParse(candidate);
+  if (ready.success) {
+    return { kind: "ready", group: ready.data };
+  }
+
+  return { kind: "malformed" };
+}
+
+export type MessageDisplayItem =
+  | { kind: "text"; parts: Array<string> }
+  | { kind: "suggest-pending"; toolCallId: string }
+  | { kind: "suggest-error"; toolCallId: string }
+  | {
+      kind: "suggest-output";
+      toolCallId: string;
+      parsed: ParsedSuggestionOutput;
+      isComplete: boolean;
+    };
+
+function extractToolResultRaw(content: ToolResultPart["content"]): unknown {
+  if (typeof content === "string") {
+    return content;
+  }
+  if (Array.isArray(content)) {
+    return content.flatMap((part) => (part.type === "text" ? [part.content] : [])).join("\n");
+  }
+  return content;
+}
+
+export function extractMessageDisplayItems(parts: UIMessage["parts"]): Array<MessageDisplayItem> {
+  const resultByCallId = new Map<string, ToolResultPart>();
+  const suggestCallById = new Map<string, ToolCallPart>();
+
+  for (const part of parts) {
+    if (part.type === "tool-result") {
+      resultByCallId.set(part.toolCallId, part);
+    } else if (part.type === "tool-call" && part.name === suggestToolName) {
+      suggestCallById.set(part.id, part);
+    }
+  }
+
+  const items: Array<MessageDisplayItem> = [];
+  const seenCallIds = new Set<string>();
+
+  for (const part of parts) {
+    if (part.type === "text" && part.content.length > 0) {
+      const last = items.at(-1);
+      if (last?.kind === "text") {
+        last.parts.push(part.content);
+      } else {
+        items.push({ kind: "text", parts: [part.content] });
+      }
+      continue;
+    }
+
+    if (part.type === "tool-call" && part.name === suggestToolName) {
+      if (seenCallIds.has(part.id)) continue;
+      seenCallIds.add(part.id);
+
+      const resultPart = resultByCallId.get(part.id);
+      if (part.state === "error" || resultPart?.state === "error") {
+        items.push({ kind: "suggest-error", toolCallId: part.id });
+        continue;
+      }
+
+      const hasOutput = part.output !== undefined;
+      const isComplete =
+        resultPart?.state === "complete" || (part.state === "complete" && hasOutput);
+      if (!isComplete) {
+        items.push({ kind: "suggest-pending", toolCallId: part.id });
+        continue;
+      }
+
+      const raw = hasOutput ? part.output : extractToolResultRaw(resultPart!.content);
+      items.push({
+        kind: "suggest-output",
+        toolCallId: part.id,
+        parsed: parseSuggestionOutput(raw),
+        isComplete: true,
+      });
+      continue;
+    }
+
+    if (part.type === "tool-result") {
+      const isSuggestResult = part.name === suggestToolName || suggestCallById.has(part.toolCallId);
+      if (!isSuggestResult || seenCallIds.has(part.toolCallId)) continue;
+      seenCallIds.add(part.toolCallId);
+
+      if (part.state === "error") {
+        items.push({ kind: "suggest-error", toolCallId: part.toolCallId });
+        continue;
+      }
+      if (part.state !== "complete") {
+        items.push({ kind: "suggest-pending", toolCallId: part.toolCallId });
+        continue;
+      }
+
+      items.push({
+        kind: "suggest-output",
+        toolCallId: part.toolCallId,
+        parsed: parseSuggestionOutput(extractToolResultRaw(part.content)),
+        isComplete: true,
+      });
+    }
+  }
+
+  return items;
+}
+
+export type SuggestionButtonClasses = Readonly<Record<string, string>>;
+
+export type AppliedSuggestionAck = {
+  toolCallId: string;
+  optionIndex: number;
+  slot: number;
+  label: string;
+};
+
+export type SuggestionButtonsProps = {
+  toolCallId: string;
+  group: SuggestionGroup;
+  classes: SuggestionButtonClasses;
+  teamAdvisor?: AdvisorContext;
+  teamSuggestions?: TeamSuggestionControls;
+  disabled?: boolean;
+  lastApplied?: AppliedSuggestionAck | null;
+  onAttemptApply: (group: SuggestionGroup, optionIndex: number) => void;
+};
+
+function getStateLabel(state: SuggestionState, isJustApplied: boolean): string | null {
+  if (state === "already-matches") {
+    return isJustApplied ? "Applied in editor" : "Already matches team";
+  }
+  if (state === "stale") {
+    return "Team changed since this suggestion.";
+  }
+  if (state === "unavailable") {
+    return "Unavailable (read-only)";
+  }
+  return null;
+}
+
+export default function SuggestionButtons({
+  toolCallId,
+  group,
+  classes,
+  teamAdvisor,
+  teamSuggestions,
+  disabled = false,
+  lastApplied,
+  onAttemptApply,
+}: Readonly<SuggestionButtonsProps>) {
+  const groupId = useId();
+  const hasControls = teamSuggestions !== undefined;
+
+  return (
+    <div
+      role="group"
+      aria-labelledby={groupId}
+      className={classes.suggestionGroup}
+      data-slot={group.slot}
+    >
+      <span id={groupId} className={classes.srOnly}>
+        {`Suggested changes for Slot ${group.slot}`}
+      </span>
+
+      {group.options.map((option, optionIndex) => {
+        const rawState = getSuggestionState(group, optionIndex, teamAdvisor);
+        const state: SuggestionState = hasControls ? rawState : "unavailable";
+        const isJustApplied =
+          state === "already-matches" &&
+          lastApplied?.toolCallId === toolCallId &&
+          lastApplied.optionIndex === optionIndex;
+
+        const isActionable = state === "ready" && !disabled;
+        const stateLabel = getStateLabel(state, isJustApplied);
+
+        const stateClass =
+          state === "already-matches"
+            ? classes.suggestionButtonApplied
+            : state === "stale"
+              ? classes.suggestionButtonStale
+              : state === "unavailable"
+                ? classes.suggestionButtonUnavailable
+                : "";
+
+        return (
+          <button
+            key={optionIndex}
+            type="button"
+            disabled={!isActionable}
+            className={`${classes.suggestionButton} ${stateClass}`}
+            onClick={() => {
+              if (!isActionable) return;
+              onAttemptApply(group, optionIndex);
+            }}
+          >
+            <span className={classes.suggestionCursor} aria-hidden="true">
+              {state === "already-matches" ? "✓" : "▶"}
+            </span>
+            <span className={classes.suggestionContent}>
+              <span className={classes.suggestionHeaderRow}>
+                <span className={classes.suggestionSlotTag}>{`SLOT ${group.slot}`}</span>
+                {stateLabel && <span className={classes.suggestionStateTag}>{stateLabel}</span>}
+              </span>
+              <span className={classes.suggestionLabel}>{option.label}</span>
+              {option.changes.length > 0 && (
+                <span className={classes.suggestionChanges}>
+                  {option.changes.map((change, changeIndex) => (
+                    <span key={changeIndex} className={classes.suggestionChangeItem}>
+                      {change}
+                    </span>
+                  ))}
+                </span>
+              )}
+              {option.warnings.length > 0 && (
+                <span className={classes.suggestionWarnings}>
+                  {option.warnings.map((warning, warningIndex) => (
+                    <span key={warningIndex} className={classes.suggestionWarningItem}>
+                      {`Warning: ${warning}`}
+                    </span>
+                  ))}
+                </span>
+              )}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

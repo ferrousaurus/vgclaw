@@ -1,9 +1,18 @@
 import classes from "#vgclaw/components/chat/Chat.module.css";
+import SuggestionButtons, {
+  extractMessageDisplayItems,
+  type AppliedSuggestionAck,
+} from "#vgclaw/components/chat/SuggestionButtons.tsx";
 import type { AdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
+import {
+  getSuggestionState,
+  type SuggestionGroup,
+  type TeamSuggestionControls,
+} from "#vgclaw/lib/teams/advisor-suggest.ts";
 import { getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
 import { Typography } from "@mantine/core";
 import { clientTools, fetchServerSentEvents, type UIMessage, useChat } from "@tanstack/ai-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ENV } from "varlock/env";
@@ -22,8 +31,22 @@ export type ChatProps = {
   emptyHint?: string;
   teamAdvisor?: TeamAdvisorContext;
   teamChat?: TeamChatRef;
+  teamSuggestions?: TeamSuggestionControls;
   onLoadingChange?: (isLoading: boolean) => void;
 };
+
+function formatAppliedStatus(
+  slot: number,
+  saveStatus: TeamSuggestionControls["saveStatus"] | undefined,
+): string {
+  if (saveStatus === "saving") {
+    return `Applied to Slot ${slot} in editor — saving…`;
+  }
+  if (saveStatus === "error") {
+    return `Applied to Slot ${slot} in editor (not saved yet).`;
+  }
+  return `Applied to Slot ${slot} in editor.`;
+}
 
 // Read-only tool factory: binds an execute that reads the latest advisor
 // context through a getter, so the client tool never holds a stale snapshot
@@ -48,9 +71,11 @@ export default function Chat({
   emptyHint,
   teamAdvisor,
   teamChat,
+  teamSuggestions,
   onLoadingChange,
 }: Readonly<ChatProps>) {
   const [input, setInput] = useState("");
+  const [lastAppliedAttempt, setLastAppliedAttempt] = useState<AppliedSuggestionAck | null>(null);
   const inputId = useId();
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -111,6 +136,45 @@ export default function Chat({
 
   const isBlank = input.trim() === "";
 
+  const confirmedAppliedAck = useMemo(() => {
+    if (!lastAppliedAttempt || !teamAdvisor || !teamSuggestions) {
+      return null;
+    }
+
+    for (const message of messages) {
+      for (const item of extractMessageDisplayItems(message.parts)) {
+        if (
+          item.kind === "suggest-output" &&
+          item.toolCallId === lastAppliedAttempt.toolCallId &&
+          item.parsed.kind === "ready"
+        ) {
+          const state = getSuggestionState(
+            item.parsed.group,
+            lastAppliedAttempt.optionIndex,
+            teamAdvisor,
+          );
+          return state === "already-matches" ? lastAppliedAttempt : null;
+        }
+      }
+    }
+    return null;
+  }, [lastAppliedAttempt, messages, teamAdvisor, teamSuggestions]);
+
+  function handleAttemptApply(toolCallId: string, group: SuggestionGroup, optionIndex: number) {
+    if (isLoading || error || !teamSuggestions) return;
+    if (getSuggestionState(group, optionIndex, advisorRef.current) !== "ready") return;
+    const option = group.options[optionIndex];
+    if (!option) return;
+
+    setLastAppliedAttempt({
+      toolCallId,
+      optionIndex,
+      slot: group.slot,
+      label: option.label,
+    });
+    teamSuggestions.onApply(group, optionIndex);
+  }
+
   useEffect(() => {
     if (logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight;
@@ -133,36 +197,104 @@ export default function Chat({
         ) : (
           messages.map((message) => {
             const isUser = message.role === "user";
-            const textParts = message.parts.flatMap((part) =>
-              part.type === "text" && part.content.length > 0 ? [part.content] : [],
-            );
+            const items = extractMessageDisplayItems(message.parts);
 
-            if (textParts.length === 0) {
+            if (items.length === 0) {
               return null;
             }
 
             return (
-              <div
-                key={message.id}
-                className={`${classes.message} ${
-                  isUser ? classes.messageUser : classes.messageAssistant
-                }`}
-              >
-                <div className={classes.messageRole}>{isUser ? "YOU" : "ADVISOR"}</div>
-                {isUser ? (
-                  <div className={classes.messageBody}>
-                    {textParts.map((part, index) => (
-                      <p key={index}>{part}</p>
-                    ))}
-                  </div>
-                ) : (
-                  <Typography className={classes.messageBody}>
-                    <Markdown remarkPlugins={[remarkGfm]} skipHtml>
-                      {textParts.join("\n\n")}
-                    </Markdown>
-                  </Typography>
-                )}
-              </div>
+              <Fragment key={message.id}>
+                {items.map((item, itemIndex) => {
+                  if (item.kind === "text") {
+                    return (
+                      <div
+                        key={`${message.id}-text-${itemIndex}`}
+                        className={`${classes.message} ${
+                          isUser ? classes.messageUser : classes.messageAssistant
+                        }`}
+                      >
+                        <div className={classes.messageRole}>{isUser ? "YOU" : "ADVISOR"}</div>
+                        {isUser ? (
+                          <div className={classes.messageBody}>
+                            {item.parts.map((part, index) => (
+                              <p key={index}>{part}</p>
+                            ))}
+                          </div>
+                        ) : (
+                          <Typography className={classes.messageBody}>
+                            <Markdown remarkPlugins={[remarkGfm]} skipHtml>
+                              {item.parts.join("\n\n")}
+                            </Markdown>
+                          </Typography>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  if (item.kind === "suggest-pending") {
+                    return (
+                      <div
+                        key={`${message.id}-suggest-${item.toolCallId}`}
+                        className={classes.suggestionNotice}
+                      >
+                        {isLoading
+                          ? "Preparing suggestion..."
+                          : "This suggestion is incomplete. Ask the Advisor to try again."}
+                      </div>
+                    );
+                  }
+
+                  if (item.kind === "suggest-error") {
+                    return (
+                      <div
+                        key={`${message.id}-suggest-${item.toolCallId}`}
+                        className={classes.suggestionNotice}
+                      >
+                        Suggestion could not be prepared.
+                      </div>
+                    );
+                  }
+
+                  if (item.parsed.kind === "rejected") {
+                    return (
+                      <div
+                        key={`${message.id}-suggest-${item.toolCallId}`}
+                        className={classes.suggestionNotice}
+                      >
+                        {item.parsed.message}
+                      </div>
+                    );
+                  }
+
+                  if (item.parsed.kind === "malformed") {
+                    return (
+                      <div
+                        key={`${message.id}-suggest-${item.toolCallId}`}
+                        className={classes.suggestionNotice}
+                      >
+                        This suggestion could not be displayed.
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <SuggestionButtons
+                      key={`${message.id}-suggest-${item.toolCallId}`}
+                      toolCallId={item.toolCallId}
+                      group={item.parsed.group}
+                      classes={classes}
+                      teamAdvisor={teamAdvisor}
+                      teamSuggestions={teamSuggestions}
+                      disabled={!item.isComplete || isLoading || Boolean(error)}
+                      lastApplied={confirmedAppliedAck}
+                      onAttemptApply={(group, optionIndex) =>
+                        handleAttemptApply(item.toolCallId, group, optionIndex)
+                      }
+                    />
+                  );
+                })}
+              </Fragment>
             );
           })
         )}
@@ -173,6 +305,29 @@ export default function Chat({
           </div>
         )}
       </div>
+
+      {confirmedAppliedAck && (
+        <div role="status" aria-live="polite" className={classes.applyStatus}>
+          {formatAppliedStatus(confirmedAppliedAck.slot, teamSuggestions?.saveStatus)}
+        </div>
+      )}
+
+      {teamSuggestions?.saveStatus === "error" && (
+        <div role="alert" className={`${classes.error} ${classes.saveErrorRow}`}>
+          <span>
+            {teamSuggestions.saveError
+              ? `Save failed: ${teamSuggestions.saveError}`
+              : "Could not save team changes."}
+          </span>
+          <button
+            type="button"
+            className={classes.retryButton}
+            onClick={teamSuggestions.onRetrySave}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {error && (
         <div role="alert" className={classes.error}>

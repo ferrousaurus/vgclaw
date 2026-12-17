@@ -547,7 +547,7 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
   assert.deepEqual(unparsed.entries, []);
 });
 
-test("createAdvisorServerTools exports the seven read-only server tools bound to the roster snapshot", async () => {
+test("createAdvisorServerTools exports the eight server tools bound to the roster snapshot", async () => {
   const roster = makeRoster([canonicalSlot(makeSlot("Venusaur")), null, null, null, null, null]);
   let fetched = false;
   const tools = createAdvisorServerTools(
@@ -570,6 +570,7 @@ test("createAdvisorServerTools exports the seven read-only server tools bound to
       "analyze_team_structure",
       "find_slot_candidates",
       "preview_team_change",
+      "suggest",
     ],
   );
 

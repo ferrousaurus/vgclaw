@@ -49,7 +49,7 @@ const populatedSlotSchema = z.object({
 const slotStatTotal = (slot: Record<StatKey, number>) =>
   statKeys.reduce((total, key) => total + slot[key], 0);
 
-const rosterSlotSchema = populatedSlotSchema.refine(
+export const rosterSlotSchema = populatedSlotSchema.refine(
   (slot) => slotStatTotal(slot) <= maxStatPoints,
   { message: `Stat points total must not exceed ${maxStatPoints}` },
 );

@@ -5,6 +5,7 @@ import {
   PartySlotCard,
 } from "#vgclaw/components/teams/PartySlotCard.tsx";
 import classes from "#vgclaw/components/teams/TeamEditor.module.css";
+import { applySuggestion } from "#vgclaw/lib/teams/advisor-suggest.ts";
 import { battleFormatSchema, type BattleFormat } from "#vgclaw/lib/teams/format.ts";
 import { maxTeamNameLength } from "#vgclaw/lib/teams/name.ts";
 import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
@@ -416,7 +417,20 @@ function TeamEditor({
       teamId={teamId}
       className={classes.chatBody}
       teamAdvisor={{ roster, battleFormat }}
-      emptyHint="Ask for a team review, a slot candidate, or a moveset comparison. The Advisor can check your current party, including unsaved edits, and preview changes without editing your team. Reference-data checks do not guarantee current regulation legality."
+      teamSuggestions={{
+        onApply: (group, optionIndex) => {
+          setRoster((current) => {
+            const result = applySuggestion({ roster: current, battleFormat }, group, optionIndex);
+            return result.status === "applied" ? result.roster : current;
+          });
+        },
+        saveStatus,
+        saveError,
+        onRetrySave: () => {
+          void flushSave();
+        },
+      }}
+      emptyHint="Ask for a team review, a slot candidate, or a moveset comparison. The Advisor can check your current party, including unsaved edits, and offer changes you can apply with a suggestion button. Nothing changes until you choose an option. Reference-data checks do not guarantee current regulation legality."
     />
   );
 
