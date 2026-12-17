@@ -1,8 +1,8 @@
 import TeamChats from "#vgclaw/components/chat/TeamChats.tsx";
 import {
-  applySlotSpeciesChange,
-  getOtherSpecies,
-  PartySlotCard,
+    applySlotSpeciesChange,
+    getOtherSpecies,
+    PartySlotCard,
 } from "#vgclaw/components/teams/PartySlotCard.tsx";
 import classes from "#vgclaw/components/teams/TeamEditor.module.css";
 import { applySuggestion } from "#vgclaw/lib/teams/advisor-suggest.ts";
@@ -14,17 +14,17 @@ import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
 import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
 import common from "#vgclaw/styles/UiCommon.module.css";
 import {
-  Alert,
-  Button,
-  Dialog,
-  Group,
-  Modal,
-  SegmentedControl,
-  Stack,
-  Text,
-  Textarea,
-  TextInput,
-  VisuallyHidden,
+    Alert,
+    Button,
+    Dialog,
+    Group,
+    Modal,
+    SegmentedControl,
+    Stack,
+    Text,
+    Textarea,
+    TextInput,
+    VisuallyHidden,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { createFileRoute } from "@tanstack/react-router";
@@ -492,6 +492,8 @@ function TeamEditor({
                 }}
               />
             </div>
+          </div>
+          <div className={classes.topBarMeta}>
             <Button
               type="button"
               size="compact-xs"
@@ -503,8 +505,6 @@ function TeamEditor({
             >
               Notes
             </Button>
-          </div>
-          <div className={classes.topBarMeta}>
             <SegmentedControl
               aria-label="Battle format"
               size="xs"
@@ -519,36 +519,9 @@ function TeamEditor({
                 }
               }}
             />
-            <div className={classes.headerActions}>
-              <Button
-                type="button"
-                size="compact-xs"
-                variant="default"
-                className={classes.headerActionButton}
-                onClick={openImportModal}
-              >
-                Import
-              </Button>
-              <Button
-                type="button"
-                size="compact-xs"
-                variant="default"
-                className={classes.headerActionButton}
-                disabled={populatedCount === 0}
-                onClick={openExportModal}
-              >
-                Export
-              </Button>
-            </div>
-            <span className={classes.metaBadge}>PARTY {populatedCount}/6</span>
             {saveStatus === "saving" && (
               <span className={classes.metaBadge} role="status" aria-live="polite">
                 Saving...
-              </span>
-            )}
-            {saveStatus === "saved" && (
-              <span className={classes.metaBadge} role="status" aria-live="polite">
-                Saved
               </span>
             )}
             {saveStatus === "error" && (
@@ -575,7 +548,32 @@ function TeamEditor({
           <section className={classes.partyRail} aria-label="Party slots">
             <div className={classes.partyRailHeader}>
               <h2 className={classes.partyRailHeading}>PARTY POKéMON</h2>
-              <span>{populatedCount}/6</span>
+              <span>
+                <div className={classes.headerActions}>
+                  <Button.Group>
+                    <Button
+                      type="button"
+                      size="compact-xs"
+                      variant="default"
+                      className={classes.headerActionButton}
+                      onClick={openImportModal}
+                    >
+                      Import
+                    </Button>
+                    <Button
+                      type="button"
+                      size="compact-xs"
+                      variant="default"
+                      className={classes.headerActionButton}
+                      disabled={populatedCount === 0}
+                      onClick={openExportModal}
+                    >
+                      Export
+                    </Button>
+                  </Button.Group>
+                </div>
+                <span>{populatedCount}/6</span>
+              </span>
             </div>
 
             <div className={classes.partyList}>
