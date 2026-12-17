@@ -1227,12 +1227,9 @@
     calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
   );
   max-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-  height: min(
-    520px,
-    calc(
-      100dvh - 96px - var(--app-shell-header-offset, 0px) - env(safe-area-inset-top, 0px) -
-        env(safe-area-inset-bottom, 0px)
-    )
+  height: calc(
+    100dvh - 96px - var(--app-shell-header-offset, 0px) - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
   );
   max-height: calc(
     100dvh - 96px - var(--app-shell-header-offset, 0px) - env(safe-area-inset-top, 0px) -
@@ -1452,12 +1449,9 @@
     max-width: calc(
       100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
     );
-    height: min(
-      460px,
-      calc(
-        100dvh - 88px - var(--app-shell-header-offset, 0px) - env(safe-area-inset-top, 0px) -
-          env(safe-area-inset-bottom, 0px)
-      )
+    height: calc(
+      100dvh - 88px - var(--app-shell-header-offset, 0px) - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
     );
     max-height: calc(
       100dvh - 88px - var(--app-shell-header-offset, 0px) - env(safe-area-inset-top, 0px) -
