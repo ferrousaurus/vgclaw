@@ -25,18 +25,6 @@ export function HomePage(_props: Readonly<HomePageProps>) {
               </span>
             </span>
           </Link>
-
-          <Link to="/chat" className={classes.menuRow}>
-            <span className={classes.menuCursor} aria-hidden="true">
-              ▶
-            </span>
-            <span className={classes.menuContent}>
-              <span className={classes.menuTitle}>AI ADVISOR</span>
-              <span className={classes.menuDesc}>
-                Ask about movesets, type matchups, held items, and strategy.
-              </span>
-            </span>
-          </Link>
         </nav>
 
         <div className={common.messageStrip}>
