@@ -8,6 +8,8 @@ import {
 } from "#vgclaw/lib/teams/advisor-suggest.ts";
 import type { AdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
 import type { RosterSlot } from "#vgclaw/lib/teams/roster.ts";
+import { proposeSlotPatch } from "#vgclaw/lib/teams/advisor-tools/roster-patch.ts";
+import { getSharedReferenceResolver } from "#vgclaw/lib/teams/advisor-tools/normalization.ts";
 
 function makeSlot(id = "feraligatr"): NonNullable<RosterSlot> {
   return {
@@ -144,6 +146,42 @@ test("unavailable editors, invalid option indexes, and malformed payloads never 
     assert.equal(applySuggestion(group.base, group, index).status, "unavailable");
   }
   assert.equal(applySuggestion(group.base, { ...group, version: 2 }, 0).status, "invalid");
+});
+
+test("a Pokemon notes edit makes an older proposal stale instead of overwriting notes", () => {
+  const group = fixture();
+  const current = structuredClone(group.base);
+  current.roster[0]!.notes = "Keep this Pokemon healthy.";
+  assert.equal(applySuggestion(current, group, 0).status, "stale");
+  assert.equal(current.roster[0]!.notes, "Keep this Pokemon healthy.");
+});
+
+test("Advisor set proposals preserve Pokemon notes, while species replacement clears them", async () => {
+  const context = fixture().base;
+  context.roster[0]!.notes = "Save for the late game.";
+  context.roster[1]!.notes = "Lead into physical attackers.";
+  const resolver = getSharedReferenceResolver();
+  const setChange = await proposeSlotPatch(
+    context,
+    { slot: 1, patch: { nature: "adamant" } },
+    resolver,
+  );
+  assert.equal(setChange.status, "applied");
+  if (setChange.status === "applied") {
+    assert.equal(setChange.afterSlot.notes, context.roster[0]!.notes);
+    assert.equal(setChange.afterRoster[1]?.notes, context.roster[1]!.notes);
+  }
+  const replacement = await proposeSlotPatch(
+    context,
+    { slot: 1, patch: { species: "garchomp" } },
+    resolver,
+  );
+  assert.equal(replacement.status, "applied");
+  if (replacement.status === "applied") {
+    assert.equal(replacement.afterSlot.notes ?? "", "");
+    assert.equal(replacement.afterRoster[1]?.notes, context.roster[1]!.notes);
+    assert.ok(replacement.changes.some((change) => change.includes("notes")));
+  }
 });
 
 test("a species replacement applies the validated reset slot without retaining old set fields", () => {

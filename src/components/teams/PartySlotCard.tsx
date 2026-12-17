@@ -4,16 +4,22 @@ import PokemonAbilitySelect from "#vgclaw/components/PokemonAbilitySelect.tsx";
 import PokemonMoveSelect from "#vgclaw/components/PokemonMoveSelect.tsx";
 import { getChampionsSpeciesOptions } from "#vgclaw/lib/teams/champions-species.ts";
 import { getRosterReference, type RosterReferenceKind } from "#vgclaw/lib/teams/identifiers.ts";
+import { maxNotesLength } from "#vgclaw/lib/teams/notes.ts";
 import { maxStatPoints, type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import {
-    ActionIcon,
-    Alert,
-    Combobox,
-    Menu,
-    Select,
-    Slider,
-    TextInput,
-    useCombobox,
+  ActionIcon,
+  Alert,
+  Button,
+  Combobox,
+  Menu,
+  Modal,
+  Select,
+  Slider,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  useCombobox,
 } from "@mantine/core";
 import { Dex } from "@pkmn/dex";
 import { Sprites } from "@pkmn/img";
@@ -107,6 +113,7 @@ export function createRosterSlot(id: string): PopulatedRosterSlot {
     item: null,
     nature: "hardy",
     nickname: "",
+    notes: "",
     gender: Dex.species.get(id).gender ?? null,
     shiny: false,
     hp: 0,
@@ -334,6 +341,11 @@ export function PartySlotCard({
   onChangeSpecies,
   onUpdateSlot,
   classes,
+  saveStatus,
+  saveError,
+  onRetrySave,
+  notesOpen: controlledNotesOpen,
+  onNotesOpenChange,
 }: Readonly<{
   slot: RosterSlot;
   slotIndex: number;
@@ -341,10 +353,25 @@ export function PartySlotCard({
   onChangeSpecies: (id: string | null) => void;
   onUpdateSlot: SlotUpdater;
   classes: PartySlotClasses;
+  saveStatus?: "idle" | "saving" | "saved" | "error";
+  saveError?: string | null;
+  onRetrySave?: () => void;
+  notesOpen?: boolean;
+  onNotesOpenChange?: (open: boolean) => void;
 }>) {
   const [skillsExpanded, setSkillsExpanded] = useState(false);
+  const [uncontrolledNotesOpen, setUncontrolledNotesOpen] = useState(false);
   const skillsPanelId = useId();
   const natureSelectId = useId();
+
+  const notesOpen = controlledNotesOpen ?? uncontrolledNotesOpen;
+
+  function setNotesModalOpen(open: boolean) {
+    if (controlledNotesOpen === undefined) {
+      setUncontrolledNotesOpen(open);
+    }
+    onNotesOpenChange?.(open);
+  }
 
   if (slot === null) {
     return (
@@ -398,16 +425,34 @@ export function PartySlotCard({
   const genderLabel = slot.gender === "M" ? "Male" : slot.gender === "F" ? "Female" : "Unspecified";
   const appearanceLabel = slot.shiny ? "Shiny" : "Standard";
   const appearanceOptions = getAppearanceMenuOptions(slot);
+  const slotNotes = slot.notes ?? "";
+  const hasNotes = slotNotes.trim().length > 0;
 
   return (
     <div className={`${classes.partySlot} ${classes.partySlotPopulated}`}>
-      <SpeciesSpriteSelect
-        slot={slot}
-        slotIndex={slotIndex}
-        excludedSpecies={excludedSpecies}
-        onChangeSpecies={onChangeSpecies}
-        classes={classes}
-      />
+      <div className={classes.slotMediaColumn}>
+        <SpeciesSpriteSelect
+          slot={slot}
+          slotIndex={slotIndex}
+          excludedSpecies={excludedSpecies}
+          onChangeSpecies={onChangeSpecies}
+          classes={classes}
+        />
+        <button
+          type="button"
+          className={classes.slotNotesButton}
+          data-has-notes={hasNotes || undefined}
+          aria-label={`Edit ${display.displayName} notes`}
+          title={
+            hasNotes
+              ? `Edit ${display.displayName} notes (has notes)`
+              : `Edit ${display.displayName} notes`
+          }
+          onClick={() => setNotesModalOpen(true)}
+        >
+          Notes
+        </button>
+      </div>
 
       <div className={classes.slotBody}>
         {unavailableReferences.length > 0 && (
@@ -662,6 +707,68 @@ export function PartySlotCard({
           ))}
         </div>
       </div>
+
+      <Modal
+        opened={notesOpen}
+        onClose={() => setNotesModalOpen(false)}
+        title={`${display.displayName.toUpperCase()} NOTES`}
+        size="md"
+        centered
+      >
+        <Stack gap="sm">
+          <Textarea
+            label="Pokémon notes"
+            placeholder={`Add matchup notes, stat reasoning, or move choices for ${display.displayName}...`}
+            maxLength={maxNotesLength}
+            value={slotNotes}
+            autosize
+            minRows={6}
+            maxRows={14}
+            classNames={{ input: classes.showdownTextarea, label: classes.fieldLabel }}
+            onChange={(event) => {
+              const notes = event.currentTarget.value;
+              onUpdateSlot((current) => ({ ...current, notes }));
+            }}
+          />
+
+          <div className={classes.modalNotesMeta}>
+            <Text className={classes.modalHint}>Changes save automatically.</Text>
+            <Text className={classes.modalHint}>
+              {slotNotes.length}/{maxNotesLength}
+            </Text>
+          </div>
+
+          <div className={classes.modalFooterRow}>
+            <div className={classes.modalSaveStatus}>
+              {saveStatus === "saving" && (
+                <span role="status" aria-live="polite">
+                  Saving...
+                </span>
+              )}
+              {saveStatus === "saved" && (
+                <span role="status" aria-live="polite">
+                  Saved
+                </span>
+              )}
+              {saveStatus === "error" && (
+                <>
+                  <span role="alert" className={classes.modalSaveError}>
+                    {saveError ? `Save failed: ${saveError}` : "Save failed"}
+                  </span>
+                  {onRetrySave && (
+                    <Button type="button" size="compact-xs" color="red" onClick={onRetrySave}>
+                      Retry
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
+            <Button type="button" variant="default" onClick={() => setNotesModalOpen(false)}>
+              Close
+            </Button>
+          </div>
+        </Stack>
+      </Modal>
     </div>
   );
 }

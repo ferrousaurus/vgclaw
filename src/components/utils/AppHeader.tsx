@@ -1,6 +1,7 @@
 import { getAccountStatus } from "#vgclaw/lib/admin/server.ts";
 import { authClient } from "#vgclaw/lib/auth-client.ts";
 import { Alert, Avatar, Button, Loader, Menu, Text, UnstyledButton } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -16,11 +17,11 @@ export default function AppHeader() {
   const queryClient = useQueryClient();
   const getAccountStatusFn = useServerFn(getAccountStatus);
 
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [adminModalOpen, setAdminModalOpen] = useState(false);
-  const [themeModalOpen, setThemeModalOpen] = useState(false);
-  const [menuOpened, setMenuOpened] = useState(false);
-  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [authModalOpen, {close: closeAuthModal, open: openAuthModal}] = useDisclosure();
+  const [adminModalOpen, {close: closeAdminModal, open: openAdminModal}] = useDisclosure();
+  const [themeModalOpen, {close: closeThemeModal, open: openThemeModal}] = useDisclosure();
+  const [menuOpened, {close: closeMenu, open: openMenu}] = useDisclosure();
+  const [isSigningOut, { close: closeIsSigningOut, open: openIsSigningOut }] = useDisclosure();
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
   const user = session?.user ?? null;
@@ -46,7 +47,7 @@ export default function AppHeader() {
     if (isSigningOut) return;
 
     setSignOutError(null);
-    setIsSigningOut(true);
+    openIsSigningOut();
 
     try {
       const result = await authClient.signOut();
@@ -54,9 +55,9 @@ export default function AppHeader() {
         setSignOutError(result.error.message || "Unable to sign out. Please try again.");
         return;
       }
-      setMenuOpened(false);
-      setAdminModalOpen(false);
-      setThemeModalOpen(false);
+      closeMenu();
+      closeAdminModal();
+      closeThemeModal();
       queryClient.removeQueries({ queryKey: ["account-status"] });
       queryClient.removeQueries({ queryKey: ["admin"] });
       queryClient.removeQueries({ queryKey: ["theme-preference"] });
@@ -66,7 +67,7 @@ export default function AppHeader() {
         error instanceof Error ? error.message : "Unable to sign out. Please try again.",
       );
     } finally {
-      setIsSigningOut(false);
+      closeIsSigningOut();
     }
   }
 
@@ -110,8 +111,14 @@ export default function AppHeader() {
             opened={menuOpened}
             onChange={(opened) => {
               if (!isSigningOut) {
-                setMenuOpened(opened);
-                if (!opened) setSignOutError(null);
+                if (opened) {
+                  openMenu();
+                } else {
+                  closeMenu();
+                }
+                if (!opened) {
+                  setSignOutError(null);
+                }
               }
             }}
             position="bottom-end"
@@ -209,8 +216,8 @@ export default function AppHeader() {
 
               <Menu.Item
                 onClick={() => {
-                  setMenuOpened(false);
-                  setThemeModalOpen(true);
+                  closeMenu();
+                  openThemeModal();
                 }}
               >
                 THEME
@@ -221,8 +228,8 @@ export default function AppHeader() {
                   <Menu.Divider />
                   <Menu.Item
                     onClick={() => {
-                      setMenuOpened(false);
-                      setAdminModalOpen(true);
+                      closeMenu();
+                      openAdminModal();
                     }}
                   >
                     ADMIN PANEL
@@ -248,7 +255,7 @@ export default function AppHeader() {
             type="button"
             aria-label="Sign in with Discord"
             title="Sign in with Discord"
-            onClick={() => setAuthModalOpen(true)}
+            onClick={() => openAuthModal()}
             className={classes.signInButton}
           >
             <span>SIGN IN</span>
@@ -256,9 +263,9 @@ export default function AppHeader() {
         )}
       </div>
 
-      <AuthModal opened={authModalOpen} onClose={() => setAuthModalOpen(false)} />
-      {user && <ThemeModal opened={themeModalOpen} onClose={() => setThemeModalOpen(false)} />}
-      {isAdmin && <AdminModal opened={adminModalOpen} onClose={() => setAdminModalOpen(false)} />}
+      <AuthModal opened={authModalOpen} onClose={() => closeAuthModal()} />
+      {user && <ThemeModal opened={themeModalOpen} onClose={() => closeThemeModal()} />}
+      {isAdmin && <AdminModal opened={adminModalOpen} onClose={() => closeAdminModal()} />}
     </>
   );
 }

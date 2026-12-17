@@ -1,9 +1,11 @@
 import { battleFormatSchema } from "#vgclaw/lib/teams/format.ts";
 import { rosterSchema } from "#vgclaw/lib/teams/roster.ts";
+import { notesSchema } from "#vgclaw/lib/teams/notes.ts";
 import { z } from "zod";
 
 export const advisorContextSchema = z.object({
   battleFormat: battleFormatSchema,
+  description: notesSchema.optional(),
   roster: rosterSchema.refine(
     (roster) =>
       roster.every(
@@ -28,6 +30,7 @@ export function parseAdvisorContext(forwardedProps: unknown) {
     forwardedProps === null ||
     (typeof forwardedProps === "object" &&
       !("battleFormat" in forwardedProps) &&
+      !("description" in forwardedProps) &&
       !("roster" in forwardedProps))
   ) {
     return { status: "general" } as const;

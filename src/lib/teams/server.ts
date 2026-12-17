@@ -7,6 +7,7 @@ import db from "#vgclaw/lib/db/client.ts";
 import { team } from "#vgclaw/lib/db/schema.ts";
 import { battleFormatSchema } from "#vgclaw/lib/teams/format.ts";
 import { teamNameSchema } from "#vgclaw/lib/teams/name.ts";
+import { notesSchema } from "#vgclaw/lib/teams/notes.ts";
 import { rosterSchema, type Roster } from "#vgclaw/lib/teams/roster.ts";
 import {
   normalizeStoredRoster,
@@ -58,7 +59,7 @@ export const listTeams = createServerFn({ method: "GET" }).handler(async () => {
   }
 
   const teams = await db
-    .select({ id: team.id, roster: team.roster })
+    .select({ id: team.id, name: team.name, roster: team.roster })
     .from(team)
     .where(eq(team.userId, userId))
     .orderBy(desc(team.createdAt), team.id);
@@ -132,7 +133,13 @@ export const getTeam = createServerFn({ method: "GET" })
       const roster = await normalizeStoredRoster(found.roster);
       return {
         status: "ok",
-        team: { id: found.id, name: found.name, roster, battleFormat: found.battleFormat },
+        team: {
+          id: found.id,
+          name: found.name,
+          description: found.description,
+          roster,
+          battleFormat: found.battleFormat,
+        },
       } as const;
     } catch (error) {
       if (!(error instanceof RosterNormalizationError)) throw error;
@@ -145,6 +152,7 @@ export const saveTeam = createServerFn({ method: "POST" })
     z.object({
       teamId: z.string(),
       name: teamNameSchema,
+      description: notesSchema,
       roster: rosterSchema,
       battleFormat: battleFormatSchema,
     }),
@@ -162,7 +170,12 @@ export const saveTeam = createServerFn({ method: "POST" })
 
     const [updated] = await db
       .update(team)
-      .set({ name: data.name, roster: data.roster, battleFormat: data.battleFormat })
+      .set({
+        name: data.name,
+        description: data.description,
+        roster: data.roster,
+        battleFormat: data.battleFormat,
+      })
       .where(and(eq(team.id, data.teamId), eq(team.userId, userId)))
       .returning();
 
@@ -176,6 +189,7 @@ export const saveTeam = createServerFn({ method: "POST" })
       team: {
         id: updated.id,
         name: updated.name,
+        description: updated.description,
         roster: updated.roster,
         battleFormat: updated.battleFormat,
       },

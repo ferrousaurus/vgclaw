@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isRosterId } from "#vgclaw/lib/teams/identifiers.ts";
+import { notesSchema } from "#vgclaw/lib/teams/notes.ts";
 
 type MoveSlot = { id: string } | null;
 
@@ -11,6 +12,7 @@ export type RosterSlot = {
   item: { id: string } | null;
   nature: string;
   nickname: string;
+  notes?: string;
   gender: "M" | "F" | "N" | null;
   shiny: boolean;
   hp: number;
@@ -36,6 +38,7 @@ const populatedSlotSchema = z.object({
   item: z.object({ id: z.string() }).nullable(),
   nature: z.string(),
   nickname: z.string().max(12),
+  notes: notesSchema.optional(),
   gender: z.enum(["M", "F", "N"]).nullable(),
   shiny: z.boolean(),
   hp: z.number().int().min(0).max(32),

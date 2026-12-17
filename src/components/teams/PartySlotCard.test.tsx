@@ -16,6 +16,7 @@ import {
   applySlotSpeciesChange,
   applySlotStatChange,
   canChooseGender,
+  createRosterSlot,
   formatSlotStatSegments,
   getAppearanceMenuOptions,
   getOtherMoveIds,
@@ -36,6 +37,8 @@ const testClasses: PartySlotClasses = {
   partySlotPopulated: "partySlotPopulated",
   partySlotEmpty: "partySlotEmpty",
   slotSpriteSelectTrigger: "slotSpriteSelectTrigger",
+  slotMediaColumn: "slotMediaColumn",
+  slotNotesButton: "slotNotesButton",
   slotEmptyBody: "slotEmptyBody",
   slotSpriteBox: "slotSpriteBox",
   slotSprite: "slotSprite",
@@ -424,4 +427,43 @@ test("PartySlotCard renders empty slot with direct species sprite Select and no 
   assert.ok(html.includes("EMPTY SLOT"));
   assert.ok(html.includes(`0/${maxStatPoints} PTS`));
   assert.ok(html.includes("pokeballSocket"));
+  assert.equal(html.includes("slotNotesButton"), false);
+});
+
+test("createRosterSlot initializes notes to empty string", () => {
+  const created = createRosterSlot("pikachu");
+  assert.equal(created.notes, "");
+});
+
+test("PartySlotCard renders Notes button on populated slots and marks non-empty notes", () => {
+  const client = createSeededClient();
+  const withoutNotesHtml = render(
+    client,
+    <PartySlotCard
+      slot={feraligatrSlot}
+      slotIndex={0}
+      excludedSpecies={[]}
+      onChangeSpecies={() => {}}
+      onUpdateSlot={() => {}}
+      classes={testClasses}
+    />,
+  );
+
+  assert.ok(withoutNotesHtml.includes('class="slotNotesButton"'));
+  assert.ok(withoutNotesHtml.includes('aria-label="Edit Feraligatr notes"'));
+  assert.equal(withoutNotesHtml.includes('data-has-notes="true"'), false);
+
+  const withNotesHtml = render(
+    client,
+    <PartySlotCard
+      slot={{ ...feraligatrSlot, notes: "Lead vs rain teams" }}
+      slotIndex={0}
+      excludedSpecies={[]}
+      onChangeSpecies={() => {}}
+      onUpdateSlot={() => {}}
+      classes={testClasses}
+    />,
+  );
+
+  assert.ok(withNotesHtml.includes('data-has-notes="true"'));
 });

@@ -25,7 +25,7 @@ function getPopulatedSlots(roster: Roster): NonNullable<RosterSlot>[] {
 
 type DeleteTarget = {
   id: string;
-  teamNumber: number;
+  name: string;
   speciesSummary: string;
 };
 
@@ -184,9 +184,9 @@ function TeamsIndexPage() {
           </div>
         ) : (
           <div className={classes.teamsGrid}>
-            {teams.map((team, index) => {
+            {teams.map((team) => {
               const populatedSlots = getPopulatedSlots(team.roster);
-              const teamNumber = teams.length - index;
+              const teamName = team.name.trim() || "Untitled Team";
               const speciesSummary =
                 populatedSlots.length > 0
                   ? populatedSlots.map(getSpeciesName).join(", ")
@@ -199,13 +199,13 @@ function TeamsIndexPage() {
                       to="/teams/$teamId"
                       params={{ teamId: team.id }}
                       className={classes.teamCardLink}
-                      aria-label={`Edit Team ${teamNumber}`}
+                      aria-label={`Edit ${teamName}`}
                     >
                       <span className={classes.teamCardTitle}>
                         <span className={classes.cardCursor} aria-hidden="true">
                           ▶
                         </span>
-                        <span>TEAM {teamNumber}</span>
+                        <span className={classes.teamCardName}>{teamName}</span>
                       </span>
                     </Link>
                     <div className={classes.teamCardMeta}>
@@ -217,13 +217,13 @@ function TeamsIndexPage() {
                         onClick={() =>
                           openDeleteModal({
                             id: team.id,
-                            teamNumber,
+                            name: teamName,
                             speciesSummary,
                           })
                         }
                         disabled={isDeleting}
-                        aria-label={`Delete Team ${teamNumber}`}
-                        title={`Delete Team ${teamNumber}`}
+                        aria-label={`Delete ${teamName}`}
+                        title={`Delete ${teamName}`}
                       >
                         <TrashIcon />
                       </button>
@@ -261,8 +261,6 @@ function TeamsIndexPage() {
                         );
                       })}
                     </div>
-
-                    <p className={classes.speciesSummary}>{speciesSummary}</p>
                   </div>
                 </article>
               );
@@ -290,7 +288,7 @@ function TeamsIndexPage() {
         {teamToDelete && (
           <Stack gap="sm" aria-busy={isDeleting}>
             <Text className={classes.deletePrompt}>
-              Delete <strong>TEAM {teamToDelete.teamNumber}</strong> (
+              Delete <strong>{teamToDelete.name}</strong> (
               <span className={classes.deleteTeamId}>#{teamToDelete.id.slice(0, 8)}</span>)?
             </Text>
 

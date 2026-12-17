@@ -8,6 +8,7 @@ import classes from "#vgclaw/components/teams/TeamEditor.module.css";
 import { applySuggestion } from "#vgclaw/lib/teams/advisor-suggest.ts";
 import { battleFormatSchema, type BattleFormat } from "#vgclaw/lib/teams/format.ts";
 import { maxTeamNameLength } from "#vgclaw/lib/teams/name.ts";
+import { maxNotesLength } from "#vgclaw/lib/teams/notes.ts";
 import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
 import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
@@ -45,12 +46,18 @@ const segmentedClassNames = {
 
 type TeamSnapshot = {
   name: string;
+  description: string;
   roster: Roster;
   battleFormat: BattleFormat;
 };
 
 function isSameSnapshot(a: TeamSnapshot, b: TeamSnapshot): boolean {
-  return a.name === b.name && a.roster === b.roster && a.battleFormat === b.battleFormat;
+  return (
+    a.name === b.name &&
+    a.description === b.description &&
+    a.roster === b.roster &&
+    a.battleFormat === b.battleFormat
+  );
 }
 
 function TeamPage() {
@@ -101,6 +108,7 @@ function TeamPage() {
       key={data.team.id}
       teamId={data.team.id}
       initialName={data.team.name}
+      initialDescription={data.team.description}
       initialRoster={data.team.roster}
       initialBattleFormat={data.team.battleFormat}
     />
@@ -110,19 +118,24 @@ function TeamPage() {
 function TeamEditor({
   teamId,
   initialName,
+  initialDescription,
   initialRoster,
   initialBattleFormat,
 }: Readonly<{
   teamId: string;
   initialName: string;
+  initialDescription: string;
   initialRoster: Roster;
   initialBattleFormat: BattleFormat;
 }>) {
   const [name, setName] = useState<string>(() => initialName);
+  const [description, setDescription] = useState<string>(() => initialDescription);
   const [roster, setRoster] = useState<Roster>(() => initialRoster);
   const [battleFormat, setBattleFormat] = useState<BattleFormat>(() => initialBattleFormat);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [teamNotesModalOpen, setTeamNotesModalOpen] = useState(false);
+  const [activeNotesSlotIndex, setActiveNotesSlotIndex] = useState<number | null>(null);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
@@ -142,11 +155,13 @@ function TeamEditor({
   const saveTeamFn = useServerFn(saveTeam);
   const latestSnapshotRef = useRef<TeamSnapshot>({
     name: initialName,
+    description: initialDescription,
     roster: initialRoster,
     battleFormat: initialBattleFormat,
   });
   const lastPersistedSnapshotRef = useRef<TeamSnapshot>({
     name: initialName,
+    description: initialDescription,
     roster: initialRoster,
     battleFormat: initialBattleFormat,
   });
@@ -196,6 +211,7 @@ function TeamEditor({
           data: {
             teamId,
             name: snapshotToSave.name,
+            description: snapshotToSave.description,
             roster: snapshotToSave.roster,
             battleFormat: snapshotToSave.battleFormat,
           },
@@ -239,7 +255,7 @@ function TeamEditor({
   });
 
   useEffect(() => {
-    const nextSnapshot: TeamSnapshot = { name, roster, battleFormat };
+    const nextSnapshot: TeamSnapshot = { name, description, roster, battleFormat };
     latestSnapshotRef.current = nextSnapshot;
 
     if (isSameSnapshot(nextSnapshot, lastPersistedSnapshotRef.current)) {
@@ -268,7 +284,7 @@ function TeamEditor({
         saveTimerRef.current = null;
       }
     };
-  }, [name, roster, battleFormat]);
+  }, [name, description, roster, battleFormat]);
 
   function updateSlotAt(
     index: number,
@@ -317,6 +333,7 @@ function TeamEditor({
     try {
       const nextRoster = importRoster(importText);
       setRoster(nextRoster);
+      setActiveNotesSlotIndex(null);
       closeImportModal();
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Unable to import team.");
@@ -398,8 +415,22 @@ function TeamEditor({
     }
   }, [isMobile, advisorOpen]);
 
+  const effectiveActiveNotesSlotIndex =
+    activeNotesSlotIndex !== null && roster[activeNotesSlotIndex] !== null
+      ? activeNotesSlotIndex
+      : null;
+
   useEffect(() => {
-    if (!isMobile || !advisorOpen || importModalOpen || exportModalOpen) return;
+    if (
+      !isMobile ||
+      !advisorOpen ||
+      importModalOpen ||
+      exportModalOpen ||
+      teamNotesModalOpen ||
+      effectiveActiveNotesSlotIndex !== null
+    ) {
+      return;
+    }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -409,14 +440,21 @@ function TeamEditor({
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isMobile, advisorOpen, importModalOpen, exportModalOpen]);
+  }, [
+    isMobile,
+    advisorOpen,
+    importModalOpen,
+    exportModalOpen,
+    teamNotesModalOpen,
+    effectiveActiveNotesSlotIndex,
+  ]);
 
   const advisorChat = (
     <TeamChats
       key={teamId}
       teamId={teamId}
       className={classes.chatBody}
-      teamAdvisor={{ roster, battleFormat }}
+      teamAdvisor={{ roster, battleFormat, description }}
       teamSuggestions={{
         onApply: (group, optionIndex) => {
           setRoster((current) => {
@@ -438,20 +476,33 @@ function TeamEditor({
     <div className={classes.stage}>
       <div className={classes.frame}>
         <header className={classes.topBar}>
-          <div className={`${classes.topBarTitle} ${classes.teamNameTitle}`}>
-            <span className={classes.topBarEmblem} aria-hidden="true" />
-            <VisuallyHidden component="h1">{name || "Team editor"}</VisuallyHidden>
-            <TextInput
-              aria-label="Team name"
-              placeholder="Team name"
-              maxLength={maxTeamNameLength}
-              size="xs"
-              value={name}
-              classNames={{ root: classes.teamNameInputRoot, input: classes.teamNameInput }}
-              onChange={(event) => {
-                setName(event.currentTarget.value);
-              }}
-            />
+          <div className={classes.topBarPrimaryRow}>
+            <div className={`${classes.topBarTitle} ${classes.teamNameTitle}`}>
+              <span className={classes.topBarEmblem} aria-hidden="true" />
+              <VisuallyHidden component="h1">{name || "Team editor"}</VisuallyHidden>
+              <TextInput
+                aria-label="Team name"
+                placeholder="Team name"
+                maxLength={maxTeamNameLength}
+                size="xs"
+                value={name}
+                classNames={{ root: classes.teamNameInputRoot, input: classes.teamNameInput }}
+                onChange={(event) => {
+                  setName(event.currentTarget.value);
+                }}
+              />
+            </div>
+            <Button
+              type="button"
+              size="compact-xs"
+              variant="default"
+              className={classes.headerActionButton}
+              data-has-notes={description.trim().length > 0 || undefined}
+              aria-label="Team notes"
+              onClick={() => setTeamNotesModalOpen(true)}
+            >
+              Notes
+            </Button>
           </div>
           <div className={classes.topBarMeta}>
             <SegmentedControl
@@ -535,10 +586,24 @@ function TeamEditor({
                   slotIndex={index}
                   excludedSpecies={getOtherSpecies(roster, index)}
                   onChangeSpecies={(id) => {
+                    if (id === null && activeNotesSlotIndex === index) {
+                      setActiveNotesSlotIndex(null);
+                    }
                     setRoster((current) => applySlotSpeciesChange(current, index, id));
                   }}
                   onUpdateSlot={(update) => updateSlotAt(index, update)}
                   classes={classes}
+                  saveStatus={saveStatus}
+                  saveError={saveError}
+                  onRetrySave={() => {
+                    void flushSave();
+                  }}
+                  notesOpen={effectiveActiveNotesSlotIndex === index}
+                  onNotesOpenChange={(open) => {
+                    setActiveNotesSlotIndex((current) =>
+                      open ? index : current === index ? null : current,
+                    );
+                  }}
                 />
               ))}
             </div>
@@ -617,6 +682,72 @@ function TeamEditor({
           </Dialog>
         </>
       )}
+
+      <Modal
+        opened={teamNotesModalOpen}
+        onClose={() => setTeamNotesModalOpen(false)}
+        title="TEAM NOTES"
+        size="lg"
+        centered
+      >
+        <Stack gap="sm">
+          <Textarea
+            label="Team notes"
+            placeholder="Add team strategy, lead plans, matchup notes, or speed tiers..."
+            maxLength={maxNotesLength}
+            value={description}
+            autosize
+            minRows={6}
+            maxRows={14}
+            classNames={{ input: classes.showdownTextarea, label: classes.fieldLabel }}
+            onChange={(event) => {
+              setDescription(event.currentTarget.value);
+            }}
+          />
+
+          <div className={classes.modalNotesMeta}>
+            <Text className={classes.modalHint}>Changes save automatically.</Text>
+            <Text className={classes.modalHint}>
+              {description.length}/{maxNotesLength}
+            </Text>
+          </div>
+
+          <div className={classes.modalFooterRow}>
+            <div className={classes.modalSaveStatus}>
+              {saveStatus === "saving" && (
+                <span role="status" aria-live="polite">
+                  Saving...
+                </span>
+              )}
+              {saveStatus === "saved" && (
+                <span role="status" aria-live="polite">
+                  Saved
+                </span>
+              )}
+              {saveStatus === "error" && (
+                <>
+                  <span role="alert" className={classes.modalSaveError}>
+                    {saveError ? `Save failed: ${saveError}` : "Save failed"}
+                  </span>
+                  <Button
+                    type="button"
+                    size="compact-xs"
+                    color="red"
+                    onClick={() => {
+                      void flushSave();
+                    }}
+                  >
+                    Retry
+                  </Button>
+                </>
+              )}
+            </div>
+            <Button type="button" variant="default" onClick={() => setTeamNotesModalOpen(false)}>
+              Close
+            </Button>
+          </div>
+        </Stack>
+      </Modal>
 
       <Modal
         opened={importModalOpen}

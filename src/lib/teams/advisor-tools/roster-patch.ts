@@ -380,6 +380,7 @@ export function cloneSlot(slot: RosterSlot): RosterSlot {
     item: slot.item === null ? null : { id: slot.item.id },
     nature: slot.nature,
     nickname: slot.nickname,
+    ...(slot.notes !== undefined ? { notes: slot.notes } : {}),
     gender: slot.gender,
     shiny: slot.shiny,
     hp: slot.hp,
@@ -457,6 +458,7 @@ function buildSlotDiff(
   }
   pushDiff("nature", beforeSlot?.nature ?? null, afterSlot.nature);
   pushDiff("nickname", beforeSlot?.nickname ?? null, afterSlot.nickname);
+  pushDiff("notes", beforeSlot?.notes ?? "", afterSlot.notes ?? "");
   pushDiff("gender", beforeSlot?.gender ?? null, afterSlot.gender);
   pushDiff("shiny", beforeSlot?.shiny ?? null, afterSlot.shiny);
   for (const key of statKeys) {
@@ -522,6 +524,9 @@ function buildChangeSummaries(input: ChangeSummaryInput): string[] {
   }
   if (changedFields.has("nature") && (!input.resetSlot || input.patch.nature !== undefined)) {
     push(`Set nature to ${input.resolvedNatureName}.`);
+  }
+  if (input.resetSlot && changedFields.has("notes")) {
+    push("Clear the replaced Pokémon's notes.");
   }
   if (input.patch.points !== undefined) {
     const changedStats = statKeys.filter((key) => changedFields.has(`points.${key}`));

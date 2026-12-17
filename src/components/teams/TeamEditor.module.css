@@ -68,15 +68,24 @@
   box-shadow: none;
 }
 
+.topBarPrimaryRow {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
 .teamNameTitle {
-  flex: 1 1 220px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
 .teamNameInputRoot {
   flex: 1;
   min-width: 0;
-  max-width: 340px;
+  max-width: none;
 }
 
 .teamNameInput {
@@ -119,6 +128,7 @@
 }
 
 .topBarMeta {
+  flex: 1 1 100%;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -137,6 +147,11 @@
   font-size: 0.98rem;
   min-height: 28px;
   padding-inline: 10px;
+  flex-shrink: 0;
+}
+
+.headerActionButton[data-has-notes="true"] {
+  border-color: var(--ui-accent);
 }
 
 .headerActionButton:disabled {
@@ -226,6 +241,55 @@
   transition:
     transform 80ms steps(2),
     background-color 80ms linear;
+}
+
+.slotMediaColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 68px;
+  flex-shrink: 0;
+}
+
+.slotNotesButton {
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 4px;
+  border-radius: 0;
+  border: 1px solid var(--ui-border);
+  background-color: var(--ui-slot-control-bg);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.14);
+  color: var(--ui-slot-control-ink);
+  font-family: inherit;
+  font-size: 0.92rem;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: var(--ui-text-shadow-body);
+  cursor: pointer;
+}
+
+:global([data-theme="red-blue"]) .slotNotesButton {
+  box-shadow: none;
+}
+
+.slotNotesButton[data-has-notes="true"] {
+  border-color: var(--ui-accent);
+  color: var(--ui-slot-stat-plus);
+}
+
+.slotNotesButton:hover {
+  border-color: var(--ui-accent);
+  background-color: var(--ui-hover-bg);
+}
+
+:global([data-theme="emerald"]) .slotNotesButton:hover {
+  background-color: rgba(16, 34, 44, 0.85);
+}
+
+.slotNotesButton:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
 }
 
 .slotSpriteSelectTrigger {
@@ -1113,6 +1177,37 @@
   line-height: 1.35;
 }
 
+.modalNotesMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.modalFooterRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modalSaveStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-size: 0.95rem;
+  color: var(--ui-ink-muted);
+  line-height: 1.25;
+}
+
+.modalSaveError {
+  color: var(--ui-danger);
+}
+
 .showdownTextarea {
   border-radius: 0;
   border: 2px solid var(--ui-border-input);
@@ -1358,6 +1453,15 @@
 
   .partySlotEmpty {
     min-height: 48px;
+  }
+
+  .slotMediaColumn {
+    width: 56px;
+  }
+
+  .slotNotesButton {
+    font-size: 0.84rem;
+    min-height: 22px;
   }
 
   .slotSpriteBox {

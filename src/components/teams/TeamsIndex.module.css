@@ -22,6 +22,7 @@
   color: inherit;
   display: flex;
   align-items: center;
+  flex: 1;
   min-width: 0;
 }
 
@@ -63,9 +64,17 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   font-size: 1.2rem;
   letter-spacing: 0.03em;
   text-shadow: var(--ui-text-shadow-button);
+}
+
+.teamCardName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cardCursor {
@@ -87,6 +96,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .teamIdTag {
@@ -202,17 +212,6 @@
     var(--ui-socket-bg-bottom) 100%
   );
   opacity: 0.75;
-}
-
-.speciesSummary {
-  margin: 0;
-  font-size: 1.05rem;
-  color: var(--ui-ink-muted);
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .emptyPanel {

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { PokeApiResourceResolver } from "#vgclaw/lib/teams/advisor-tools/pokeapi.ts";
 import { getRosterReference, isRosterId } from "#vgclaw/lib/teams/identifiers.ts";
 import { rosterSchema } from "#vgclaw/lib/teams/roster.ts";
+import { maxNotesLength, notesSchema } from "#vgclaw/lib/teams/notes.ts";
 import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
 import {
   normalizeStoredRoster,
@@ -12,6 +13,34 @@ import {
 const noNetwork: PokeApiResourceResolver = async () => {
   assert.fail("Canonical rosters and named URLs must not need network access.");
 };
+
+test("Pokemon notes survive validated JSON storage and legacy-reference normalization", async () => {
+  const roster = importRoster("Feraligatr");
+  roster[0]!.notes = "  Late-game cleaner.\nKeep healthy for priority. 📝  ";
+  roster[0]!.item = { id: "https://pokeapi.co/api/v2/item/leftovers/" };
+  const loaded = await normalizeStoredRoster(JSON.parse(JSON.stringify(roster)), noNetwork);
+  assert.equal(loaded[0]?.notes, roster[0]!.notes);
+  assert.equal(loaded[0]?.item?.id, "leftovers");
+  assert.equal(rosterSchema.parse(loaded)[0]?.notes, roster[0]!.notes);
+  loaded[0]!.notes = "";
+  assert.equal(rosterSchema.parse(loaded)[0]?.notes, "");
+  delete loaded[0]!.notes;
+  assert.equal(rosterSchema.safeParse(loaded).success, true, "Old teams remain readable.");
+});
+
+test("team and Pokemon notes share a length limit and reject malformed values", () => {
+  assert.equal(notesSchema.safeParse("").success, true);
+  assert.equal(notesSchema.safeParse("x".repeat(maxNotesLength)).success, true);
+  assert.equal(notesSchema.safeParse("x".repeat(maxNotesLength + 1)).success, false);
+  assert.equal(notesSchema.safeParse(null).success, false);
+  const roster = importRoster("Feraligatr");
+  roster[0]!.notes = "x".repeat(maxNotesLength + 1);
+  assert.equal(rosterSchema.safeParse(roster).success, false);
+  assert.equal(
+    rosterSchema.safeParse([{ ...roster[0], notes: 42 }, ...Array(5).fill(null)]).success,
+    false,
+  );
+});
 
 test("named identifiers allow numeric prefixes but reject provider IDs and URLs", () => {
   assert.equal(isRosterId("10000000voltthunderbolt"), true);
