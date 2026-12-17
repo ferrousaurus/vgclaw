@@ -22,6 +22,8 @@ test("validation accepts only registered theme ids", () => {
     "red_blue",
     "Red-Blue",
     " red-blue",
+    "black-white",
+    "champions",
     "midnight",
     ["emerald"],
     { id: "emerald" },
@@ -85,11 +87,22 @@ test("authenticated reads use the session user's stored theme and fall back safe
   assert.deepEqual(await service.get(headers), { theme: "red-blue" });
   assert.deepEqual(requested, ["user-1"]);
 
-  for (const invalid of [undefined, null, "", "unknown", 42, ["red-blue"]]) {
+  for (const invalid of [
+    undefined,
+    null,
+    "",
+    "unknown",
+    "black-white",
+    "champions",
+    42,
+    ["red-blue"],
+  ]) {
     stored = invalid;
     assert.deepEqual(await service.get(headers), { theme: "emerald" });
   }
   assert.deepEqual(requested, [
+    "user-1",
+    "user-1",
     "user-1",
     "user-1",
     "user-1",

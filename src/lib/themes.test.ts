@@ -14,9 +14,9 @@ import {
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-test("themes registry keeps emerald as default and includes all four themes", () => {
+test("themes registry keeps emerald as default and includes only emerald and red-blue", () => {
   assert.equal(DEFAULT_THEME_ID, "emerald");
-  assert.deepEqual(THEME_IDS, ["emerald", "red-blue", "black-white", "champions"]);
+  assert.deepEqual(THEME_IDS, ["emerald", "red-blue"]);
   assert.deepEqual(
     themes.map((t) => t.id),
     THEME_IDS,
@@ -52,6 +52,19 @@ test("isThemeId and parseThemeId validate strictly and fall back to emerald", ()
   assert.equal(parseThemeId("invalid"), "emerald");
   assert.equal(parseThemeId(undefined), "emerald");
   assert.equal(parseThemeId(null), "emerald");
+});
+
+test("removed themes are not registered and fall back to emerald", () => {
+  for (const removed of ["black-white", "champions"]) {
+    assert.equal(isThemeId(removed), false);
+    assert.equal(parseThemeId(removed), "emerald");
+  }
+});
+
+test("themes.css contains no blocks for removed themes", () => {
+  const css = fs.readFileSync(path.join(repoRoot, "src/styles/themes.css"), "utf8");
+  assert.doesNotMatch(css, /data-theme="black-white"/);
+  assert.doesNotMatch(css, /data-theme="champions"/);
 });
 
 test("themes.css defines identical --ui-* token sets for every registered theme", () => {

@@ -26,7 +26,7 @@ test("user_theme_check allows exactly the registered theme ids", () => {
   assert.deepEqual(parseThemeIds(match[1]), [...THEME_IDS]);
 });
 
-test("latest user_theme_check migration matches the registered theme ids", () => {
+function latestThemeMigration(): { dir: string; sql: string } {
   const migrationDirs = fs
     .readdirSync(drizzleDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -45,7 +45,11 @@ test("latest user_theme_check migration matches the registered theme ids", () =>
   );
   assert.ok(themeMigrations.length > 0, "Expected a migration for user_theme_check");
 
-  const latest = themeMigrations[themeMigrations.length - 1];
+  return themeMigrations[themeMigrations.length - 1];
+}
+
+test("latest user_theme_check migration matches the registered theme ids", () => {
+  const latest = latestThemeMigration();
   assert.match(
     latest.sql,
     /DROP CONSTRAINT "user_theme_check"/,
@@ -60,5 +64,19 @@ test("latest user_theme_check migration matches the registered theme ids", () =>
     parseThemeIds(match[1]),
     [...THEME_IDS],
     `Migration ${latest.dir} must allow every registered theme`,
+  );
+});
+
+test("latest theme migration resets every existing user theme to emerald before enforcing", () => {
+  const latest = latestThemeMigration();
+  const update = latest.sql.match(/UPDATE "user" SET "theme" = 'emerald';/);
+  assert.ok(update, `Migration ${latest.dir} must reset existing user themes to emerald`);
+
+  const updateIndex = update.index ?? -1;
+  const addConstraintIndex = latest.sql.indexOf('ADD CONSTRAINT "user_theme_check"');
+  assert.ok(addConstraintIndex > -1, `Migration ${latest.dir} must enforce user_theme_check`);
+  assert.ok(
+    updateIndex > -1 && updateIndex < addConstraintIndex,
+    `Migration ${latest.dir} must reset themes before enforcing the new constraint`,
   );
 });
