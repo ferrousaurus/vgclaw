@@ -571,8 +571,8 @@ function TeamEditor({
                       Export
                     </Button>
                   </Button.Group>
+                  <span>{populatedCount}/6</span>
                 </div>
-                <span>{populatedCount}/6</span>
               </span>
             </div>
 
