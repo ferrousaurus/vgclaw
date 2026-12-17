@@ -6,14 +6,14 @@ import { getChampionsSpeciesOptions } from "#vgclaw/lib/teams/champions-species.
 import { getRosterReference, type RosterReferenceKind } from "#vgclaw/lib/teams/identifiers.ts";
 import { maxStatPoints, type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import {
-  ActionIcon,
-  Alert,
-  Combobox,
-  Menu,
-  Select,
-  Slider,
-  TextInput,
-  useCombobox,
+    ActionIcon,
+    Alert,
+    Combobox,
+    Menu,
+    Select,
+    Slider,
+    TextInput,
+    useCombobox,
 } from "@mantine/core";
 import { Dex } from "@pkmn/dex";
 import { Sprites } from "@pkmn/img";
@@ -190,7 +190,7 @@ export function getPartySlotDisplay(slot: PopulatedRosterSlot) {
 
   const sprite = species.exists
     ? Sprites.getPokemon(slot.id, {
-        gen: "gen5ani",
+        gen: "gen5",
         shiny: slot.shiny,
         gender: slot.gender ?? undefined,
       })
