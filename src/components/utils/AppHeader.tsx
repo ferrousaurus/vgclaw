@@ -11,16 +11,33 @@ import classes from "./AppHeader.module.css";
 import AuthModal from "./AuthModal.tsx";
 import ThemeModal from "./ThemeModal.tsx";
 
+type ModalId = "AUTH" | "ADMIN" | "THEME";
+
 export default function AppHeader() {
   const { data: session, isPending: isSessionPending } = authClient.useSession();
   const router = useRouter();
   const queryClient = useQueryClient();
   const getAccountStatusFn = useServerFn(getAccountStatus);
 
-  const [authModalOpen, {close: closeAuthModal, open: openAuthModal}] = useDisclosure();
-  const [adminModalOpen, {close: closeAdminModal, open: openAdminModal}] = useDisclosure();
-  const [themeModalOpen, {close: closeThemeModal, open: openThemeModal}] = useDisclosure();
-  const [menuOpened, {close: closeMenu, open: openMenu}] = useDisclosure();
+  const [modal, setModal] = useState<null | ModalId>(null);
+
+  function handleCloseModal() {
+    setModal(null);
+  }
+
+  function handleClickOpenAuthModal() {
+    setModal("AUTH");
+  }
+
+  function handleClickOpenAdminModal() {
+    setModal("ADMIN");
+  }
+
+  function handleClickOpenThemeModal() {
+    setModal("AUTH");
+  }
+
+  const [menuOpened, { close: closeMenu, open: openMenu }] = useDisclosure();
   const [isSigningOut, { close: closeIsSigningOut, open: openIsSigningOut }] = useDisclosure();
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
@@ -56,8 +73,8 @@ export default function AppHeader() {
         return;
       }
       closeMenu();
-      closeAdminModal();
-      closeThemeModal();
+      handleCloseModal();
+      handleCloseModal();
       queryClient.removeQueries({ queryKey: ["account-status"] });
       queryClient.removeQueries({ queryKey: ["admin"] });
       queryClient.removeQueries({ queryKey: ["theme-preference"] });
@@ -217,7 +234,7 @@ export default function AppHeader() {
               <Menu.Item
                 onClick={() => {
                   closeMenu();
-                  openThemeModal();
+                  handleClickOpenThemeModal();
                 }}
               >
                 THEME
@@ -229,7 +246,7 @@ export default function AppHeader() {
                   <Menu.Item
                     onClick={() => {
                       closeMenu();
-                      openAdminModal();
+                      handleClickOpenAdminModal();
                     }}
                   >
                     ADMIN PANEL
@@ -255,7 +272,7 @@ export default function AppHeader() {
             type="button"
             aria-label="Sign in with Discord"
             title="Sign in with Discord"
-            onClick={() => openAuthModal()}
+            onClick={() => handleClickOpenAuthModal()}
             className={classes.signInButton}
           >
             <span>SIGN IN</span>
@@ -263,9 +280,9 @@ export default function AppHeader() {
         )}
       </div>
 
-      <AuthModal opened={authModalOpen} onClose={() => closeAuthModal()} />
-      {user && <ThemeModal opened={themeModalOpen} onClose={() => closeThemeModal()} />}
-      {isAdmin && <AdminModal opened={adminModalOpen} onClose={() => closeAdminModal()} />}
+      <AuthModal opened={modal === "AUTH"} onClose={() => handleCloseModal()} />
+      <ThemeModal opened={user !== null && modal === "THEME"} onClose={() => handleCloseModal()} />
+      <AdminModal opened={isAdmin && modal === "ADMIN"} onClose={() => handleCloseModal()} />
     </>
   );
 }

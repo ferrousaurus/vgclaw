@@ -49,19 +49,23 @@ function formatAppliedStatus(
 }
 
 // Read-only tool factory: binds an execute that reads the latest advisor
-// context through a getter, so the client tool never holds a stale snapshot
-// of the editor state. Module scope keeps render-phase ref access out of the
-// component.
-function createAdvisorTools(getAdvisor: () => TeamAdvisorContext | undefined) {
-  return clientTools(
-    getCurrentTeamToolDef.client(() => {
-      const advisor = getAdvisor();
-      if (advisor === undefined) {
-        throw new Error("The team editor is not available right now.");
-      }
-      return advisor;
-    }),
-  );
+// context from a mutable closure slot updated in an effect, so the client tool
+// never holds a stale snapshot of the editor state and no ref is read during render.
+function createAdvisorTools() {
+  let latestAdvisor: TeamAdvisorContext | undefined;
+  return {
+    tools: clientTools(
+      getCurrentTeamToolDef.client(() => {
+        if (latestAdvisor === undefined) {
+          throw new Error("The team editor is not available right now.");
+        }
+        return latestAdvisor;
+      }),
+    ),
+    setAdvisor(next: TeamAdvisorContext | undefined) {
+      latestAdvisor = next;
+    },
+  };
 }
 
 export default function Chat({
@@ -88,17 +92,18 @@ export default function Chat({
     advisorRef.current = teamAdvisor;
   }, [teamAdvisor]);
 
-  // Created once after mount: the execute closure reads advisorRef through the
-  // getter, so it never goes stale. Only the team page passes teamAdvisor, so
-  // the tool is not declared on general chat threads.
-  const [advisorTools, setAdvisorTools] = useState<
-    ReturnType<typeof createAdvisorTools> | undefined
-  >(undefined);
+  // Created once when teamAdvisor is available: the execute closure reads from
+  // latestAdvisor, which is kept current by the effect below. Only the team
+  // page passes teamAdvisor, so the tool is not declared on general chat threads.
+  const hasTeamAdvisor = teamAdvisor !== undefined;
+  const advisorToolBinding = useMemo(
+    () => (hasTeamAdvisor ? createAdvisorTools() : undefined),
+    [hasTeamAdvisor],
+  );
+  const advisorTools = advisorToolBinding?.tools;
   useEffect(() => {
-    if (advisorTools === undefined && teamAdvisor !== undefined) {
-      setAdvisorTools(createAdvisorTools(() => advisorRef.current));
-    }
-  }, [advisorTools, teamAdvisor]);
+    advisorToolBinding?.setAdvisor(teamAdvisor);
+  }, [advisorToolBinding, teamAdvisor]);
 
   // Hook-level forwardedProps are merged into every run's request body,
   // including the auto-continuation run that follows a client tool result

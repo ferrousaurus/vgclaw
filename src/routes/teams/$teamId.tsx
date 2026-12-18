@@ -1,8 +1,8 @@
 import TeamChats from "#vgclaw/components/chat/TeamChats.tsx";
 import {
-    applySlotSpeciesChange,
-    getOtherSpecies,
-    PartySlotCard,
+  applySlotSpeciesChange,
+  getOtherSpecies,
+  PartySlotCard,
 } from "#vgclaw/components/teams/PartySlotCard.tsx";
 import classes from "#vgclaw/components/teams/TeamEditor.module.css";
 import { applySuggestion } from "#vgclaw/lib/teams/advisor-suggest.ts";
@@ -14,17 +14,17 @@ import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
 import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
 import common from "#vgclaw/styles/UiCommon.module.css";
 import {
-    Alert,
-    Button,
-    Dialog,
-    Group,
-    Modal,
-    SegmentedControl,
-    Stack,
-    Text,
-    Textarea,
-    TextInput,
-    VisuallyHidden,
+  Alert,
+  Button,
+  Dialog,
+  Group,
+  Modal,
+  SegmentedControl,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  VisuallyHidden,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { createFileRoute } from "@tanstack/react-router";
@@ -150,7 +150,7 @@ function TeamEditor({
   const advisorTitleId = useId();
   const advisorFabRef = useRef<HTMLButtonElement | null>(null);
   const advisorCloseRef = useRef<HTMLButtonElement | null>(null);
-  const wasAdvisorOpenRef = useRef(false);
+  const advisorFocusFrameRef = useRef<number | null>(null);
 
   const saveTeamFn = useServerFn(saveTeam);
   const latestSnapshotRef = useRef<TeamSnapshot>({
@@ -182,6 +182,10 @@ function TeamEditor({
       if (copyResetTimerRef.current !== null) {
         clearTimeout(copyResetTimerRef.current);
         copyResetTimerRef.current = null;
+      }
+      if (advisorFocusFrameRef.current !== null) {
+        cancelAnimationFrame(advisorFocusFrameRef.current);
+        advisorFocusFrameRef.current = null;
       }
     };
   }, []);
@@ -395,25 +399,25 @@ function TeamEditor({
       exportTextareaRef.current?.select();
     }
   }
-  useEffect(() => {
-    if (!isMobile) {
-      wasAdvisorOpenRef.current = false;
-      return;
+  function openAdvisor() {
+    if (advisorFocusFrameRef.current !== null) {
+      cancelAnimationFrame(advisorFocusFrameRef.current);
     }
+    setAdvisorOpen(true);
+    advisorFocusFrameRef.current = requestAnimationFrame(() => {
+      advisorFocusFrameRef.current = null;
+      advisorCloseRef.current?.focus();
+    });
+  }
 
-    if (advisorOpen && !wasAdvisorOpenRef.current) {
-      wasAdvisorOpenRef.current = true;
-      const frameId = requestAnimationFrame(() => {
-        advisorCloseRef.current?.focus();
-      });
-      return () => cancelAnimationFrame(frameId);
+  function closeAdvisor() {
+    if (advisorFocusFrameRef.current !== null) {
+      cancelAnimationFrame(advisorFocusFrameRef.current);
+      advisorFocusFrameRef.current = null;
     }
-
-    if (!advisorOpen && wasAdvisorOpenRef.current) {
-      wasAdvisorOpenRef.current = false;
-      advisorFabRef.current?.focus();
-    }
-  }, [isMobile, advisorOpen]);
+    setAdvisorOpen(false);
+    advisorFabRef.current?.focus();
+  }
 
   const effectiveActiveNotesSlotIndex =
     activeNotesSlotIndex !== null && roster[activeNotesSlotIndex] !== null
@@ -434,7 +438,12 @@ function TeamEditor({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        if (advisorFocusFrameRef.current !== null) {
+          cancelAnimationFrame(advisorFocusFrameRef.current);
+          advisorFocusFrameRef.current = null;
+        }
         setAdvisorOpen(false);
+        advisorFabRef.current?.focus();
       }
     }
 
@@ -631,7 +640,7 @@ function TeamEditor({
             aria-expanded={advisorOpen}
             aria-controls={advisorDialogId}
             aria-label={advisorOpen ? "Close AI Advisor" : "Open AI Advisor"}
-            onClick={() => setAdvisorOpen((open) => !open)}
+            onClick={() => (advisorOpen ? closeAdvisor() : openAdvisor())}
           >
             <span className={classes.topBarEmblem} aria-hidden="true" />
             <span>AI ADVISOR</span>
@@ -670,7 +679,7 @@ function TeamEditor({
                 type="button"
                 className={classes.advisorCloseButton}
                 aria-label="Close AI Advisor"
-                onClick={() => setAdvisorOpen(false)}
+                onClick={closeAdvisor}
               >
                 ×
               </button>

@@ -14,7 +14,7 @@
 
 - No `test` script or CI workflow is configured; run the `node:test` suites (`src/**/*.test.{ts,tsx}`) with `pnpm exec tsx --test <files>`. Run `pnpm lint` or `pnpm exec oxlint <files>` for linting.
 - `pnpm build` runs `tsc -b tsconfig.app.json tsconfig.node.json && vite build` (excluding `tsconfig.apphost.json`).
-- Use `pnpm exec oxfmt <files>` only on changed files. `pnpm fmt` and `pnpm fmt:check` also include generated code (`.oxfmtrc.json` has `ignorePatterns: []`).
+- Use `pnpm exec oxfmt <files>` only on changed files. `pnpm fmt` and `pnpm fmt:check` also include generated code (`oxfmt.config.ts` has `ignorePatterns: []`).
 
 ## Source and generated files
 

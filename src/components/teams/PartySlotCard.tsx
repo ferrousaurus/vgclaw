@@ -7,20 +7,21 @@ import { getRosterReference, type RosterReferenceKind } from "#vgclaw/lib/teams/
 import { maxNotesLength } from "#vgclaw/lib/teams/notes.ts";
 import { maxStatPoints, type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import {
-  ActionIcon,
-  Alert,
-  Button,
-  Combobox,
-  Menu,
-  Modal,
-  Select,
-  Slider,
-  Stack,
-  Text,
-  Textarea,
-  TextInput,
-  useCombobox,
+    ActionIcon,
+    Alert,
+    Button,
+    Combobox,
+    Menu,
+    Modal,
+    Select,
+    Slider,
+    Stack,
+    Text,
+    Textarea,
+    TextInput,
+    useCombobox,
 } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
 import { Dex } from "@pkmn/dex";
 import { Sprites } from "@pkmn/img";
 import { useQuery } from "@tanstack/react-query";
@@ -359,8 +360,9 @@ export function PartySlotCard({
   notesOpen?: boolean;
   onNotesOpenChange?: (open: boolean) => void;
 }>) {
-  const [skillsExpanded, setSkillsExpanded] = useState(false);
-  const [uncontrolledNotesOpen, setUncontrolledNotesOpen] = useState(false);
+  const [skillsExpanded, { toggle: toggleSkillsExpanded }] = useDisclosure();
+  const [uncontrolledNotesOpen, {open: openUncontrolledNotesOpen, close: closeUncontrolledNotesOpen}] = useDisclosure();
+
   const skillsPanelId = useId();
   const natureSelectId = useId();
 
@@ -368,7 +370,11 @@ export function PartySlotCard({
 
   function setNotesModalOpen(open: boolean) {
     if (controlledNotesOpen === undefined) {
-      setUncontrolledNotesOpen(open);
+      if (open) {
+        openUncontrolledNotesOpen();
+      } else {
+        closeUncontrolledNotesOpen();
+      }
     }
     onNotesOpenChange?.(open);
   }
@@ -598,9 +604,8 @@ export function PartySlotCard({
           aria-controls={skillsPanelId}
           aria-label={`Toggle ${display.displayName} nature and stat points (${pointsUsed}/${maxStatPoints} points allocated)`}
           className={classes.slotStatsBar}
-          onClick={() => {
-            setSkillsExpanded((expanded) => !expanded);
-          }}
+          onClick={
+            toggleSkillsExpanded}
         >
           {display.statSegments.map((segment) => {
             const modifierClass =
