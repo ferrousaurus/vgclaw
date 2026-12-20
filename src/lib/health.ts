@@ -20,15 +20,6 @@ export type ReadinessOptions = {
 
 const DEFAULT_PROBE_TIMEOUT_MS = 3000;
 
-export const healthyResponse = () =>
-  new Response(JSON.stringify({ status: "healthy" }), {
-    status: 200,
-    headers: {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-    },
-  })
-
 const runProbe = async (probe: DependencyProbe, timeoutMs: number): Promise<HealthStatus> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<HealthStatus>((resolve) => {

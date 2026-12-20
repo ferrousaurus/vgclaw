@@ -5,12 +5,14 @@ import {
   PartySlotCard,
 } from "#vgclaw/components/teams/PartySlotCard.tsx";
 import classes from "#vgclaw/components/teams/TeamEditor.module.css";
+import { queryKeys } from "#vgclaw/lib/query-keys.ts";
+import { teamDetailOptions } from "#vgclaw/lib/queries.ts";
 import { applySuggestion } from "#vgclaw/lib/teams/advisor-suggest.ts";
 import { battleFormatSchema, type BattleFormat } from "#vgclaw/lib/teams/format.ts";
 import { maxTeamNameLength } from "#vgclaw/lib/teams/name.ts";
 import { maxNotesLength } from "#vgclaw/lib/teams/notes.ts";
 import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
-import { getTeam, saveTeam } from "#vgclaw/lib/teams/server.ts";
+import { saveTeam } from "#vgclaw/lib/teams/server.ts";
 import { exportRoster, importRoster } from "#vgclaw/lib/teams/showdown.ts";
 import common from "#vgclaw/styles/UiCommon.module.css";
 import {
@@ -27,6 +29,7 @@ import {
   VisuallyHidden,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
+import { noop, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useId, useRef, useState } from "react";
@@ -61,7 +64,40 @@ function isSameSnapshot(a: TeamSnapshot, b: TeamSnapshot): boolean {
 }
 
 function TeamPage() {
-  const data = Route.useLoaderData();
+  const { teamId } = Route.useParams();
+  const teamQuery = useQuery(teamDetailOptions(teamId));
+  const data = teamQuery.data;
+
+  if (teamQuery.isPending) {
+    return (
+      <div className={`${common.stage} ${common.stageCentered}`}>
+        <div className={common.dialogueBox} role="status">
+          <span className={common.pokeballSocket} aria-hidden="true" />
+          <h1 className={common.dialogueTitle}>LOADING TEAM...</h1>
+        </div>
+      </div>
+    );
+  }
+
+  if (teamQuery.isError || data === undefined) {
+    const message =
+      teamQuery.error instanceof Error && teamQuery.error.message
+        ? teamQuery.error.message
+        : "Could not load this team. Please try again.";
+
+    return (
+      <div className={`${common.stage} ${common.stageCentered}`}>
+        <div className={common.dialogueBox} role="alert">
+          <span className={common.pokeballSocket} aria-hidden="true" />
+          <h1 className={common.dialogueTitle}>TEAM COULD NOT BE LOADED</h1>
+          <p className={common.dialogueBody}>{message}</p>
+          <Button type="button" onClick={() => void teamQuery.refetch()}>
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (data.status === "unauthenticated") {
     return (
@@ -152,7 +188,28 @@ function TeamEditor({
   const advisorCloseRef = useRef<HTMLButtonElement | null>(null);
   const advisorFocusFrameRef = useRef<number | null>(null);
 
+  const queryClient = useQueryClient();
   const saveTeamFn = useServerFn(saveTeam);
+  const saveTeamMutation = useMutation({
+    mutationFn: async (snapshot: TeamSnapshot) => {
+      const result = await saveTeamFn({
+        data: {
+          teamId,
+          name: snapshot.name,
+          description: snapshot.description,
+          roster: snapshot.roster,
+          battleFormat: snapshot.battleFormat,
+        },
+      });
+      if (result.status === "unauthenticated") {
+        throw new Error("Please log in to save changes.");
+      }
+      if (result.status === "forbidden") {
+        throw new Error("This team is not associated with you.");
+      }
+      return result.team;
+    },
+  });
   const latestSnapshotRef = useRef<TeamSnapshot>({
     name: initialName,
     description: initialDescription,
@@ -165,11 +222,12 @@ function TeamEditor({
     roster: initialRoster,
     battleFormat: initialBattleFormat,
   });
-  const isSavingRef = useRef(false);
+  const isFlushingRef = useRef(false);
   const isMountedRef = useRef(true);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const exportTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const flushSaveRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -178,6 +236,11 @@ function TeamEditor({
       if (saveTimerRef.current !== null) {
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
+      }
+      // Pending edits must still save after leaving the editor; flushSave's in-flight guard
+      // and isMountedRef-guarded setState make that safe.
+      if (!isSameSnapshot(latestSnapshotRef.current, lastPersistedSnapshotRef.current)) {
+        void flushSaveRef.current();
       }
       if (copyResetTimerRef.current !== null) {
         clearTimeout(copyResetTimerRef.current);
@@ -196,47 +259,32 @@ function TeamEditor({
       saveTimerRef.current = null;
     }
 
-    if (isSavingRef.current) return;
+    if (isFlushingRef.current) return;
     if (isSameSnapshot(latestSnapshotRef.current, lastPersistedSnapshotRef.current)) return;
 
-    isSavingRef.current = true;
     if (isMountedRef.current) {
       setSaveStatus("saving");
       setSaveError(null);
     }
 
+    // Synchronous lock, immune to render timing, matching the original isSavingRef guarantee.
+    isFlushingRef.current = true;
     try {
-      while (
-        isMountedRef.current &&
-        !isSameSnapshot(latestSnapshotRef.current, lastPersistedSnapshotRef.current)
-      ) {
+      while (!isSameSnapshot(latestSnapshotRef.current, lastPersistedSnapshotRef.current)) {
         const snapshotToSave = latestSnapshotRef.current;
-        const result = await saveTeamFn({
-          data: {
-            teamId,
-            name: snapshotToSave.name,
-            description: snapshotToSave.description,
-            roster: snapshotToSave.roster,
-            battleFormat: snapshotToSave.battleFormat,
-          },
-        });
-
-        if (!isMountedRef.current) return;
-
-        if (result.status === "unauthenticated") {
-          setSaveStatus("error");
-          setSaveError("Please log in to save changes.");
-          return;
-        }
-
-        if (result.status === "forbidden") {
-          setSaveStatus("error");
-          setSaveError("This team is not associated with you.");
-          return;
-        }
-
+        const savedTeam = await saveTeamMutation.mutateAsync(snapshotToSave);
         lastPersistedSnapshotRef.current = snapshotToSave;
+        // Advance the shared cache to the persisted snapshot. The live editor draft is
+        // local state and is never overwritten by this.
+        queryClient.setQueryData(teamDetailOptions(teamId).queryKey, {
+          status: "ok",
+          team: savedTeam,
+        });
       }
+
+      // Invalidating the list keeps the index fresh; the detail cache was already advanced
+      // to the saved team.
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamsList() });
 
       if (isMountedRef.current) {
         setSaveStatus("saved");
@@ -248,11 +296,9 @@ function TeamEditor({
         setSaveError(error instanceof Error ? error.message : "Failed to save team.");
       }
     } finally {
-      isSavingRef.current = false;
+      isFlushingRef.current = false;
     }
   }
-
-  const flushSaveRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     flushSaveRef.current = flushSave;
@@ -263,7 +309,10 @@ function TeamEditor({
     latestSnapshotRef.current = nextSnapshot;
 
     if (isSameSnapshot(nextSnapshot, lastPersistedSnapshotRef.current)) {
-      if (!isSavingRef.current) {
+      // isPending is intentionally not an effect dependency: re-running the debounce effect
+      // when a save starts or ends would schedule extra saves.
+      if (!saveTeamMutation.isPending) {
+        // oxlint-disable-next-line react/set-state-in-effect
         setSaveStatus((status) => (status === "saving" || status === "error" ? "idle" : status));
         setSaveError(null);
       }
@@ -288,6 +337,7 @@ function TeamEditor({
         saveTimerRef.current = null;
       }
     };
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [name, description, roster, battleFormat]);
 
   function updateSlotAt(
@@ -869,6 +919,7 @@ function TeamEditor({
 }
 
 export const Route = createFileRoute("/teams/$teamId")({
-  loader: ({ params }) => getTeam({ data: { teamId: params.teamId } }),
+  loader: ({ context, params }) =>
+    context.queryClient.query(teamDetailOptions(params.teamId)).catch(noop),
   component: TeamPage,
 });

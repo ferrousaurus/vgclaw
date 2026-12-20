@@ -1,6 +1,8 @@
-import { approveUser, listPendingUsers, promoteUser } from "#vgclaw/lib/admin/server.ts";
+import { approveUser, promoteUser } from "#vgclaw/lib/admin/server.ts";
+import { adminPendingUsersOptions } from "#vgclaw/lib/queries.ts";
+import { queryKeyRoots, queryKeys } from "#vgclaw/lib/query-keys.ts";
 import { Alert, Button, Loader, Modal, Stack, TextInput } from "@mantine/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import classes from "./AdminModal.module.css";
@@ -15,26 +17,140 @@ type FeedbackState = {
   message: string;
 } | null;
 
+/** Non-ok server outcomes for admin actions, carrying which cache to refresh. */
+class AdminActionError extends Error {
+  readonly outcome: "forbidden" | "not_found" | "ambiguous";
+
+  constructor(message: string, outcome: "forbidden" | "not_found" | "ambiguous") {
+    super(message);
+    this.outcome = outcome;
+  }
+}
+
 export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps>) {
   const queryClient = useQueryClient();
-  const listPendingUsersFn = useServerFn(listPendingUsers);
   const approveUserFn = useServerFn(approveUser);
   const promoteUserFn = useServerFn(promoteUser);
 
-  const [approvingUserId, setApprovingUserId] = useState<string | null>(null);
   const [approveFeedback, setApproveFeedback] = useState<FeedbackState>(null);
 
   const [discordUsername, setDiscordUsername] = useState("");
-  const [isPromoting, setIsPromoting] = useState(false);
   const [promoteFeedback, setPromoteFeedback] = useState<FeedbackState>(null);
 
-  const isBusy = approvingUserId !== null || isPromoting;
-
   const pendingUsersQuery = useQuery({
-    queryKey: ["admin", "pending-users"],
-    queryFn: () => listPendingUsersFn(),
+    ...adminPendingUsersOptions(),
     enabled: opened,
   });
+
+  const approveMutation = useMutation({
+    mutationFn: async ({ userId }: { userId: string; label: string }) => {
+      const result = await approveUserFn({ data: { userId } });
+
+      if (result.status === "ok") {
+        return result;
+      }
+
+      if (result.status === "forbidden") {
+        throw new AdminActionError(
+          "You do not have admin permission to approve accounts.",
+          "forbidden",
+        );
+      }
+
+      throw new AdminActionError(
+        "That account could not be found. It may have already been approved.",
+        "not_found",
+      );
+    },
+    onSuccess: async (_result, variables) => {
+      setApproveFeedback({
+        kind: "success",
+        message: `Approved ${variables.label}. They can now access teams and the AI advisor.`,
+      });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.adminPendingUsers() });
+    },
+    onError: async (error) => {
+      if (error instanceof AdminActionError) {
+        setApproveFeedback({ kind: "error", message: error.message });
+
+        if (error.outcome === "forbidden") {
+          await queryClient.invalidateQueries({ queryKey: queryKeyRoots.accountStatus });
+        } else if (error.outcome === "not_found") {
+          await queryClient.invalidateQueries({ queryKey: queryKeys.adminPendingUsers() });
+        }
+        return;
+      }
+
+      setApproveFeedback({
+        kind: "error",
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : "Unable to approve account. Please try again.",
+      });
+    },
+  });
+
+  const promoteMutation = useMutation({
+    mutationFn: async ({ discordUsername }: { discordUsername: string }) => {
+      const result = await promoteUserFn({ data: { discordUsername } });
+
+      if (result.status === "ok") {
+        return result;
+      }
+
+      if (result.status === "forbidden") {
+        throw new AdminActionError(
+          "You do not have admin permission to promote users.",
+          "forbidden",
+        );
+      }
+
+      if (result.status === "ambiguous") {
+        throw new AdminActionError(
+          "More than one account matched that Discord username. Verify the exact username before retrying.",
+          "ambiguous",
+        );
+      }
+
+      throw new AdminActionError(
+        "No matching user was found. Make sure you entered their Discord username (not display name) and that they have signed in at least once.",
+        "not_found",
+      );
+    },
+    onSuccess: async (_result, variables) => {
+      setDiscordUsername("");
+      setPromoteFeedback({
+        kind: "success",
+        message: `Promoted "${variables.discordUsername}" to admin. Any pending approval was also completed.`,
+      });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.adminPendingUsers() });
+    },
+    onError: async (error) => {
+      if (error instanceof AdminActionError) {
+        setPromoteFeedback({ kind: "error", message: error.message });
+
+        if (error.outcome === "forbidden") {
+          await queryClient.invalidateQueries({ queryKey: queryKeyRoots.accountStatus });
+        }
+        return;
+      }
+
+      setPromoteFeedback({
+        kind: "error",
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : "Unable to promote user. Please try again.",
+      });
+    },
+  });
+
+  const approvingUserId = approveMutation.isPending
+    ? (approveMutation.variables?.userId ?? null)
+    : null;
+  const isPromoting = promoteMutation.isPending;
+  const isBusy = approveMutation.isPending || promoteMutation.isPending;
 
   function handleClose() {
     if (isBusy) return;
@@ -43,52 +159,16 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
     onClose();
   }
 
-  async function handleApprove(userId: string, label: string) {
-    if (approvingUserId !== null) return;
+  function handleApprove(userId: string, label: string) {
+    if (approveMutation.isPending) return;
 
     setApproveFeedback(null);
-    setApprovingUserId(userId);
-
-    try {
-      const result = await approveUserFn({ data: { userId } });
-
-      if (result.status === "ok") {
-        setApproveFeedback({
-          kind: "success",
-          message: `Approved ${label}. They can now access teams and the AI advisor.`,
-        });
-        await queryClient.invalidateQueries({ queryKey: ["admin", "pending-users"] });
-        return;
-      }
-
-      if (result.status === "forbidden") {
-        setApproveFeedback({
-          kind: "error",
-          message: "You do not have admin permission to approve accounts.",
-        });
-        await queryClient.invalidateQueries({ queryKey: ["account-status"] });
-        return;
-      }
-
-      setApproveFeedback({
-        kind: "error",
-        message: "That account could not be found. It may have already been approved.",
-      });
-      await queryClient.invalidateQueries({ queryKey: ["admin", "pending-users"] });
-    } catch (error) {
-      setApproveFeedback({
-        kind: "error",
-        message:
-          error instanceof Error ? error.message : "Unable to approve account. Please try again.",
-      });
-    } finally {
-      setApprovingUserId(null);
-    }
+    approveMutation.mutate({ userId, label });
   }
 
   async function handlePromote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isPromoting) return;
+    if (promoteMutation.isPending) return;
 
     const trimmedUsername = discordUsername.trim();
     if (!trimmedUsername) {
@@ -100,53 +180,7 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
     }
 
     setPromoteFeedback(null);
-    setIsPromoting(true);
-
-    try {
-      const result = await promoteUserFn({ data: { discordUsername: trimmedUsername } });
-
-      if (result.status === "ok") {
-        setDiscordUsername("");
-        setPromoteFeedback({
-          kind: "success",
-          message: `Promoted "${trimmedUsername}" to admin. Any pending approval was also completed.`,
-        });
-        await queryClient.invalidateQueries({ queryKey: ["admin", "pending-users"] });
-        return;
-      }
-
-      if (result.status === "forbidden") {
-        setPromoteFeedback({
-          kind: "error",
-          message: "You do not have admin permission to promote users.",
-        });
-        await queryClient.invalidateQueries({ queryKey: ["account-status"] });
-        return;
-      }
-
-      if (result.status === "ambiguous") {
-        setPromoteFeedback({
-          kind: "error",
-          message:
-            "More than one account matched that Discord username. Verify the exact username before retrying.",
-        });
-        return;
-      }
-
-      setPromoteFeedback({
-        kind: "error",
-        message:
-          "No matching user was found. Make sure you entered their Discord username (not display name) and that they have signed in at least once.",
-      });
-    } catch (error) {
-      setPromoteFeedback({
-        kind: "error",
-        message:
-          error instanceof Error ? error.message : "Unable to promote user. Please try again.",
-      });
-    } finally {
-      setIsPromoting(false);
-    }
+    promoteMutation.mutate({ discordUsername: trimmedUsername });
   }
 
   const pendingData = pendingUsersQuery.data;
@@ -233,7 +267,7 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
                       aria-label={`Approve ${displayLabel}`}
                       loading={isApprovingThis}
                       disabled={approvingUserId !== null}
-                      onClick={() => void handleApprove(pendingUser.id, displayLabel)}
+                      onClick={() => handleApprove(pendingUser.id, displayLabel)}
                     >
                       {isApprovingThis ? "APPROVING..." : "APPROVE"}
                     </Button>

@@ -1,16 +1,19 @@
 import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
-import { createTeam, deleteTeam, listTeams } from "#vgclaw/lib/teams/server.ts";
+import { queryKeys } from "#vgclaw/lib/query-keys.ts";
+import { teamsListOptions } from "#vgclaw/lib/queries.ts";
+import { createTeam, deleteTeam } from "#vgclaw/lib/teams/server.ts";
 import common from "#vgclaw/styles/UiCommon.module.css";
 import classes from "#vgclaw/components/teams/TeamsIndex.module.css";
 import { Alert, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import { Dex } from "@pkmn/dex";
 import { Sprites } from "@pkmn/img";
+import { noop, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
 export const Route = createFileRoute("/teams/")({
-  loader: () => listTeams(),
+  loader: ({ context }) => context.queryClient.query(teamsListOptions()).catch(noop),
   component: TeamsIndexPage,
 });
 
@@ -38,92 +41,143 @@ function TrashIcon() {
 }
 
 function TeamsIndexPage() {
-  const data = Route.useLoaderData();
+  const teamsQuery = useQuery(teamsListOptions());
+  const data = teamsQuery.data;
+  const queryClient = useQueryClient();
   const createTeamFn = useServerFn(createTeam);
   const deleteTeamFn = useServerFn(deleteTeam);
   const navigate = useNavigate();
   const router = useRouter();
 
-  const [isCreating, setIsCreating] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-
   const [teamToDelete, setTeamToDelete] = useState<DeleteTarget | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  function openDeleteModal(target: DeleteTarget) {
-    if (isDeleting) return;
-    setDeleteError(null);
-    setTeamToDelete(target);
-  }
+  const createTeamMutation = useMutation({
+    mutationFn: async () => {
+      const result = await createTeamFn();
 
-  function closeDeleteModal() {
-    if (isDeleting) return;
-    setDeleteError(null);
-    setTeamToDelete(null);
-  }
+      if (result.status === "unauthenticated") {
+        return { status: "unauthenticated" } as const;
+      }
 
-  async function handleConfirmDelete() {
-    if (isDeleting || teamToDelete === null) return;
+      if (result.status !== "ok") {
+        throw new Error("Could not create a new team. Please try again.");
+      }
 
-    setDeleteError(null);
-    setIsDeleting(true);
+      return { status: "ok", team: result.team } as const;
+    },
+    onSuccess: (result) => {
+      if (result.status === "unauthenticated") {
+        void router.invalidate();
+        return;
+      }
 
-    try {
-      const result = await deleteTeamFn({ data: { teamId: teamToDelete.id } });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamsList() });
+      void navigate({
+        to: "/teams/$teamId",
+        params: { teamId: result.team.id },
+      });
+    },
+  });
 
+  const deleteTeamMutation = useMutation({
+    mutationFn: async (teamId: string) => {
+      const result = await deleteTeamFn({ data: { teamId } });
+
+      if (result.status === "unauthenticated") {
+        return { status: "unauthenticated" } as const;
+      }
+
+      if (result.status === "forbidden") {
+        throw new Error(
+          "This team could not be deleted. It may have already been removed or you no longer have access.",
+        );
+      }
+
+      return { status: "ok" } as const;
+    },
+    onSuccess: async (result, variables) => {
       if (result.status === "unauthenticated") {
         setTeamToDelete(null);
         await router.invalidate();
         return;
       }
 
-      if (result.status === "forbidden") {
-        setDeleteError(
-          "This team could not be deleted. It may have already been removed or you no longer have access.",
-        );
-        return;
-      }
-
       setTeamToDelete(null);
-      await router.invalidate();
-    } catch (err) {
-      setDeleteError(
-        err instanceof Error ? err.message : "Unable to delete team. Please try again.",
-      );
-    } finally {
-      setIsDeleting(false);
-    }
+      queryClient.removeQueries({ queryKey: queryKeys.team(variables) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.teamsList() });
+    },
+  });
+
+  const isCreating = createTeamMutation.isPending;
+  const createError = createTeamMutation.isError
+    ? createTeamMutation.error instanceof Error && createTeamMutation.error.message
+      ? createTeamMutation.error.message
+      : "Unable to create team. Please try again."
+    : null;
+
+  const isDeleting = deleteTeamMutation.isPending;
+  const deleteError = deleteTeamMutation.isError
+    ? deleteTeamMutation.error instanceof Error && deleteTeamMutation.error.message
+      ? deleteTeamMutation.error.message
+      : "Unable to delete team. Please try again."
+    : null;
+
+  function openDeleteModal(target: DeleteTarget) {
+    if (isDeleting) return;
+    deleteTeamMutation.reset();
+    setTeamToDelete(target);
   }
 
-  async function handleCreateTeam() {
+  function closeDeleteModal() {
+    if (isDeleting) return;
+    deleteTeamMutation.reset();
+    setTeamToDelete(null);
+  }
+
+  function handleConfirmDelete() {
+    if (isDeleting || teamToDelete === null) return;
+
+    deleteTeamMutation.mutate(teamToDelete.id);
+  }
+
+  function handleCreateTeam() {
     if (isCreating) return;
 
-    setCreateError(null);
-    setIsCreating(true);
-
-    try {
-      const result = await createTeamFn();
-
-      if (result.status === "unauthenticated") {
-        await router.invalidate();
-        return;
-      }
-
-      await navigate({
-        to: "/teams/$teamId",
-        params: { teamId: result.team.id },
-      });
-    } catch (err) {
-      setCreateError(
-        err instanceof Error ? err.message : "Unable to create team. Please try again.",
-      );
-    } finally {
-      setIsCreating(false);
-    }
+    createTeamMutation.mutate();
   }
 
-  if (data.status === "unauthenticated") {
+  if (teamsQuery.isError) {
+    const message =
+      teamsQuery.error instanceof Error && teamsQuery.error.message
+        ? teamsQuery.error.message
+        : "Could not load your teams. Please try again.";
+
+    return (
+      <div className={`${common.stage} ${common.stageCentered}`}>
+        <div className={common.dialogueBox} role="alert">
+          <span className={common.pokeballSocket} aria-hidden="true" />
+          <h1 className={common.dialogueTitle}>TEAMS COULD NOT BE LOADED</h1>
+          <p className={common.dialogueBody}>{message}</p>
+          <Button type="button" onClick={() => void teamsQuery.refetch()}>
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (teamsQuery.isPending) {
+    return (
+      <div className={`${common.stage} ${common.stageCentered}`}>
+        <div className={common.dialogueBox} role="status">
+          <span className={common.pokeballSocket} aria-hidden="true" />
+          <h1 className={common.dialogueTitle}>LOADING TEAMS...</h1>
+        </div>
+      </div>
+    );
+  }
+
+  if (data?.status === "unauthenticated") {
     return (
       <div className={`${common.stage} ${common.stageCentered}`}>
         <div className={common.dialogueBox}>
@@ -137,7 +191,7 @@ function TeamsIndexPage() {
     );
   }
 
-  const { teams } = data;
+  const teams = data?.status === "ok" ? data.teams : [];
 
   return (
     <div className={common.stage}>

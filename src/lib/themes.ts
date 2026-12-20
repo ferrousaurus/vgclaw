@@ -56,14 +56,8 @@ export const themes: readonly ThemeDefinition[] = [
   },
 ] as const;
 
-export function isThemeId(value: unknown): value is ThemeId {
-  return typeof value === "string" && (THEME_IDS as readonly string[]).includes(value);
-}
+export const isThemeId = (value: unknown): value is ThemeId => typeof value === "string" && (THEME_IDS as readonly string[]).includes(value);
 
-export function parseThemeId(value: unknown): ThemeId {
-  return isThemeId(value) ? value : DEFAULT_THEME_ID;
-}
+export const parseThemeId = (value: unknown): ThemeId => isThemeId(value) ? value : DEFAULT_THEME_ID;
 
-export function getThemeDefinition(id: ThemeId): ThemeDefinition {
-  return themes.find((theme) => theme.id === id) ?? themes[0];
-}
+export const getThemeDefinition = (id: ThemeId): ThemeDefinition => themes.find((theme) => theme.id === id) ?? themes[0];

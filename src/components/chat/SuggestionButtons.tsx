@@ -1,6 +1,6 @@
 import type { AdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
 import {
-  getSuggestionState,
+  evaluateSuggestion,
   suggestToolName,
   suggestionGroupSchema,
   type SuggestionGroup,
@@ -84,19 +84,25 @@ export function extractMessageDisplayItems(parts: UIMessage["parts"]): Array<Mes
     }
   }
 
-  const items: Array<MessageDisplayItem> = [];
+  // Suggestion buttons always render after the advisor's message text, even
+  // when the model emitted the tool call before writing its explanation.
+  const textItems: Array<Extract<MessageDisplayItem, { kind: "text" }>> = [];
+  const suggestItems: Array<MessageDisplayItem> = [];
+  let lastTextItem: Extract<MessageDisplayItem, { kind: "text" }> | null = null;
   const seenCallIds = new Set<string>();
 
   for (const part of parts) {
-    if (part.type === "text" && part.content.length > 0) {
-      const last = items.at(-1);
-      if (last?.kind === "text") {
-        last.parts.push(part.content);
+    if (part.type === "text") {
+      if (part.content.length === 0) continue;
+      if (lastTextItem !== null) {
+        lastTextItem.parts.push(part.content);
       } else {
-        items.push({ kind: "text", parts: [part.content] });
+        lastTextItem = { kind: "text", parts: [part.content] };
+        textItems.push(lastTextItem);
       }
       continue;
     }
+    lastTextItem = null;
 
     if (part.type === "tool-call" && part.name === suggestToolName) {
       if (seenCallIds.has(part.id)) continue;
@@ -104,7 +110,7 @@ export function extractMessageDisplayItems(parts: UIMessage["parts"]): Array<Mes
 
       const resultPart = resultByCallId.get(part.id);
       if (part.state === "error" || resultPart?.state === "error") {
-        items.push({ kind: "suggest-error", toolCallId: part.id });
+        suggestItems.push({ kind: "suggest-error", toolCallId: part.id });
         continue;
       }
 
@@ -112,12 +118,12 @@ export function extractMessageDisplayItems(parts: UIMessage["parts"]): Array<Mes
       const isComplete =
         resultPart?.state === "complete" || (part.state === "complete" && hasOutput);
       if (!isComplete) {
-        items.push({ kind: "suggest-pending", toolCallId: part.id });
+        suggestItems.push({ kind: "suggest-pending", toolCallId: part.id });
         continue;
       }
 
       const raw = hasOutput ? part.output : extractToolResultRaw(resultPart!.content);
-      items.push({
+      suggestItems.push({
         kind: "suggest-output",
         toolCallId: part.id,
         parsed: parseSuggestionOutput(raw),
@@ -132,15 +138,15 @@ export function extractMessageDisplayItems(parts: UIMessage["parts"]): Array<Mes
       seenCallIds.add(part.toolCallId);
 
       if (part.state === "error") {
-        items.push({ kind: "suggest-error", toolCallId: part.toolCallId });
+        suggestItems.push({ kind: "suggest-error", toolCallId: part.toolCallId });
         continue;
       }
       if (part.state !== "complete") {
-        items.push({ kind: "suggest-pending", toolCallId: part.toolCallId });
+        suggestItems.push({ kind: "suggest-pending", toolCallId: part.toolCallId });
         continue;
       }
 
-      items.push({
+      suggestItems.push({
         kind: "suggest-output",
         toolCallId: part.toolCallId,
         parsed: parseSuggestionOutput(extractToolResultRaw(part.content)),
@@ -149,7 +155,7 @@ export function extractMessageDisplayItems(parts: UIMessage["parts"]): Array<Mes
     }
   }
 
-  return items;
+  return [...textItems, ...suggestItems];
 }
 
 export type SuggestionButtonClasses = Readonly<Record<string, string>>;
@@ -172,15 +178,19 @@ export type SuggestionButtonsProps = {
   onAttemptApply: (group: SuggestionGroup, optionIndex: number) => void;
 };
 
-function getStateLabel(state: SuggestionState, isJustApplied: boolean): string | null {
+function getStateLabel(
+  state: SuggestionState,
+  isJustApplied: boolean,
+  reason: string | null,
+): string | null {
   if (state === "already-matches") {
     return isJustApplied ? "Applied in editor" : "Already matches team";
   }
   if (state === "stale") {
-    return "Team changed since this suggestion.";
+    return reason ?? "Team changed since this suggestion.";
   }
   if (state === "unavailable") {
-    return "Unavailable (read-only)";
+    return reason ?? "Unavailable (read-only)";
   }
   return null;
 }
@@ -210,15 +220,15 @@ export default function SuggestionButtons({
       </span>
 
       {group.options.map((option, optionIndex) => {
-        const rawState = getSuggestionState(group, optionIndex, teamAdvisor);
-        const state: SuggestionState = hasControls ? rawState : "unavailable";
+        const evaluation = evaluateSuggestion(group, optionIndex, teamAdvisor);
+        const state: SuggestionState = hasControls ? evaluation.state : "unavailable";
         const isJustApplied =
           state === "already-matches" &&
           lastApplied?.toolCallId === toolCallId &&
           lastApplied.optionIndex === optionIndex;
 
         const isActionable = state === "ready" && !disabled;
-        const stateLabel = getStateLabel(state, isJustApplied);
+        const stateLabel = getStateLabel(state, isJustApplied, evaluation.reason);
 
         const stateClass =
           state === "already-matches"

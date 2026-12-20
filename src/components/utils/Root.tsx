@@ -1,5 +1,6 @@
-import { getAccountStatus } from "#vgclaw/lib/admin/server.ts";
 import { authClient } from "#vgclaw/lib/auth-client.ts";
+import { accountStatusOptions } from "#vgclaw/lib/queries.ts";
+import { queryKeyRoots } from "#vgclaw/lib/query-keys.ts";
 import common from "#vgclaw/styles/UiCommon.module.css";
 import {
   Alert,
@@ -13,26 +14,44 @@ import {
   Stack,
   Text,
 } from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HeadContent, Link, Outlet, Scripts, useLocation } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useRef } from "react";
 import AppHeader from "./AppHeader.tsx";
 import Providers from "./Providers.tsx";
 
 function ProtectedOutlet() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { data: session, isPending: isSessionPending } = authClient.useSession();
-  const getAccountStatusFn = useServerFn(getAccountStatus);
+  const queryClient = useQueryClient();
 
   const user = session?.user ?? null;
+  const userId = user?.id ?? null;
   const isPublicLanding = pathname === "/";
 
   const accountStatusQuery = useQuery({
-    queryKey: ["account-status", user?.id ?? null],
-    queryFn: () => getAccountStatusFn(),
+    ...accountStatusOptions(userId),
     enabled: !isSessionPending && user !== null,
-    retry: 1,
   });
+
+  // Account transition (sign-in, sign-out, or switch): drop the previous
+  // account's cached private data so it can never surface for the next one.
+  // The first RESOLVED session observation only sets the baseline — the
+  // initial pending → resolved change must not wipe SSR-hydrated or
+  // just-started queries for the newly resolved user.
+  const lastResolvedUserIdRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (isSessionPending) return;
+
+    const previous = lastResolvedUserIdRef.current;
+    lastResolvedUserIdRef.current = userId;
+    if (previous === undefined || previous === userId) return;
+
+    queryClient.removeQueries({ queryKey: queryKeyRoots.accountStatus });
+    queryClient.removeQueries({ queryKey: queryKeyRoots.admin });
+    queryClient.removeQueries({ queryKey: queryKeyRoots.themePreference });
+    queryClient.removeQueries({ queryKey: queryKeyRoots.teams });
+  }, [userId, isSessionPending, queryClient]);
 
   if (isPublicLanding || user === null) {
     return <Outlet />;

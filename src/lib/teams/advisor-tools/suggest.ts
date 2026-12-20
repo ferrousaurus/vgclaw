@@ -1,7 +1,15 @@
 import type { BattleFormat } from "#vgclaw/lib/teams/format.ts";
 import type { Roster } from "#vgclaw/lib/teams/roster.ts";
-import { suggestionGroupSchema, type SuggestionGroup } from "#vgclaw/lib/teams/advisor-suggest.ts";
+import {
+  readSlotFieldValue,
+  resetSlotFieldValue,
+  sameValue,
+  suggestionGroupSchema,
+  type SuggestionEffect,
+  type SuggestionGroupV2,
+} from "#vgclaw/lib/teams/advisor-suggest.ts";
 import { z } from "zod";
+import { statKeys } from "#vgclaw/lib/teams/advisor-tools/data.ts";
 import {
   getSharedReferenceResolver,
   type ReferenceResolver,
@@ -15,6 +23,7 @@ import {
   cloneSlot,
   proposeSlotPatch,
   rosterPatchSchema,
+  type SlotPatchResult,
 } from "#vgclaw/lib/teams/advisor-tools/roster-patch.ts";
 import {
   inspectRoster,
@@ -96,7 +105,7 @@ export async function suggestTeamChange(
     beforeInspection.issues.filter((issue) => issue.severity === "error").map(issueKey),
   );
 
-  const readyOptions: SuggestionGroup["options"] = [];
+  const readyOptions: SuggestionGroupV2["options"] = [];
   for (const [index, option] of input.options.entries()) {
     const proposed = await proposeSlotPatch(
       { roster: before },
@@ -140,6 +149,8 @@ export async function suggestTeamChange(
     ].slice(0, 16);
     readyOptions.push({
       label: option.label,
+      effects: buildOptionEffects(option.patch, proposed),
+      slotReset: proposed.slotReset,
       afterSlot: cloneSlot(proposed.afterSlot)!,
       changes: proposed.changes.slice(0, 32),
       warnings,
@@ -147,7 +158,7 @@ export async function suggestTeamChange(
   }
 
   return suggestionGroupSchema.parse({
-    version: 1,
+    version: 2,
     status: "ready",
     slot: input.slot,
     base: {
@@ -155,11 +166,88 @@ export async function suggestTeamChange(
       roster: cloneRoster(before),
     },
     options: readyOptions,
-  } satisfies SuggestionGroup);
+  } satisfies SuggestionGroupV2);
 }
 
 function rejected(message: string): SuggestRejected {
   return { version: 1, status: "rejected", message: message.trim() };
+}
+
+const RESET_EFFECT_FIELDS = [
+  "ability",
+  "item",
+  "nature",
+  "moves[1]",
+  "moves[2]",
+  "moves[3]",
+  "moves[4]",
+  "points.hp",
+  "points.atk",
+  "points.def",
+  "points.spa",
+  "points.spd",
+  "points.spe",
+] as const;
+
+/**
+ * Builds the machine-checkable change records for one option. Records cover
+ * only the explicitly patched fields, never the side effects of a species
+ * reset. For resetting options the before-values are the reset slot's
+ * defaults, because applying discards the previous Pokémon's set; for
+ * set-only options they are the base slot's live values.
+ */
+function buildOptionEffects(
+  patch: SuggestTeamChangeInput["options"][number]["patch"],
+  proposed: Extract<SlotPatchResult, { status: "applied" }>,
+): SuggestionEffect[] {
+  const explicit = new Set<string>();
+  if (patch.species !== undefined) explicit.add("species");
+  if (patch.ability !== undefined) explicit.add("ability");
+  if (patch.item !== undefined) explicit.add("item");
+  if (patch.nature !== undefined) explicit.add("nature");
+  if (patch.move !== undefined) explicit.add(`moves[${patch.move.index}]`);
+  if (patch.moves !== undefined) {
+    for (let moveNumber = 1; moveNumber <= 4; moveNumber += 1) {
+      explicit.add(`moves[${moveNumber}]`);
+    }
+  }
+  if (patch.points !== undefined) {
+    for (const key of statKeys) {
+      if (patch.points[key] !== undefined) explicit.add(`points.${key}`);
+    }
+  }
+
+  const effects: SuggestionEffect[] = [];
+  if (proposed.slotReset) {
+    const speciesEntry = proposed.diff.find((entry) => entry.field === "species");
+    if (speciesEntry !== undefined) {
+      effects.push({
+        field: "species",
+        before: speciesEntry.before === null ? null : `${speciesEntry.before}`,
+        after: `${speciesEntry.after}`,
+      });
+    }
+    for (const field of RESET_EFFECT_FIELDS) {
+      if (!explicit.has(field)) continue;
+      const before = resetSlotFieldValue(field);
+      const after = readSlotFieldValue(proposed.afterSlot, field);
+      if (sameValue(before, after)) continue;
+      effects.push({ field, before, after } as SuggestionEffect);
+    }
+    return effects;
+  }
+
+  for (const entry of proposed.diff) {
+    if (!explicit.has(entry.field)) continue;
+    // The diff records bare ids for reference fields; the effect contract
+    // carries the slot values themselves ({ id } objects, natures, numbers).
+    effects.push({
+      field: entry.field,
+      before: readSlotFieldValue(proposed.beforeSlot, entry.field),
+      after: readSlotFieldValue(proposed.afterSlot, entry.field),
+    } as SuggestionEffect);
+  }
+  return effects;
 }
 
 function issueKey(issue: LegalityIssue): string {

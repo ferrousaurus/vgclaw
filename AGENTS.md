@@ -12,8 +12,8 @@
 
 ## Verification
 
-- No `test` script or CI workflow is configured; run the `node:test` suites (`src/**/*.test.{ts,tsx}`) with `pnpm exec tsx --test <files>`. Run `pnpm lint` or `pnpm exec oxlint <files>` for linting.
-- `pnpm build` runs `tsc -b tsconfig.app.json tsconfig.node.json && vite build` (excluding `tsconfig.apphost.json`).
+- Run the `node:test` suites (`src/**/*.test.{ts,tsx}`) with `pnpm test`, or `pnpm exec tsx --test --tsconfig tsconfig.app.json <files>` for specific files. The `--tsconfig tsconfig.app.json` flag is required: tsx skips the solution-style root `tsconfig.json`, so without it JSX suites compile with the classic `React.createElement` runtime and fail with "React is not defined". Run `pnpm lint` or `pnpm exec oxlint <files>` for linting.
+- `pnpm build` runs `tsc -b tsconfig.app.json tsconfig.config.json && vite build` (excluding `tsconfig.apphost.json`).
 - Use `pnpm exec oxfmt <files>` only on changed files. `pnpm fmt` and `pnpm fmt:check` also include generated code (`oxfmt.config.ts` has `ignorePatterns: []`).
 
 ## Source and generated files

@@ -1,11 +1,14 @@
 import RootComponent from "#vgclaw/components/utils/Root.tsx";
-import { createRootRoute } from "@tanstack/react-router";
+import type { QueryClient } from "@tanstack/react-query";
+import { createRootRouteWithContext } from "@tanstack/react-router";
 
 import "#vgclaw/styles/app.css";
 import "#vgclaw/styles/mantine.css";
 import "#vgclaw/styles/themes.css";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{
+  queryClient: QueryClient;
+}>()({
   head: () => ({
     links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
     meta: [

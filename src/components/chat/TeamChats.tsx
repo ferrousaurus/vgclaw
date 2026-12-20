@@ -1,10 +1,17 @@
-import Chat, { type TeamAdvisorContext } from "#vgclaw/components/chat/index.tsx";
+import Chat from "#vgclaw/components/chat/index.tsx";
+import {
+  ChatSessionProvider,
+  useChatSession,
+  type TeamAdvisorContext,
+} from "#vgclaw/components/chat/ChatSession.tsx";
 import classes from "#vgclaw/components/chat/TeamChats.module.css";
-import { createTeamChat, getTeamChat, listTeamChats } from "#vgclaw/lib/chats/server.ts";
+import { createTeamChat } from "#vgclaw/lib/chats/server.ts";
+import { queryKeys } from "#vgclaw/lib/query-keys.ts";
+import { teamChatDetailOptions, teamChatsOptions } from "#vgclaw/lib/queries.ts";
 import type { TeamSuggestionControls } from "#vgclaw/lib/teams/advisor-suggest.ts";
 import type { UIMessage } from "@tanstack/ai-react";
-import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 export type TeamChatSummary = {
   id: string;
@@ -66,6 +73,46 @@ function formatChatTimestamp(value: Date | string): string {
   }).format(date);
 }
 
+// Detail-view header. Lives inside the ChatSessionProvider so the Back button
+// reads streaming state straight from the chat session: loading state has one
+// owner and no callback mirroring.
+function ChatDetailHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  const { isLoading } = useChatSession();
+  const streamingHintId = useId();
+  const backButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  // Focus Back when a chat opens (the list-return focus is handled in TeamChats).
+  useEffect(() => {
+    backButtonRef.current?.focus();
+  }, []);
+
+  return (
+    <>
+      <div className={classes.subBar}>
+        <button
+          ref={backButtonRef}
+          type="button"
+          className={`${classes.subBarButton} ${classes.backButton}`}
+          disabled={isLoading}
+          aria-describedby={isLoading ? streamingHintId : undefined}
+          onClick={onBack}
+        >
+          ← Back
+        </button>
+        <h3 className={classes.subBarTitle} title={title}>
+          {title}
+        </h3>
+      </div>
+
+      {isLoading && (
+        <div id={streamingHintId} className={classes.streamingHint} role="status">
+          Reply in progress — wait or click Stop before going back.
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function TeamChats({
   teamId,
   className,
@@ -73,185 +120,117 @@ export default function TeamChats({
   teamAdvisor,
   teamSuggestions,
 }: Readonly<TeamChatsProps>) {
-  const [view, setView] = useState<"list" | "detail">("list");
-  const [chats, setChats] = useState<Array<TeamChatSummary>>([]);
-  const [listStatus, setListStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [listError, setListError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<{
-    message: string;
-    retryChatId?: string;
-  } | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
-  const [loadingChatId, setLoadingChatId] = useState<string | null>(null);
-  const [activeChat, setActiveChat] = useState<TeamChatDetail | null>(null);
-  const [isStreaming, setIsStreaming] = useState(false);
+  // Null chat id means the list view; a set chat id opens (or is opening) that chat.
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
 
-  const listTeamChatsFn = useServerFn(listTeamChats);
-  const createTeamChatFn = useServerFn(createTeamChat);
-  const getTeamChatFn = useServerFn(getTeamChat);
+  const queryClient = useQueryClient();
 
-  const isMountedRef = useRef(true);
-  const isCreatingRef = useRef(false);
-  const listRequestIdRef = useRef(0);
-  const detailRequestIdRef = useRef(0);
+  const chatsQuery = useQuery(teamChatsOptions(teamId));
+  const chatsResult = chatsQuery.data;
+  const chats = chatsResult?.status === "ok" ? chatsResult.chats : [];
+
+  const detailQuery = useQuery({
+    ...teamChatDetailOptions(teamId, activeChatId ?? ""),
+    enabled: activeChatId !== null,
+  });
+  const detailResult = detailQuery.data;
+  const activeChat = useMemo(
+    () => (detailResult?.status === "ok" ? toTeamChatDetail(detailResult.chat) : null),
+    [detailResult],
+  );
+
+  const createChatMutation = useMutation({
+    mutationFn: async () => {
+      const result = await createTeamChat({ data: { teamId } });
+      if (result.status !== "ok") {
+        throw new Error(getFailureMessage(result.status, "create"));
+      }
+      return result.chat;
+    },
+    onSuccess: (chat) => {
+      // Seed the detail cache so the new chat opens without a second fetch.
+      queryClient.setQueryData(queryKeys.teamChat(teamId, chat.id), { status: "ok", chat });
+      setActiveChatId(chat.id);
+    },
+  });
+
+  const isCreating = createChatMutation.isPending;
+  const createError = createChatMutation.isError
+    ? createChatMutation.error instanceof Error && createChatMutation.error.message
+      ? createChatMutation.error.message
+      : "Could not create a new chat. Please try again."
+    : null;
+
+  const isDetailPending = activeChatId !== null && detailQuery.isPending;
+  const openingChatId = isDetailPending ? activeChatId : null;
+
+  const openFailure =
+    activeChatId !== null && !detailQuery.isPending
+      ? detailQuery.isError
+        ? detailQuery.error instanceof Error && detailQuery.error.message
+          ? detailQuery.error.message
+          : "Could not load that chat. Please try again."
+        : detailResult && detailResult.status !== "ok"
+          ? getFailureMessage(detailResult.status, "open")
+          : null
+      : null;
+
+  const listError = chatsQuery.isError
+    ? chatsQuery.error instanceof Error && chatsQuery.error.message
+      ? chatsQuery.error.message
+      : "Could not load saved chats. Please try again."
+    : chatsResult && chatsResult.status !== "ok"
+      ? getFailureMessage(chatsResult.status, "list")
+      : null;
+  const isListLoading = chatsQuery.isPending;
+  const isListReady = !isListLoading && listError === null;
+
   const lastChatIdRef = useRef<string | null>(null);
   const createButtonRef = useRef<HTMLButtonElement | null>(null);
-  const backButtonRef = useRef<HTMLButtonElement | null>(null);
   const chatRowRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const previousViewRef = useRef<"list" | "detail">("list");
+  const isListModeRef = useRef(true);
 
-  const streamingHintId = useId();
-
+  // Returning to the list moves focus to the row just visited (or Create New);
+  // entering the detail view focuses Back inside ChatDetailHeader.
   useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
-  const fetchChats = useCallback(async () => {
-    const requestId = ++listRequestIdRef.current;
-
-    try {
-      const result = await listTeamChatsFn({ data: { teamId } });
-      if (!isMountedRef.current || requestId !== listRequestIdRef.current) return;
-
-      if (result.status !== "ok") {
-        setListStatus("error");
-        setListError(getFailureMessage(result.status, "list"));
-        return;
-      }
-
-      setChats(result.chats);
-      setListStatus("ready");
-      setListError(null);
-    } catch (error) {
-      if (!isMountedRef.current || requestId !== listRequestIdRef.current) return;
-      setListStatus("error");
-      setListError(
-        error instanceof Error && error.message
-          ? error.message
-          : "Could not load saved chats. Please try again.",
-      );
-    }
-  }, [listTeamChatsFn, teamId]);
-
-  const refreshChats = useCallback(() => {
-    setListStatus("loading");
-    setListError(null);
-    void fetchChats();
-  }, [fetchChats]);
-
-  useEffect(() => {
-    // fetchChats only updates state asynchronously after awaiting listTeamChatsFn.
-    // oxlint-disable-next-line react/set-state-in-effect
-    void fetchChats();
-  }, [fetchChats]);
-
-  useEffect(() => {
-    const prev = previousViewRef.current;
-    previousViewRef.current = view;
-    if (prev === view) return;
+    const wasListMode = isListModeRef.current;
+    isListModeRef.current = activeChatId === null;
+    if (wasListMode || activeChatId !== null) return;
 
     const frameId = requestAnimationFrame(() => {
-      if (view === "detail") {
-        backButtonRef.current?.focus();
+      const lastId = lastChatIdRef.current;
+      const rowButton = lastId ? chatRowRefs.current.get(lastId) : undefined;
+      if (rowButton) {
+        rowButton.focus();
       } else {
-        const lastId = lastChatIdRef.current;
-        const rowButton = lastId ? chatRowRefs.current.get(lastId) : undefined;
-        if (rowButton) {
-          rowButton.focus();
-        } else {
-          createButtonRef.current?.focus();
-        }
+        createButtonRef.current?.focus();
       }
     });
 
     return () => cancelAnimationFrame(frameId);
-  }, [view]);
+  }, [activeChatId]);
 
-  async function handleCreateNew() {
-    if (isCreatingRef.current) return;
-    isCreatingRef.current = true;
-    setIsCreating(true);
-    setActionError(null);
-
-    const detailRequestId = ++detailRequestIdRef.current;
-    setLoadingChatId(null);
-
-    try {
-      const result = await createTeamChatFn({ data: { teamId } });
-      if (!isMountedRef.current || detailRequestId !== detailRequestIdRef.current) return;
-
-      if (result.status !== "ok") {
-        setActionError({ message: getFailureMessage(result.status, "create") });
-        return;
-      }
-
-      setActiveChat(toTeamChatDetail(result.chat));
-      setIsStreaming(false);
-      setView("detail");
-    } catch (error) {
-      if (!isMountedRef.current || detailRequestId !== detailRequestIdRef.current) return;
-      setActionError({
-        message:
-          error instanceof Error && error.message
-            ? error.message
-            : "Could not create a new chat. Please try again.",
-      });
-    } finally {
-      isCreatingRef.current = false;
-      if (isMountedRef.current) {
-        setIsCreating(false);
-      }
-    }
+  function handleCreateNew() {
+    if (isCreating) return;
+    // Clear any failed-open state so the list shows a single clear error at a time.
+    setActiveChatId(null);
+    createChatMutation.mutate();
   }
 
-  async function handleOpenChat(chatId: string) {
-    if (isCreatingRef.current) return;
-    const requestId = ++detailRequestIdRef.current;
-    setLoadingChatId(chatId);
-    setActionError(null);
-
-    try {
-      const result = await getTeamChatFn({ data: { teamId, chatId } });
-      if (!isMountedRef.current || requestId !== detailRequestIdRef.current) return;
-
-      if (result.status !== "ok") {
-        setLoadingChatId(null);
-        setActionError({
-          message: getFailureMessage(result.status, "open"),
-          retryChatId: chatId,
-        });
-        return;
-      }
-
-      setLoadingChatId(null);
-      setActiveChat(toTeamChatDetail(result.chat));
-      setIsStreaming(false);
-      setView("detail");
-    } catch (error) {
-      if (!isMountedRef.current || requestId !== detailRequestIdRef.current) return;
-      setLoadingChatId(null);
-      setActionError({
-        message:
-          error instanceof Error && error.message
-            ? error.message
-            : "Could not load that chat. Please try again.",
-        retryChatId: chatId,
-      });
-    }
+  function handleOpenChat(chatId: string) {
+    if (isCreating || openingChatId !== null) return;
+    // Match the old behavior of clearing a stale create error when opening a chat.
+    createChatMutation.reset();
+    setActiveChatId(chatId);
   }
 
   function handleBack() {
-    if (isStreaming) return;
-    lastChatIdRef.current = activeChat?.id ?? null;
-    detailRequestIdRef.current += 1;
-    setLoadingChatId(null);
-    setActionError(null);
-    setActiveChat(null);
-    setView("list");
-    refreshChats();
+    lastChatIdRef.current = activeChatId;
+    createChatMutation.reset();
+    setActiveChatId(null);
+    // Titles and timestamps change as chats are used; refresh the list in the
+    // background while the cached list stays visible.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.teamChats(teamId) });
   }
 
   const teamChatRef = useMemo(
@@ -261,43 +240,36 @@ export default function TeamChats({
 
   const rootClassName = className ? `${classes.root} ${className}` : classes.root;
 
-  if (view === "detail" && activeChat) {
+  if (activeChat && teamChatRef) {
     const title = activeChat.title.trim() || "Untitled chat";
     return (
       <div className={rootClassName}>
-        <div className={classes.subBar}>
-          <button
-            ref={backButtonRef}
-            type="button"
-            className={`${classes.subBarButton} ${classes.backButton}`}
-            disabled={isStreaming}
-            aria-describedby={isStreaming ? streamingHintId : undefined}
-            onClick={handleBack}
-          >
-            ← Back
-          </button>
-          <h3 className={classes.subBarTitle} title={title}>
-            {title}
-          </h3>
-        </div>
-
-        {isStreaming && (
-          <div id={streamingHintId} className={classes.streamingHint} role="status">
-            Reply in progress — wait or click Stop before going back.
-          </div>
-        )}
-
-        <Chat
+        <ChatSessionProvider
           key={activeChat.id}
           threadId={activeChat.id}
           initialMessages={activeChat.messages}
-          className={classes.detailChat}
-          emptyHint={emptyHint}
           teamAdvisor={teamAdvisor}
           teamChat={teamChatRef}
-          teamSuggestions={teamSuggestions}
-          onLoadingChange={setIsStreaming}
-        />
+          onSessionEnd={() => {
+            // The server owns the saved transcript (it persists every
+            // delivered chunk before the browser sees it), so mark the
+            // detail stale instead of writing local state back: a session
+            // that ended in an error may hold messages the server never
+            // persisted, and reopening must converge on server truth.
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.teamChat(teamId, activeChat.id),
+            });
+          }}
+        >
+          <ChatDetailHeader title={title} onBack={handleBack} />
+          <Chat
+            className={classes.detailChat}
+            emptyHint={emptyHint}
+            teamAdvisor={teamAdvisor}
+            teamChat={teamChatRef}
+            teamSuggestions={teamSuggestions}
+          />
+        </ChatSessionProvider>
       </div>
     );
   }
@@ -306,57 +278,63 @@ export default function TeamChats({
     <div className={rootClassName}>
       <div className={classes.subBar}>
         <h3 className={classes.subBarTitle}>
-          {listStatus === "ready" ? `SAVED CHATS (${chats.length})` : "SAVED CHATS"}
+          {isListReady ? `SAVED CHATS (${chats.length})` : "SAVED CHATS"}
         </h3>
         <button
           ref={createButtonRef}
           type="button"
           className={`${classes.subBarButton} ${classes.createButton}`}
           disabled={isCreating}
-          onClick={() => {
-            void handleCreateNew();
-          }}
+          onClick={handleCreateNew}
         >
           {isCreating ? "Creating..." : "Create New"}
         </button>
       </div>
 
-      {actionError && (
+      {openFailure && (
         <div role="alert" className={classes.errorBox}>
-          <span>{actionError.message}</span>
-          {actionError.retryChatId && (
-            <button
-              type="button"
-              className={classes.retryButton}
-              onClick={() => {
-                if (actionError.retryChatId) {
-                  void handleOpenChat(actionError.retryChatId);
-                }
-              }}
-            >
-              Retry
-            </button>
-          )}
+          <span>{openFailure}</span>
+          <button
+            type="button"
+            className={classes.retryButton}
+            onClick={() => {
+              void detailQuery.refetch();
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {createError && (
+        <div role="alert" className={classes.errorBox}>
+          <span>{createError}</span>
         </div>
       )}
 
       <div className={classes.listSurface}>
-        {listStatus === "loading" && chats.length === 0 && (
+        {isListLoading && chats.length === 0 && (
           <p className={classes.noticeBox} role="status">
             Loading chats...
           </p>
         )}
 
-        {listStatus === "error" && (
+        {listError !== null && (
           <div role="alert" className={classes.errorBox}>
-            <span>{listError ?? "Could not load saved chats."}</span>
-            <button type="button" className={classes.retryButton} onClick={refreshChats}>
+            <span>{listError}</span>
+            <button
+              type="button"
+              className={classes.retryButton}
+              onClick={() => {
+                void chatsQuery.refetch();
+              }}
+            >
               Retry
             </button>
           </div>
         )}
 
-        {listStatus === "ready" && chats.length === 0 && (
+        {isListReady && chats.length === 0 && (
           <p className={classes.noticeBox}>
             No saved chats yet. Click Create New to start a conversation with the AI Advisor.
           </p>
@@ -367,7 +345,7 @@ export default function TeamChats({
             {chats.map((chat) => {
               const title = chat.title.trim() || "Untitled chat";
               const timestamp = formatChatTimestamp(chat.updatedAt);
-              const isOpeningThis = loadingChatId === chat.id;
+              const isOpeningThis = openingChatId === chat.id;
 
               return (
                 <li key={chat.id}>
@@ -381,9 +359,9 @@ export default function TeamChats({
                     }}
                     type="button"
                     className={classes.chatRow}
-                    disabled={isCreating || loadingChatId !== null}
+                    disabled={isCreating || openingChatId !== null}
                     onClick={() => {
-                      void handleOpenChat(chat.id);
+                      handleOpenChat(chat.id);
                     }}
                   >
                     <span className={classes.chatCursor} aria-hidden="true">

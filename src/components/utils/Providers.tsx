@@ -1,16 +1,22 @@
 import { aiDevtoolsPlugin } from "@tanstack/react-ai-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools/production";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { useRouteContext } from "@tanstack/react-router";
 import type { PropsWithChildren } from "react";
 import ThemeProvider from "./ThemeProvider.tsx";
-
-const queryClient = new QueryClient();
 
 export type ProvidersProps = PropsWithChildren;
 
 export default function Providers({ children }: Readonly<ProvidersProps>) {
+  // The router owns the QueryClient (fresh per SSR request, created in
+  // getRouter); this is the single React provider that hands it to the tree.
+  const queryClient = useRouteContext({
+    from: "__root__",
+    select: (context) => context.queryClient,
+  });
+
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>{children}</ThemeProvider>

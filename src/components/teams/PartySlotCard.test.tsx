@@ -300,10 +300,10 @@ test("PartySlotCard renders two separate gender and appearance ActionIcons left 
   // Outer element is div, not button, with no active/cursor styling
   assert.ok(html.includes('<div class="partySlot partySlotPopulated">'));
   assert.equal(html.includes("▶"), false);
-  // Always uses animated gen5ani sprite
+  // Uses the static gen5 sprite (animated sprites were removed from the editor)
   const display = getPartySlotDisplay(feraligatrSlot);
   assert.ok(display.sprite);
-  assert.ok(display.sprite.url.includes("ani/feraligatr.gif"));
+  assert.ok(display.sprite.url.includes("gen5/feraligatr.png"));
   assert.ok(html.includes(display.sprite.url));
   // Gender and Appearance ActionIcons sit before nickname input
   const genderIdx = html.indexOf('aria-label="Edit Feraligatr gender (Male)"');

@@ -1,15 +1,8 @@
+import { readinessResponse } from "#vgclaw/lib/health.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { healthyResponse, readinessResponse } from "#vgclaw/lib/health.ts";
 
 const ok = () => Promise.resolve("PONG");
-
-test("health response is healthy and not cached", async () => {
-  const response = healthyResponse();
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await response.json(), { status: "healthy", app: "healthy" });
-});
 
 test("readiness is healthy when both probes succeed", async () => {
   const response = await readinessResponse({ db: ok, redis: ok });

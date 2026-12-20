@@ -72,7 +72,7 @@ test("suggest tool executes against the bound snapshot and returns schema-valid 
     ],
   })) as Record<string, unknown>;
   assert.equal(suggestOutputSchema.safeParse(ready).success, true);
-  assert.equal(ready.version, 1);
+  assert.equal(ready.version, 2);
   assert.equal(ready.status, "ready");
   assert.equal(ready.slot, 2);
   const base = ready.base as { battleFormat: string; roster: unknown };
@@ -82,6 +82,7 @@ test("suggest tool executes against the bound snapshot and returns schema-valid 
   const options = ready.options as Array<Record<string, unknown>>;
   assert.equal(options.length, 1);
   assert.equal(options[0]?.label, "Add a full Whimsicott set");
+  assert.equal(options[0]?.slotReset, true);
   const afterSlot = options[0]?.afterSlot as {
     id: string;
     moves: Array<{ id: string } | null>;
@@ -91,6 +92,27 @@ test("suggest tool executes against the bound snapshot and returns schema-valid 
     afterSlot.moves.map((move) => move?.id ?? null),
     moveIds(whimsicottSlot()),
   );
+  const effects = options[0]?.effects as Array<{
+    field: string;
+    before: unknown;
+    after: unknown;
+  }>;
+  assert.ok(Array.isArray(effects));
+  const speciesEffect = effects.find((effect) => effect.field === "species");
+  assert.ok(speciesEffect);
+  assert.equal(speciesEffect!.before, null);
+  assert.equal(speciesEffect!.after, "whimsicott");
+  const expectedMoves = moveIds(whimsicottSlot());
+  for (let index = 1; index <= 4; index += 1) {
+    const moveEffect = effects.find((effect) => effect.field === `moves[${index}]`);
+    if (expectedMoves[index - 1] === null) {
+      assert.equal(moveEffect, undefined);
+    } else {
+      assert.ok(moveEffect, `expected an effect for moves[${index}]`);
+      assert.equal(moveEffect!.before, null);
+      assert.equal((moveEffect!.after as { id: string }).id, expectedMoves[index - 1]);
+    }
+  }
   assert.ok(Array.isArray(options[0]?.changes));
   assert.ok(Array.isArray(options[0]?.warnings));
   assert.equal("meta" in (options[0] ?? {}), false);
@@ -295,11 +317,18 @@ test("single-move patches remain backward compatible in preview and suggest", as
   );
   assert.equal(suggested.status, "ready");
   if (suggested.status !== "ready") return;
+  assert.equal(suggested.version, 2);
+  if (suggested.version !== 2) return;
   const afterSlot = suggested.options[0]!.afterSlot;
   assert.equal(afterSlot.moves[3]?.id, "sleeppowder");
   assert.equal(afterSlot.moves[0]?.id, "protect");
   assert.equal(afterSlot.moves[1]?.id, "sludgebomb");
   assert.equal(afterSlot.moves[2]?.id, "gigadrain");
+  const option = suggested.options[0]!;
+  assert.equal(option.slotReset, false);
+  assert.deepEqual(option.effects, [
+    { field: "moves[4]", before: null, after: { id: "sleeppowder" } },
+  ]);
 });
 
 test("species replacement resets the slot before applying a full moveset or explicit fields", async () => {
@@ -344,6 +373,8 @@ test("species replacement resets the slot before applying a full moveset or expl
   );
   assert.equal(suggested.status, "ready");
   if (suggested.status !== "ready") return;
+  assert.equal(suggested.version, 2);
+  if (suggested.version !== 2) return;
   assert.equal(JSON.stringify(suggested.base.roster), originalJson);
   const [resetOption, overrideOption] = suggested.options;
   assert.ok(resetOption && overrideOption);
@@ -368,6 +399,23 @@ test("species replacement resets the slot before applying a full moveset or expl
   );
   assert.ok(resetOption.changes.some((change) => /Replace Venusaur with Whimsicott/i.test(change)));
 
+  assert.equal(resetOption.slotReset, true);
+  const resetSpeciesEffect = resetOption.effects.find((effect) => effect.field === "species");
+  assert.ok(resetSpeciesEffect);
+  if (resetSpeciesEffect?.field === "species") {
+    assert.equal(resetSpeciesEffect.before, "venusaur");
+    assert.equal(resetSpeciesEffect.after, "whimsicott");
+  }
+  for (let index = 1; index <= 4; index += 1) {
+    const moveEffect = resetOption.effects.find((effect) => effect.field === `moves[${index}]`);
+    if (whimsicottMoves[index - 1] === null) {
+      assert.equal(moveEffect, undefined);
+    } else {
+      assert.ok(moveEffect, `expected an effect for moves[${index}]`);
+      assert.equal(moveEffect!.before, null);
+    }
+  }
+
   const overrideSlot = overrideOption.afterSlot;
   assert.equal(overrideSlot.id, "whimsicott");
   assert.equal(overrideSlot.ability?.id, "prankster");
@@ -383,6 +431,40 @@ test("species replacement resets the slot before applying a full moveset or expl
     whimsicottMoves,
   );
   assert.ok(overrideOption.changes.some((change) => /Set ability to Prankster/i.test(change)));
+
+  assert.equal(overrideOption.slotReset, true);
+  const overrideSpeciesEffect = overrideOption.effects.find((effect) => effect.field === "species");
+  assert.ok(overrideSpeciesEffect);
+  if (overrideSpeciesEffect?.field === "species") {
+    assert.equal(overrideSpeciesEffect.before, "venusaur");
+    assert.equal(overrideSpeciesEffect.after, "whimsicott");
+  }
+  const overrideAbilityEffect = overrideOption.effects.find((effect) => effect.field === "ability");
+  assert.ok(overrideAbilityEffect);
+  if (overrideAbilityEffect?.field === "ability") {
+    assert.equal(overrideAbilityEffect.before, null);
+    assert.deepEqual(overrideAbilityEffect.after, { id: "prankster" });
+  }
+  const overrideItemEffect = overrideOption.effects.find((effect) => effect.field === "item");
+  assert.ok(overrideItemEffect);
+  if (overrideItemEffect?.field === "item") {
+    assert.equal(overrideItemEffect.before, null);
+    assert.deepEqual(overrideItemEffect.after, { id: "focussash" });
+  }
+  const overrideNatureEffect = overrideOption.effects.find((effect) => effect.field === "nature");
+  assert.ok(overrideNatureEffect);
+  if (overrideNatureEffect?.field === "nature") {
+    assert.equal(overrideNatureEffect.before, "hardy");
+    assert.equal(overrideNatureEffect.after, "timid");
+  }
+  const overrideHpEffect = overrideOption.effects.find((effect) => effect.field === "points.hp");
+  assert.ok(overrideHpEffect);
+  if (overrideHpEffect?.field === "points.hp") {
+    assert.equal(overrideHpEffect.before, 0);
+    assert.equal(overrideHpEffect.after, 32);
+  }
+  const overrideAtkEffect = overrideOption.effects.find((effect) => effect.field === "points.atk");
+  assert.equal(overrideAtkEffect, undefined);
   assert.equal(JSON.stringify(context.roster), originalJson);
 });
 
@@ -405,6 +487,11 @@ test("incomplete baseline teams and partial new sets are accepted with warnings"
   assert.equal(baselineResult.options[0]?.afterSlot.ability, null);
   assert.equal(baselineResult.options[0]?.afterSlot.moves[0], null);
   assert.ok(baselineResult.options[0]!.warnings.length > 0);
+  assert.equal(baselineResult.version, 2);
+  if (baselineResult.version !== 2) return;
+  const baselineOption = baselineResult.options[0]!;
+  assert.equal(baselineOption.slotReset, false);
+  assert.deepEqual(baselineOption.effects, [{ field: "nature", before: "hardy", after: "bold" }]);
 
   const sparseContext = doublesContext(makeRoster([canonicalSlot(makeSlot("Venusaur"))]));
   const added = await suggestTeamChange(
@@ -425,6 +512,12 @@ test("incomplete baseline teams and partial new sets are accepted with warnings"
   assert.equal(addedSlot.nature, "hardy");
   assert.deepEqual(addedSlot.moves, [null, null, null, null]);
   assert.ok(added.options[0]!.warnings.length > 0);
+  assert.equal(added.version, 2);
+  if (added.version !== 2) return;
+  assert.equal(added.options[0]!.slotReset, true);
+  assert.deepEqual(added.options[0]!.effects, [
+    { field: "species", before: null, after: "whimsicott" },
+  ]);
 });
 
 test("suggest rejects when the shared deadline expires before post-patch legality inspection", async () => {

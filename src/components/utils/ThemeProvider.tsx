@@ -1,4 +1,5 @@
 import { authClient } from "#vgclaw/lib/auth-client.ts";
+import { queryKeyRoots, queryKeys } from "#vgclaw/lib/query-keys.ts";
 import { getThemePreference, setThemePreference } from "#vgclaw/lib/theme/server.ts";
 import {
   DEFAULT_THEME_ID,
@@ -7,7 +8,7 @@ import {
   type ThemeId,
 } from "#vgclaw/lib/themes.ts";
 import { createTheme, MantineProvider } from "@mantine/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   createContext,
@@ -68,11 +69,10 @@ function ThemeAccountScope({
 }: Readonly<ThemeAccountScopeProps>) {
   const queryClient = useQueryClient();
   const isMountedRef = useRef(true);
-  const opIdRef = useRef(0);
+  const isSaveInFlightRef = useRef(false);
   const mutationEpochRef = useRef(0);
 
   const [optimisticTheme, setOptimisticTheme] = useState<ThemeId | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -84,8 +84,19 @@ function ThemeAccountScope({
 
   const isSignedIn = !isSessionPending && userId !== null;
 
+  const saveThemeMutation = useMutation({
+    mutationFn: async (theme: ThemeId) => {
+      const saved = await saveThemePreference({ data: { theme } });
+      return parseThemeId(saved.theme);
+    },
+  });
+
+  const isSaving = saveThemeMutation.isPending;
+
+  const themeQueryKey = userId ? queryKeys.themePreference(userId) : queryKeyRoots.themePreference;
+
   const themeQuery = useQuery({
-    queryKey: ["theme-preference", userId],
+    queryKey: themeQueryKey,
     queryFn: async ({ signal }) => {
       const readEpoch = mutationEpochRef.current;
       const result = await fetchThemePreference();
@@ -134,7 +145,7 @@ function ThemeAccountScope({
 
   const selectTheme = useCallback(
     async (nextTheme: ThemeId): Promise<boolean> => {
-      if (!userId || !isPreferenceReady || isSaving) {
+      if (!userId || !isPreferenceReady || isSaveInFlightRef.current) {
         return false;
       }
 
@@ -143,29 +154,27 @@ function ThemeAccountScope({
         return true;
       }
 
-      const opId = ++opIdRef.current;
+      const themeKey = queryKeys.themePreference(userId);
       mutationEpochRef.current += 1;
-
       setSaveError(null);
-      setIsSaving(true);
       setOptimisticTheme(nextTheme);
+      isSaveInFlightRef.current = true;
 
       // Cancel any in-flight preference GET so an older read cannot overwrite our write
-      await queryClient.cancelQueries({ queryKey: ["theme-preference", userId] });
+      await queryClient.cancelQueries({ queryKey: themeKey });
 
       try {
-        const saved = await saveThemePreference({ data: { theme: nextTheme } });
-        const confirmedTheme = parseThemeId(saved.theme);
+        const confirmedTheme = await saveThemeMutation.mutateAsync(nextTheme);
 
-        if (!isMountedRef.current || opIdRef.current !== opId) {
+        if (!isMountedRef.current) {
           return false;
         }
 
-        queryClient.setQueryData(["theme-preference", userId], { theme: confirmedTheme });
+        queryClient.setQueryData(themeKey, { theme: confirmedTheme });
         setOptimisticTheme(null);
         return true;
       } catch (error) {
-        if (!isMountedRef.current || opIdRef.current !== opId) {
+        if (!isMountedRef.current) {
           return false;
         }
 
@@ -177,12 +186,10 @@ function ThemeAccountScope({
         );
         return false;
       } finally {
-        if (isMountedRef.current && opIdRef.current === opId) {
-          setIsSaving(false);
-        }
+        isSaveInFlightRef.current = false;
       }
     },
-    [activeTheme, isPreferenceReady, isSaving, queryClient, saveThemePreference, userId],
+    [activeTheme, isPreferenceReady, queryClient, saveThemeMutation, userId],
   );
 
   const mantineTheme = useMemo(() => {

@@ -476,10 +476,10 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
   const suggestTeamChangeDef = toolDefinition({
     name: suggestToolName,
     description:
-      "Offer one to three verified alternative patches for the same single slot 1-6 as applyable suggestion buttons on the server-bound roster. " +
-      "Each option uses the same original snapshot and fully resolves references with canonical roster IDs; changing species resets the slot before applying explicit patch fields, and patch.moves replaces all four moves atomically (mutually exclusive with patch.move). " +
+      "Offer one to three verified alternative changes for the same single slot 1-6 as applyable suggestion buttons on the server-bound roster: replace one move or the full four-move set, swap the species (which resets the slot like the editor before applying explicit patch fields), or set the ability, held item, nature, or stat points. " +
+      "Each option uses the same original snapshot and fully resolves references with canonical roster IDs; patch.moves replaces all four moves atomically (mutually exclusive with patch.move). " +
       "Rejects any option with invalid references, an empty or no-op change, or a newly introduced known legality error; incomplete baseline teams are accepted. " +
-      "Returns a versioned ready group with original base snapshot, normalized afterSlot, concise change summaries, and warnings, or a structured rejected result with no partial options. " +
+      "Returns a versioned ready group with the original base snapshot, per-change effect records, normalized resulting slots, concise change summaries, and warnings, or a structured rejected result with no partial options. " +
       "Never writes or applies changes; reference checks do not establish current regulation legality.",
     inputSchema: suggestTeamChangeInputSchema,
     outputSchema: suggestOutputSchema,

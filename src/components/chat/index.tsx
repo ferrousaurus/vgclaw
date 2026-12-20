@@ -1,38 +1,31 @@
 import classes from "#vgclaw/components/chat/Chat.module.css";
+import {
+  useChatSession,
+  type TeamAdvisorContext,
+  type TeamChatRef,
+} from "#vgclaw/components/chat/ChatSession.tsx";
 import SuggestionButtons, {
   extractMessageDisplayItems,
   type AppliedSuggestionAck,
 } from "#vgclaw/components/chat/SuggestionButtons.tsx";
-import type { AdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
 import {
   getSuggestionState,
   type SuggestionGroup,
   type TeamSuggestionControls,
 } from "#vgclaw/lib/teams/advisor-suggest.ts";
-import { getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
 import { Typography } from "@mantine/core";
-import { clientTools, fetchServerSentEvents, type UIMessage, useChat } from "@tanstack/ai-react";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ENV } from "varlock/env";
 
-export type TeamAdvisorContext = AdvisorContext;
-
-export type TeamChatRef = {
-  teamId: string;
-  chatId: string;
-};
+export type { TeamAdvisorContext, TeamChatRef } from "#vgclaw/components/chat/ChatSession.tsx";
 
 export type ChatProps = {
-  threadId: string;
-  initialMessages?: Array<UIMessage>;
   className?: string;
   emptyHint?: string;
   teamAdvisor?: TeamAdvisorContext;
   teamChat?: TeamChatRef;
   teamSuggestions?: TeamSuggestionControls;
-  onLoadingChange?: (isLoading: boolean) => void;
 };
 
 function formatAppliedStatus(
@@ -48,96 +41,22 @@ function formatAppliedStatus(
   return `Applied to Slot ${slot} in editor.`;
 }
 
-// Read-only tool factory: binds an execute that reads the latest advisor
-// context from a mutable closure slot updated in an effect, so the client tool
-// never holds a stale snapshot of the editor state and no ref is read during render.
-function createAdvisorTools() {
-  let latestAdvisor: TeamAdvisorContext | undefined;
-  return {
-    tools: clientTools(
-      getCurrentTeamToolDef.client(() => {
-        if (latestAdvisor === undefined) {
-          throw new Error("The team editor is not available right now.");
-        }
-        return latestAdvisor;
-      }),
-    ),
-    setAdvisor(next: TeamAdvisorContext | undefined) {
-      latestAdvisor = next;
-    },
-  };
-}
-
 export default function Chat({
-  threadId,
-  initialMessages,
   className,
   emptyHint,
   teamAdvisor,
   teamChat,
   teamSuggestions,
-  onLoadingChange,
 }: Readonly<ChatProps>) {
   const [input, setInput] = useState("");
   const [lastAppliedAttempt, setLastAppliedAttempt] = useState<AppliedSuggestionAck | null>(null);
   const inputId = useId();
   const logRef = useRef<HTMLDivElement>(null);
 
-  // Latest advisor context, reachable from callbacks that can run long after
-  // the current render (client tool executions, queued sends, auto
-  // continuations), so the tool always reports the in-editor roster including
-  // unsaved edits instead of a snapshot captured when Chat mounted.
-  const advisorRef = useRef<TeamAdvisorContext | undefined>(teamAdvisor);
-  useEffect(() => {
-    advisorRef.current = teamAdvisor;
-  }, [teamAdvisor]);
-
-  // Created once when teamAdvisor is available: the execute closure reads from
-  // latestAdvisor, which is kept current by the effect below. Only the team
-  // page passes teamAdvisor, so the tool is not declared on general chat threads.
-  const hasTeamAdvisor = teamAdvisor !== undefined;
-  const advisorToolBinding = useMemo(
-    () => (hasTeamAdvisor ? createAdvisorTools() : undefined),
-    [hasTeamAdvisor],
-  );
-  const advisorTools = advisorToolBinding?.tools;
-  useEffect(() => {
-    advisorToolBinding?.setAdvisor(teamAdvisor);
-  }, [advisorToolBinding, teamAdvisor]);
-
-  // Hook-level forwardedProps are merged into every run's request body,
-  // including the auto-continuation run that follows a client tool result
-  // (a per-message body only covers the message that carried it). The server
-  // validates the roster as well as the format on every request. Server tools
-  // can therefore analyze unsaved edits without loading a persisted team.
-  const forwardedProps = useMemo(() => {
-    if (teamAdvisor === undefined && teamChat === undefined) {
-      return undefined;
-    }
-    return {
-      ...(teamAdvisor !== undefined ? teamAdvisor : {}),
-      ...(teamChat !== undefined ? { teamChat } : {}),
-    };
-  }, [teamAdvisor, teamChat]);
-
-  const { messages, sendMessage, isLoading, error, stop } = useChat({
-    connection: fetchServerSentEvents("/api/chat", {
-      headers: {
-        "X-Model": ENV.OPENROUTER_DEFAULT_MODEL,
-      },
-    }),
-    threadId,
-    ...(initialMessages !== undefined ? { initialMessages } : {}),
-    ...(advisorTools !== undefined ? { tools: advisorTools } : {}),
-    ...(forwardedProps !== undefined ? { forwardedProps } : {}),
-  });
-
-  useEffect(() => {
-    onLoadingChange?.(isLoading);
-    return () => {
-      onLoadingChange?.(false);
-    };
-  }, [isLoading, onLoadingChange]);
+  // The chat session (messages, streaming state, send/stop) is owned by the
+  // enclosing ChatSessionProvider, so loading state has a single owner instead
+  // of being mirrored into the parent through a callback.
+  const { messages, sendMessage, isLoading, error, stop } = useChatSession();
 
   const isBlank = input.trim() === "";
 
@@ -167,7 +86,7 @@ export default function Chat({
 
   function handleAttemptApply(toolCallId: string, group: SuggestionGroup, optionIndex: number) {
     if (isLoading || error || !teamSuggestions) return;
-    if (getSuggestionState(group, optionIndex, advisorRef.current) !== "ready") return;
+    if (getSuggestionState(group, optionIndex, teamAdvisor) !== "ready") return;
     const option = group.options[optionIndex];
     if (!option) return;
 
@@ -351,11 +270,10 @@ export default function Chat({
             return;
           }
 
-          const advisor = advisorRef.current;
           const body =
-            advisor !== undefined || teamChat !== undefined
+            teamAdvisor !== undefined || teamChat !== undefined
               ? {
-                  ...(advisor !== undefined ? advisor : {}),
+                  ...(teamAdvisor !== undefined ? teamAdvisor : {}),
                   ...(teamChat !== undefined ? { teamChat } : {}),
                 }
               : undefined;

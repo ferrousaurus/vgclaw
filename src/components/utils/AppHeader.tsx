@@ -1,10 +1,10 @@
-import { getAccountStatus } from "#vgclaw/lib/admin/server.ts";
 import { authClient } from "#vgclaw/lib/auth-client.ts";
+import { accountStatusOptions } from "#vgclaw/lib/queries.ts";
+import { queryKeyRoots } from "#vgclaw/lib/query-keys.ts";
 import { Alert, Avatar, Button, Loader, Menu, Text, UnstyledButton } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import AdminModal from "./AdminModal.tsx";
 import classes from "./AppHeader.module.css";
@@ -17,7 +17,6 @@ export default function AppHeader() {
   const { data: session, isPending: isSessionPending } = authClient.useSession();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const getAccountStatusFn = useServerFn(getAccountStatus);
 
   const [modal, setModal] = useState<null | ModalId>(null);
 
@@ -34,22 +33,43 @@ export default function AppHeader() {
   }
 
   function handleClickOpenThemeModal() {
-    setModal("AUTH");
+    setModal("THEME");
   }
 
   const [menuOpened, { close: closeMenu, open: openMenu }] = useDisclosure();
-  const [isSigningOut, { close: closeIsSigningOut, open: openIsSigningOut }] = useDisclosure();
-  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   const user = session?.user ?? null;
   const displayName = user ? user.name?.trim() || user.email : "";
 
   const accountStatusQuery = useQuery({
-    queryKey: ["account-status", user?.id ?? null],
-    queryFn: () => getAccountStatusFn(),
+    ...accountStatusOptions(user?.id ?? null),
     enabled: !isSessionPending && user !== null,
-    retry: 1,
   });
+
+  const signOutMutation = useMutation({
+    mutationFn: async () => {
+      const result = await authClient.signOut();
+      if (result?.error) {
+        throw new Error(result.error.message || "Unable to sign out. Please try again.");
+      }
+    },
+    onSuccess: () => {
+      closeMenu();
+      handleCloseModal();
+      queryClient.removeQueries({ queryKey: queryKeyRoots.accountStatus });
+      queryClient.removeQueries({ queryKey: queryKeyRoots.admin });
+      queryClient.removeQueries({ queryKey: queryKeyRoots.themePreference });
+      queryClient.removeQueries({ queryKey: queryKeyRoots.teams });
+      void router.invalidate();
+    },
+  });
+
+  const isSigningOut = signOutMutation.isPending;
+  const signOutError = signOutMutation.isError
+    ? signOutMutation.error instanceof Error && signOutMutation.error.message
+      ? signOutMutation.error.message
+      : "Unable to sign out. Please try again."
+    : null;
 
   const accountStatus =
     user !== null && accountStatusQuery.isSuccess ? accountStatusQuery.data : null;
@@ -60,32 +80,11 @@ export default function AppHeader() {
       ? accountStatus.discordUsername
       : null;
 
-  async function handleSignOut() {
+  function handleSignOut() {
     if (isSigningOut) return;
 
-    setSignOutError(null);
-    openIsSigningOut();
-
-    try {
-      const result = await authClient.signOut();
-      if (result?.error) {
-        setSignOutError(result.error.message || "Unable to sign out. Please try again.");
-        return;
-      }
-      closeMenu();
-      handleCloseModal();
-      handleCloseModal();
-      queryClient.removeQueries({ queryKey: ["account-status"] });
-      queryClient.removeQueries({ queryKey: ["admin"] });
-      queryClient.removeQueries({ queryKey: ["theme-preference"] });
-      await router.invalidate();
-    } catch (error) {
-      setSignOutError(
-        error instanceof Error ? error.message : "Unable to sign out. Please try again.",
-      );
-    } finally {
-      closeIsSigningOut();
-    }
+    signOutMutation.reset();
+    signOutMutation.mutate();
   }
 
   return (
@@ -134,7 +133,7 @@ export default function AppHeader() {
                   closeMenu();
                 }
                 if (!opened) {
-                  setSignOutError(null);
+                  signOutMutation.reset();
                 }
               }
             }}
