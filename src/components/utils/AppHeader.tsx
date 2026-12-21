@@ -9,9 +9,10 @@ import { useState } from "react";
 import AdminModal from "./AdminModal.tsx";
 import classes from "./AppHeader.module.css";
 import AuthModal from "./AuthModal.tsx";
+import ModelModal from "./ModelModal.tsx";
 import ThemeModal from "./ThemeModal.tsx";
 
-type ModalId = "AUTH" | "ADMIN" | "THEME";
+type ModalId = "AUTH" | "ADMIN" | "MODEL" | "THEME";
 
 function getSignOutError(error: unknown): string {
   if (error instanceof Error && error.message) {
@@ -34,6 +35,7 @@ type AccountStatusData =
 
 type AccountStatusDetails = {
   isPendingApproval: boolean;
+  isApproved: boolean;
   isAdmin: boolean;
   discordUsername: string | null;
 };
@@ -69,10 +71,11 @@ function getAccountStatusDetails(
     data === undefined ||
     data.status === "unauthenticated"
   ) {
-    return { isPendingApproval: false, isAdmin: false, discordUsername: null };
+    return { isPendingApproval: false, isApproved: false, isAdmin: false, discordUsername: null };
   }
   return {
     isPendingApproval: data.status === "pending",
+    isApproved: data.status === "approved",
     isAdmin: data.status === "approved" && data.isAdmin === true,
     discordUsername: data.discordUsername,
   };
@@ -127,6 +130,7 @@ type AccountMenuDropdownProps = {
   userEmail: string;
   discordUsername: string | null;
   isPendingApproval: boolean;
+  isApproved: boolean;
   isAdmin: boolean;
   isSigningOut: boolean;
   signOutError: string | null;
@@ -134,6 +138,7 @@ type AccountMenuDropdownProps = {
   isStatusError: boolean;
   onRefetchStatus: () => void;
   onOpenThemeModal: () => void;
+  onOpenModelModal: () => void;
   onOpenAdminModal: () => void;
   onCloseMenu: () => void;
   onSignOut: () => void;
@@ -144,6 +149,7 @@ function AccountMenuDropdown({
   userEmail,
   discordUsername,
   isPendingApproval,
+  isApproved,
   isAdmin,
   isSigningOut,
   signOutError,
@@ -151,6 +157,7 @@ function AccountMenuDropdown({
   isStatusError,
   onRefetchStatus,
   onOpenThemeModal,
+  onOpenModelModal,
   onOpenAdminModal,
   onCloseMenu,
   onSignOut,
@@ -217,6 +224,17 @@ function AccountMenuDropdown({
         THEME
       </Menu.Item>
 
+      {isApproved && (
+        <Menu.Item
+          onClick={() => {
+            onCloseMenu();
+            onOpenModelModal();
+          }}
+        >
+          CHAT MODEL
+        </Menu.Item>
+      )}
+
       {isAdmin && (
         <>
           <Menu.Divider />
@@ -257,6 +275,7 @@ type AccountMenuProps = {
   | "userName"
   | "userEmail"
   | "discordUsername"
+  | "isApproved"
   | "isAdmin"
   | "isSigningOut"
   | "signOutError"
@@ -264,6 +283,7 @@ type AccountMenuProps = {
   | "isStatusError"
   | "onRefetchStatus"
   | "onOpenThemeModal"
+  | "onOpenModelModal"
   | "onOpenAdminModal"
   | "onCloseMenu"
   | "onSignOut"
@@ -345,6 +365,10 @@ export default function AppHeader() {
     setModal("ADMIN");
   }
 
+  function handleClickOpenModelModal() {
+    setModal("MODEL");
+  }
+
   function handleClickOpenThemeModal() {
     setModal("THEME");
   }
@@ -376,7 +400,7 @@ export default function AppHeader() {
   const isSigningOut = signOutMutation.isPending;
   const signOutError = getSignOutErrorText(signOutMutation.isError, signOutMutation.error);
 
-  const { isPendingApproval, isAdmin, discordUsername } = getAccountStatusDetails(
+  const { isPendingApproval, isApproved, isAdmin, discordUsername } = getAccountStatusDetails(
     user !== null,
     accountStatusQuery.isSuccess,
     accountStatusQuery.data,
@@ -440,6 +464,7 @@ export default function AppHeader() {
           userName={getAccountMenuName(user)}
           userEmail={getAccountMenuEmail(user)}
           discordUsername={discordUsername}
+          isApproved={isApproved}
           isAdmin={isAdmin}
           isSigningOut={isSigningOut}
           signOutError={signOutError}
@@ -447,6 +472,7 @@ export default function AppHeader() {
           isStatusError={accountStatusQuery.isError}
           onRefetchStatus={() => void accountStatusQuery.refetch()}
           onOpenThemeModal={handleClickOpenThemeModal}
+          onOpenModelModal={handleClickOpenModelModal}
           onOpenAdminModal={handleClickOpenAdminModal}
           onCloseMenu={closeMenu}
           onSignOut={handleSignOut}
@@ -455,6 +481,7 @@ export default function AppHeader() {
 
       <AuthModal opened={modal === "AUTH"} onClose={() => handleCloseModal()} />
       <ThemeModal opened={user !== null && modal === "THEME"} onClose={() => handleCloseModal()} />
+      <ModelModal opened={isApproved && modal === "MODEL"} onClose={() => handleCloseModal()} />
       <AdminModal opened={isAdmin && modal === "ADMIN"} onClose={() => handleCloseModal()} />
     </>
   );
