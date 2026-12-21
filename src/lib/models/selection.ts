@@ -36,8 +36,10 @@ export async function getMyChatModelsForCaller(
     return { status: "pending" };
   }
 
-  const models = await store.listGrantedActive(access.id);
-  const selection = await store.readSelection(access.id);
+  const [models, selection] = await Promise.all([
+    store.listGrantedActive(access.id),
+    store.readSelection(access.id),
+  ]);
   return { status: "ok", models, selection: selection?.modelId ?? null };
 }
 
