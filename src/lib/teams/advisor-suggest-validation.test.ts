@@ -23,10 +23,14 @@ import {
 test("versioned groups survive JSON storage and v2 effects must be consistent", () => {
   const group = quashToEncoreGroup();
   assert.deepEqual(
-    // eslint-disable-next-line unicorn/prefer-structured-clone -- deliberately asserts JSON storage round-trip normalization
+    /* eslint-disable unicorn/prefer-structured-clone -- deliberately asserts JSON storage round-trip normalization */
+    // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone -- deliberately asserts JSON storage round-trip normalization
     suggestionGroupSchema.parse(JSON.parse(JSON.stringify(group))),
-    // eslint-disable-next-line unicorn/prefer-structured-clone -- deliberately asserts JSON storage round-trip normalization
+    /* eslint-enable unicorn/prefer-structured-clone */
+    /* eslint-disable unicorn/prefer-structured-clone -- deliberately asserts JSON storage round-trip normalization */
+    // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone -- deliberately asserts JSON storage round-trip normalization
     JSON.parse(JSON.stringify(group)),
+    /* eslint-enable unicorn/prefer-structured-clone */
   );
   assert.equal(suggestionGroupSchema.safeParse(v1Group()).success, true);
   assert.equal(suggestionGroupSchema.safeParse({ ...group, version: 3 }).success, false);

@@ -56,8 +56,10 @@ test("delivered text and completed replies are saved by the final flush and relo
     }
   }
   assert.deepEqual(delivered, reply);
-  // eslint-disable-next-line unicorn/prefer-structured-clone -- deliberately reloads through JSON to simulate persisted messages
+  /* eslint-disable unicorn/prefer-structured-clone -- deliberately reloads through JSON to simulate persisted messages */
+  // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone -- deliberately reloads through JSON to simulate persisted messages
   const reloaded = JSON.parse(JSON.stringify(stored));
+  /* eslint-enable unicorn/prefer-structured-clone */
   const roundTrip = await roundTripMessages(reloaded);
   assert.deepEqual(
     roundTrip.map(({ id }) => id),
@@ -257,8 +259,10 @@ test("suggestion buttons are persisted before delivery and survive reload and wi
       assert.ok(JSON.stringify(stored).includes("Add Feraligatr with this moveset"));
     }
   }
-  // eslint-disable-next-line unicorn/prefer-structured-clone -- deliberately reloads through JSON to simulate persisted messages
+  /* eslint-disable unicorn/prefer-structured-clone -- deliberately reloads through JSON to simulate persisted messages */
+  // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone -- deliberately reloads through JSON to simulate persisted messages
   const reloaded = await roundTripMessages(JSON.parse(JSON.stringify(stored)));
+  /* eslint-enable unicorn/prefer-structured-clone */
   const call = reloaded
     .flatMap((message) => message.parts)
     .find((part) => part.type === "tool-call" && part.id === "suggestion");
