@@ -77,3 +77,58 @@ every importer loads it dynamically
   constant each; tuning is a one-line edit.
 - **Follow-ups:** VG-039 and VG-040 already cover the adjacent client work;
   anything else discovered becomes a new `grooming` ticket.
+
+## Completion log
+
+Date: 2026-12-21. Branch: `VG-011-redis-client-resilience`.
+
+### What changed
+
+- `src/lib/redis/client.ts`: added the named export
+  `createRedisClient(url: string | undefined)`. It throws an `Error` that
+  names `REDIS_URL` when the URL is missing, empty, or only spaces. It attaches
+  an `error` listener that logs each connection error once through
+  `console.error`. It sets a `retryStrategy` that allows at most 3 reconnects,
+  with delays of 200 ms, 400 ms, and 800 ms (doubling from 200 ms, capped at
+  1000 ms), then returns `null` to stop the loop. The default export is still
+  the eagerly connected client built from `ENV.REDIS_URL`; `lazyConnect` is
+  not used. The three dynamic importers were not changed.
+- `src/lib/redis/client.test.ts`: new focused test. It sets a dummy
+  `REDIS_URL` and imports the module dynamically, then checks that
+  `createRedisClient(undefined)`, `createRedisClient("")`, and
+  `createRedisClient("   ")` throw an error whose message names `REDIS_URL`,
+  and that `createRedisClient("redis://127.0.0.1:6399")` builds a client
+  without throwing.
+
+### Deviations
+
+- The test also seeds a small pre-resolved varlock env blob
+  (`process.env.__VARLOCK_ENV`) with the same dummy URL next to
+  `process.env.REDIS_URL`. The module reads `ENV.REDIS_URL` at import. Under
+  `tsx` there is no Vite plugin and no loaded env, so reading `ENV` throws
+  "varlock ENV not initialized" before the client can be built. The blob gives
+  varlock the same dummy value so the import runs the real module code. This is
+  test-only setup and does not change runtime behavior.
+- The retry numbers are the ones suggested in the plan: at most 3 retries,
+  200 ms start delay, 1 s cap. With three retries the delays are 200 ms,
+  400 ms, and 800 ms.
+
+### Verification
+
+- `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/redis/client.test.ts`
+  — exit 0. 2 tests passed, 0 failed. Expected stderr shows four connection
+  errors (the first try plus three retries) from the dummy port, each logged
+  once and never as an unhandled error.
+- `pnpm lint` — exit 0.
+- `pnpm exec oxfmt src/lib/redis/client.ts src/lib/redis/client.test.ts docs/tickets/11-redis-client-resilience.md docs/plans/VG-011-redis-client-resilience.md`
+  — exit 0.
+
+### Pending manual checks
+
+These need a real environment and are left for the developer:
+
+- Boot with every env var except `REDIS_URL`: the failure is immediate and
+  clear. Readiness reports redis unhealthy with the named error. There is no
+  hang and no retry loop.
+- Kill Redis mid-run: the error is logged once per reconnect cycle and is
+  never thrown as an unhandled error.
