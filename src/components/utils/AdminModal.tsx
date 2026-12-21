@@ -1,4 +1,10 @@
-import { approveUser, promoteUser } from "#vgclaw/lib/admin/server.ts";
+import {
+  approveUser,
+  getUserChatCaps,
+  promoteUser,
+  setUserChatCaps,
+} from "#vgclaw/lib/admin/server.ts";
+import { centsToDollars, DEFAULT_CHAT_CAPS, dollarsToCents } from "#vgclaw/lib/chats/caps.ts";
 import { adminPendingUsersOptions } from "#vgclaw/lib/queries.ts";
 import { queryKeyRoots, queryKeys } from "#vgclaw/lib/query-keys.ts";
 import { Alert, Button, Loader, Modal, Stack, TextInput } from "@mantine/core";
@@ -31,11 +37,24 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
   const queryClient = useQueryClient();
   const approveUserFn = useServerFn(approveUser);
   const promoteUserFn = useServerFn(promoteUser);
+  const getUserChatCapsFn = useServerFn(getUserChatCaps);
+  const setUserChatCapsFn = useServerFn(setUserChatCaps);
 
   const [approveFeedback, setApproveFeedback] = useState<FeedbackState>(null);
 
   const [discordUsername, setDiscordUsername] = useState("");
   const [promoteFeedback, setPromoteFeedback] = useState<FeedbackState>(null);
+
+  const [capsLookupUsername, setCapsLookupUsername] = useState("");
+  const [capsFeedback, setCapsFeedback] = useState<FeedbackState>(null);
+  const [capsTarget, setCapsTarget] = useState<{
+    id: string;
+    label: string;
+    isDefault: boolean;
+  } | null>(null);
+  const [capsRateInput, setCapsRateInput] = useState("");
+  const [capsSpendInput, setCapsSpendInput] = useState("");
+  const [capsConcurrentInput, setCapsConcurrentInput] = useState("");
 
   const pendingUsersQuery = useQuery({
     ...adminPendingUsersOptions(),
@@ -146,16 +165,140 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
     },
   });
 
+  const loadCapsMutation = useMutation({
+    mutationFn: async ({ discordUsername }: { discordUsername: string }) => {
+      const result = await getUserChatCapsFn({ data: { discordUsername } });
+
+      if (result.status === "ok") {
+        return result;
+      }
+
+      if (result.status === "forbidden") {
+        throw new AdminActionError(
+          "You do not have admin permission to view chat caps.",
+          "forbidden",
+        );
+      }
+
+      if (result.status === "ambiguous") {
+        throw new AdminActionError(
+          "More than one account matched that Discord username. Verify the exact username before retrying.",
+          "ambiguous",
+        );
+      }
+
+      throw new AdminActionError(
+        "No matching user was found. Make sure you entered their Discord username (not display name) and that they have signed in at least once.",
+        "not_found",
+      );
+    },
+    onSuccess: (result) => {
+      setCapsFeedback(null);
+      setCapsTarget({
+        id: result.user.id,
+        label: result.user.discordUsername ? `@${result.user.discordUsername}` : result.user.name,
+        isDefault: result.isDefault,
+      });
+      setCapsRateInput(String(result.caps.ratePerMinute));
+      setCapsSpendInput(centsToDollars(result.caps.dailySpendCapCents));
+      setCapsConcurrentInput(String(result.caps.maxConcurrentStreams));
+    },
+    onError: async (error) => {
+      setCapsTarget(null);
+
+      if (error instanceof AdminActionError) {
+        setCapsFeedback({ kind: "error", message: error.message });
+
+        if (error.outcome === "forbidden") {
+          await queryClient.invalidateQueries({ queryKey: queryKeyRoots.accountStatus });
+        }
+        return;
+      }
+
+      setCapsFeedback({
+        kind: "error",
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : "Unable to load chat caps. Please try again.",
+      });
+    },
+  });
+
+  const saveCapsMutation = useMutation({
+    mutationFn: async ({
+      userId,
+      ratePerMinute,
+      dailySpendCapCents,
+      maxConcurrentStreams,
+    }: {
+      userId: string;
+      label: string;
+      ratePerMinute: number;
+      dailySpendCapCents: number;
+      maxConcurrentStreams: number;
+    }) => {
+      const result = await setUserChatCapsFn({
+        data: { userId, ratePerMinute, dailySpendCapCents, maxConcurrentStreams },
+      });
+
+      if (result.status === "ok") {
+        return result;
+      }
+
+      if (result.status === "forbidden") {
+        throw new AdminActionError(
+          "You do not have admin permission to change chat caps.",
+          "forbidden",
+        );
+      }
+
+      throw new AdminActionError(
+        "That account could not be found. Load their caps again and retry.",
+        "not_found",
+      );
+    },
+    onSuccess: async (_result, variables) => {
+      setCapsTarget((current) => (current === null ? current : { ...current, isDefault: false }));
+      setCapsFeedback({
+        kind: "success",
+        message: `Saved chat caps for ${variables.label}. They take effect on that user's next chat request.`,
+      });
+    },
+    onError: async (error) => {
+      if (error instanceof AdminActionError) {
+        setCapsFeedback({ kind: "error", message: error.message });
+
+        if (error.outcome === "forbidden") {
+          await queryClient.invalidateQueries({ queryKey: queryKeyRoots.accountStatus });
+        }
+        return;
+      }
+
+      setCapsFeedback({
+        kind: "error",
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : "Unable to save chat caps. Please try again.",
+      });
+    },
+  });
+
   const approvingUserId = approveMutation.isPending
     ? (approveMutation.variables?.userId ?? null)
     : null;
   const isPromoting = promoteMutation.isPending;
-  const isBusy = approveMutation.isPending || promoteMutation.isPending;
+  const isLoadingCaps = loadCapsMutation.isPending;
+  const isSavingCaps = saveCapsMutation.isPending;
+  const isBusy =
+    approveMutation.isPending || promoteMutation.isPending || isLoadingCaps || isSavingCaps;
 
   function handleClose() {
     if (isBusy) return;
     setApproveFeedback(null);
     setPromoteFeedback(null);
+    setCapsFeedback(null);
     onClose();
   }
 
@@ -181,6 +324,65 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
 
     setPromoteFeedback(null);
     promoteMutation.mutate({ discordUsername: trimmedUsername });
+  }
+
+  function handleLoadCaps(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isLoadingCaps) return;
+
+    const trimmedUsername = capsLookupUsername.trim();
+    if (!trimmedUsername) {
+      setCapsFeedback({
+        kind: "error",
+        message: "Enter a Discord username before loading chat caps.",
+      });
+      return;
+    }
+
+    setCapsFeedback(null);
+    loadCapsMutation.mutate({ discordUsername: trimmedUsername });
+  }
+
+  function handleSaveCaps(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSavingCaps || capsTarget === null) return;
+
+    const ratePerMinute = Number(capsRateInput.trim());
+    const maxConcurrentStreams = Number(capsConcurrentInput.trim());
+    const dailySpendCapCents = dollarsToCents(capsSpendInput);
+
+    if (!Number.isInteger(ratePerMinute) || ratePerMinute < 1) {
+      setCapsFeedback({
+        kind: "error",
+        message: "Requests per minute must be a whole number of at least 1.",
+      });
+      return;
+    }
+
+    if (dailySpendCapCents === null) {
+      setCapsFeedback({
+        kind: "error",
+        message: "Daily spend cap must be a dollar amount with at most two decimal places.",
+      });
+      return;
+    }
+
+    if (!Number.isInteger(maxConcurrentStreams) || maxConcurrentStreams < 1) {
+      setCapsFeedback({
+        kind: "error",
+        message: "Concurrent streams must be a whole number of at least 1.",
+      });
+      return;
+    }
+
+    setCapsFeedback(null);
+    saveCapsMutation.mutate({
+      userId: capsTarget.id,
+      label: capsTarget.label,
+      ratePerMinute,
+      dailySpendCapCents,
+      maxConcurrentStreams,
+    });
   }
 
   const pendingData = pendingUsersQuery.data;
@@ -324,6 +526,121 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
               </Button>
             </Stack>
           </form>
+        </section>
+
+        <section className={classes.section} aria-labelledby="admin-chat-caps-heading">
+          <div className={classes.sectionHeader}>
+            <h2 id="admin-chat-caps-heading" className={classes.sectionTitle}>
+              CHAT CAPS
+            </h2>
+          </div>
+
+          <form onSubmit={(event) => handleLoadCaps(event)} aria-busy={isLoadingCaps}>
+            <Stack gap="sm">
+              <TextInput
+                label="Discord username"
+                placeholder="e.g. trainer_red"
+                value={capsLookupUsername}
+                onChange={(event) => {
+                  setCapsLookupUsername(event.currentTarget.value);
+                  if (capsFeedback) setCapsFeedback(null);
+                }}
+                disabled={isLoadingCaps || isSavingCaps}
+                autoComplete="off"
+                description="Use their exact Discord username, not their server or display name. They must have signed in to VGClaw at least once."
+              />
+
+              <p className={classes.helpText}>
+                Defaults for a user with no override: {DEFAULT_CHAT_CAPS.ratePerMinute} requests per
+                minute, ${centsToDollars(DEFAULT_CHAT_CAPS.dailySpendCapCents)} per day, and{" "}
+                {DEFAULT_CHAT_CAPS.maxConcurrentStreams} concurrent streams. Admins have the same
+                caps as any user.
+              </p>
+
+              <Button
+                type="submit"
+                variant="default"
+                loading={isLoadingCaps}
+                disabled={isLoadingCaps || isSavingCaps || capsLookupUsername.trim().length === 0}
+              >
+                {isLoadingCaps ? "LOADING CAPS..." : "LOAD CAPS"}
+              </Button>
+            </Stack>
+          </form>
+
+          {capsFeedback && (
+            <Alert
+              className={capsFeedback.kind === "success" ? classes.successAlert : undefined}
+              role={capsFeedback.kind === "error" ? "alert" : "status"}
+              aria-live={capsFeedback.kind === "error" ? "assertive" : "polite"}
+            >
+              {capsFeedback.message}
+            </Alert>
+          )}
+
+          {capsTarget && (
+            <form onSubmit={(event) => handleSaveCaps(event)} aria-busy={isSavingCaps}>
+              <Stack gap="sm">
+                <div className={classes.capsTarget}>
+                  <span className={classes.userName}>{capsTarget.label}</span>
+                  <span className={classes.userDiscord}>
+                    {capsTarget.isDefault
+                      ? "Using default caps (no override saved)"
+                      : "Using custom caps"}
+                  </span>
+                </div>
+
+                <div className={classes.capsFields}>
+                  <TextInput
+                    label="Requests per minute"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={capsRateInput}
+                    onChange={(event) => {
+                      setCapsRateInput(event.currentTarget.value);
+                      if (capsFeedback) setCapsFeedback(null);
+                    }}
+                    disabled={isSavingCaps || isLoadingCaps}
+                    autoComplete="off"
+                  />
+                  <TextInput
+                    label="Daily spend cap (USD)"
+                    inputMode="decimal"
+                    placeholder="5.00"
+                    value={capsSpendInput}
+                    onChange={(event) => {
+                      setCapsSpendInput(event.currentTarget.value);
+                      if (capsFeedback) setCapsFeedback(null);
+                    }}
+                    disabled={isSavingCaps || isLoadingCaps}
+                    autoComplete="off"
+                  />
+                  <TextInput
+                    label="Concurrent streams"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={capsConcurrentInput}
+                    onChange={(event) => {
+                      setCapsConcurrentInput(event.currentTarget.value);
+                      if (capsFeedback) setCapsFeedback(null);
+                    }}
+                    disabled={isSavingCaps || isLoadingCaps}
+                    autoComplete="off"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  loading={isSavingCaps}
+                  disabled={isSavingCaps || isLoadingCaps}
+                >
+                  {isSavingCaps ? "SAVING..." : "SAVE CAPS"}
+                </Button>
+              </Stack>
+            </form>
+          )}
         </section>
       </Stack>
     </Modal>

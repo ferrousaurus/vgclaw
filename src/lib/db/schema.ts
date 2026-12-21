@@ -12,6 +12,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { DEFAULT_CHAT_CAPS } from "#vgclaw/lib/chats/caps.ts";
 import { battleFormats } from "#vgclaw/lib/teams/format.ts";
 import type { Roster } from "#vgclaw/lib/teams/roster.ts";
 
@@ -35,6 +36,24 @@ export const user = pgTable(
   },
   (table) => [check("user_theme_check", sql`${table.theme} in ('emerald', 'red-blue')`)],
 );
+
+export const userChatCaps = pgTable("user_chat_caps", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  ratePerMinute: integer("rate_per_minute").notNull().default(DEFAULT_CHAT_CAPS.ratePerMinute),
+  dailySpendCapCents: integer("daily_spend_cap_cents")
+    .notNull()
+    .default(DEFAULT_CHAT_CAPS.dailySpendCapCents),
+  maxConcurrentStreams: integer("max_concurrent_streams")
+    .notNull()
+    .default(DEFAULT_CHAT_CAPS.maxConcurrentStreams),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at")
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
 
 export const session = pgTable(
   "session",

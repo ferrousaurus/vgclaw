@@ -4,7 +4,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { getTableConfig, PgDialect } from "drizzle-orm/pg-core";
-import { user } from "#vgclaw/lib/db/schema.ts";
+import { user, userChatCaps } from "#vgclaw/lib/db/schema.ts";
 import { THEME_IDS } from "#vgclaw/lib/themes.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -79,4 +79,39 @@ test("latest theme migration resets every existing user theme to emerald before 
     updateIndex > -1 && updateIndex < addConstraintIndex,
     `Migration ${latest.dir} must reset themes before enforcing the new constraint`,
   );
+});
+
+test("user_chat_caps stores money as integer cents and one row per user", () => {
+  const config = getTableConfig(userChatCaps);
+  assert.equal(config.name, "user_chat_caps");
+  const columns = new Map(config.columns.map((column) => [column.name, column]));
+  assert.equal(columns.get("user_id")?.primary, true);
+  for (const name of ["rate_per_minute", "daily_spend_cap_cents", "max_concurrent_streams"]) {
+    assert.equal(columns.get(name)?.columnType, "PgInteger", `${name} must be an integer column`);
+  }
+  assert.ok(columns.has("created_at"));
+  assert.ok(columns.has("updated_at"));
+});
+
+test("the user_chat_caps migration ships migration.sql and snapshot.json together", () => {
+  const migrationDirs = fs
+    .readdirSync(drizzleDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+
+  const matches = migrationDirs.filter((dir) => {
+    const sqlPath = path.join(drizzleDir, dir, "migration.sql");
+    return (
+      fs.existsSync(sqlPath) &&
+      fs.readFileSync(sqlPath, "utf8").includes('CREATE TABLE "user_chat_caps"')
+    );
+  });
+
+  assert.equal(matches.length, 1, "Expected one user_chat_caps migration");
+  for (const dir of matches) {
+    assert.ok(
+      fs.existsSync(path.join(drizzleDir, dir, "snapshot.json")),
+      `Migration ${dir} must include snapshot.json`,
+    );
+  }
 });

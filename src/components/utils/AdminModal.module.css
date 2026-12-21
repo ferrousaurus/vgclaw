@@ -102,6 +102,22 @@
   box-shadow: var(--ui-bevel-paper);
 }
 
+.capsTarget {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  background-color: var(--ui-paper);
+  border: 2px solid var(--ui-border-subtle);
+  box-shadow: var(--ui-bevel-paper);
+}
+
+.capsFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
 @media (max-width: 480px) {
   .pendingRow {
     flex-direction: column;
