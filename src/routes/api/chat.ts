@@ -1,4 +1,5 @@
 import { getAccountAccess, type AccountAccess } from "#vgclaw/lib/account-access.ts";
+import { stampChatModelMessages } from "#vgclaw/lib/chats/attribution.ts";
 import { reconcileChatHistory } from "#vgclaw/lib/chats/history.ts";
 import {
   acquireChatStream,
@@ -60,6 +61,7 @@ type LoadedChatRequest = {
 
 type PreparedChatMessages = {
   messages: ReturnType<typeof modelMessagesToUIMessages>;
+  priorIds: ReadonlySet<string>;
   model: Extract<ChatModelResolution, { status: "ok" }>["model"];
   savedChat: Awaited<ReturnType<typeof saveOwnedTeamChat>>;
 };
@@ -136,6 +138,10 @@ async function prepareChatMessages(
     return jsonError(409, "chat_changed_reload_required");
   }
 
+  // Attribution stamps only messages created after this point, so a
+  // historical message is never restamped with the current run's model.
+  const priorIds = new Set(messages.map((message) => message.id));
+
   const modelRows = await getChatModelRows(access.id);
   const modelResult = resolveChatModel(modelRows, ENV.OPENROUTER_DEFAULT_MODEL);
   if (modelResult.status !== "ok") {
@@ -148,7 +154,7 @@ async function prepareChatMessages(
           access.id,
           teamChat.teamId,
           teamChat.chatId,
-          messages,
+          stampChatModelMessages(messages, priorIds, modelResult.model),
           storedChat.revision,
         )
       : null;
@@ -156,7 +162,7 @@ async function prepareChatMessages(
     return jsonError(409, "chat_changed_reload_required");
   }
 
-  return { messages, model: modelResult.model, savedChat };
+  return { messages, priorIds, model: modelResult.model, savedChat };
 }
 
 /** Builds the generation, persists every changed transcript before its chunk
@@ -169,7 +175,7 @@ function buildChatStream(
   release: () => Promise<void>,
 ) {
   const { params, advisor, teamChat } = loaded;
-  const { messages, model, savedChat } = prepared;
+  const { messages, priorIds, model, savedChat } = prepared;
 
   const stream = chat({
     adapter: openRouterText(model),
@@ -211,7 +217,7 @@ function buildChatStream(
           access.id,
           teamChat.teamId,
           teamChat.chatId,
-          nextMessages,
+          stampChatModelMessages(nextMessages, priorIds, model),
           revision,
         );
         if (saved === null) {
