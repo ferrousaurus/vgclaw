@@ -1,4 +1,4 @@
-import { getAccountAccess } from "#vgclaw/lib/account-access.ts";
+import { getAccountAccess, type AccountAccess } from "#vgclaw/lib/account-access.ts";
 import { reconcileChatHistory } from "#vgclaw/lib/chats/history.ts";
 import {
   acquireChatStream,
@@ -56,20 +56,186 @@ async function releaseLeaseSafely(release: () => Promise<void>): Promise<void> {
   }
 }
 
+type LoadedChatRequest = {
+  params: Awaited<ReturnType<typeof chatParamsFromRequest>>;
+  advisor: ReturnType<typeof parseAdvisorContext>;
+  teamChat: z.infer<typeof teamChatSchema> | undefined;
+  storedChat: Awaited<ReturnType<typeof getOwnedTeamChat>>;
+};
+
+type PreparedChatMessages = {
+  messages: ReturnType<typeof modelMessagesToUIMessages>;
+  model: Extract<ReturnType<typeof resolveChatModel>, { ok: true }>["model"];
+  savedChat: Awaited<ReturnType<typeof saveOwnedTeamChat>>;
+};
+
+/** Fresh authorization from the database, never from a stale session,
+ * before parsing the request body or starting a generation. */
+async function authorizeChatRequest(request: Request): Promise<AccountAccess | Response> {
+  const access = await getAccountAccess(request.headers);
+
+  if (access === null) {
+    return jsonError(401, "unauthenticated");
+  }
+
+  if (!access.approved) {
+    return jsonError(403, "pending");
+  }
+
+  return access;
+}
+
+/** Parses the request body, validates the advisor snapshot, and proves
+ * ownership of the referenced team chat. Editor state is untrusted input,
+ * not a database team identifier or an authorization grant. Tools only
+ * analyze this request's snapshot. */
+async function loadChatRequest(
+  request: Request,
+  access: AccountAccess,
+): Promise<LoadedChatRequest | Response> {
+  let params;
+  try {
+    params = await chatParamsFromRequest(request);
+  } catch {
+    return jsonError(400, "invalid_chat_request");
+  }
+
+  const advisor = parseAdvisorContext(params.forwardedProps);
+  if (advisor.status === "invalid") {
+    return jsonError(400, "invalid_advisor_context");
+  }
+
+  const chatReference = params.forwardedProps?.teamChat;
+  const parsedChat = teamChatSchema.safeParse(chatReference);
+  if (chatReference !== undefined && !parsedChat.success) {
+    return jsonError(400, "invalid_team_chat");
+  }
+
+  const teamChat = parsedChat.success ? parsedChat.data : undefined;
+  const storedChat = teamChat
+    ? await getOwnedTeamChat(access.id, teamChat.teamId, teamChat.chatId)
+    : null;
+  if (teamChat && (storedChat === null || params.threadId !== teamChat.chatId)) {
+    return jsonError(403, "forbidden");
+  }
+
+  return { params, advisor, teamChat, storedChat };
+}
+
+/** Reconciles the incoming history against the stored chat, resolves the
+ * model from the allowlist, and saves the initial snapshot under revision
+ * CAS before any generation starts. */
+async function prepareChatMessages(
+  request: Request,
+  loaded: LoadedChatRequest,
+  access: AccountAccess,
+): Promise<PreparedChatMessages | Response> {
+  const { params, teamChat, storedChat } = loaded;
+
+  const incomingMessages = modelMessagesToUIMessages(
+    convertMessagesToModelMessages(params.messages),
+  );
+  const messages = storedChat
+    ? reconcileChatHistory(storedChat.messages, incomingMessages, getCurrentTeamToolDef.name)
+    : incomingMessages;
+  if (messages === null) {
+    return jsonError(409, "chat_changed_reload_required");
+  }
+
+  const modelResult = resolveChatModel(request.headers.get("X-Model"));
+  if (!modelResult.ok) {
+    return modelResult.response;
+  }
+
+  const savedChat =
+    teamChat && storedChat
+      ? await saveOwnedTeamChat(
+          access.id,
+          teamChat.teamId,
+          teamChat.chatId,
+          messages,
+          storedChat.revision,
+        )
+      : null;
+  if (teamChat && savedChat === null) {
+    return jsonError(409, "chat_changed_reload_required");
+  }
+
+  return { messages, model: modelResult.model, savedChat };
+}
+
+/** Builds the generation, persists every changed transcript before its chunk
+ * is delivered under revision CAS, and hands the stream lease to the close
+ * handler. */
+function buildChatStream(
+  loaded: LoadedChatRequest,
+  prepared: PreparedChatMessages,
+  access: AccountAccess,
+  release: () => Promise<void>,
+) {
+  const { params, advisor, teamChat } = loaded;
+  const { messages, model, savedChat } = prepared;
+
+  const stream = chat({
+    adapter: openRouterText(model),
+    messages: teamChat ? messages : params.messages,
+    threadId: params.threadId,
+    runId: params.runId,
+    middleware: [
+      {
+        name: "chat-spend-accounting",
+        onUsage: async (_ctx, usage) => {
+          try {
+            await recordChatSpend(access.id, reportedCostCents(usage));
+          } catch (error) {
+            // The reply is already streaming; a Redis failure while
+            // recording spend must not break its delivery.
+            if (!(error instanceof LimiterUnavailableError)) {
+              throw error;
+            }
+          }
+        },
+      },
+    ],
+    ...(advisor.status === "advisor"
+      ? {
+          parentRunId: params.parentRunId,
+          resume: params.resume,
+          systemPrompts: [advisorSystemPrompt(advisor.context.battleFormat)],
+          // Only this roster reader executes in the browser. Data and
+          // analysis tools execute on the server against validated input.
+          tools: [getCurrentTeamToolDef, ...createAdvisorServerTools(advisor.context)],
+        }
+      : {}),
+  });
+
+  let revision = savedChat?.revision ?? 0;
+  const persistedStream = teamChat
+    ? persistChatStream(stream, messages, async (nextMessages) => {
+        const saved = await saveOwnedTeamChat(
+          access.id,
+          teamChat.teamId,
+          teamChat.chatId,
+          nextMessages,
+          revision,
+        );
+        if (saved === null) {
+          throw new Error("This chat changed or is no longer available. Reopen it to continue.");
+        }
+        ({ revision } = saved);
+      })
+    : stream;
+
+  return releaseStreamSlotOnClose(persistedStream, () => releaseLeaseSafely(release));
+}
+
 export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        // Fresh authorization from the database, never from a stale session,
-        // before parsing the request body or starting a generation.
-        const access = await getAccountAccess(request.headers);
-
-        if (access === null) {
-          return jsonError(401, "unauthenticated");
-        }
-
-        if (!access.approved) {
-          return jsonError(403, "pending");
+        const access = await authorizeChatRequest(request);
+        if (access instanceof Response) {
+          return access;
         }
 
         let releaseStreamSlot: (() => Promise<void>) | null = null;
@@ -90,8 +256,8 @@ export const Route = createFileRoute("/api/chat")({
           if (!concurrency.allowed) {
             return jsonError(429, "concurrent_stream_cap");
           }
-          const { lease } = concurrency;
-          releaseStreamSlot = lease.release;
+          const { release } = concurrency.lease;
+          releaseStreamSlot = release;
 
           const budget = await checkChatSpend(access.id, access.chatCaps.dailySpendCapCents);
           if (!budget.allowed) {
@@ -100,125 +266,19 @@ export const Route = createFileRoute("/api/chat")({
             });
           }
 
-          let params;
-          try {
-            params = await chatParamsFromRequest(request);
-          } catch {
-            return jsonError(400, "invalid_chat_request");
+          const loaded = await loadChatRequest(request, access);
+          if (loaded instanceof Response) {
+            return loaded;
           }
 
-          // Editor state is untrusted input, not a database team identifier or
-          // an authorization grant. Tools only analyze this request's snapshot.
-          const advisor = parseAdvisorContext(params.forwardedProps);
-          if (advisor.status === "invalid") {
-            return jsonError(400, "invalid_advisor_context");
+          const prepared = await prepareChatMessages(request, loaded, access);
+          if (prepared instanceof Response) {
+            return prepared;
           }
 
-          const chatReference = params.forwardedProps?.teamChat;
-          const parsedChat = teamChatSchema.safeParse(chatReference);
-          if (chatReference !== undefined && !parsedChat.success) {
-            return jsonError(400, "invalid_team_chat");
-          }
-
-          const teamChat = parsedChat.success ? parsedChat.data : undefined;
-          const storedChat = teamChat
-            ? await getOwnedTeamChat(access.id, teamChat.teamId, teamChat.chatId)
-            : null;
-          if (teamChat && (storedChat === null || params.threadId !== teamChat.chatId)) {
-            return jsonError(403, "forbidden");
-          }
-
-          const incomingMessages = modelMessagesToUIMessages(
-            convertMessagesToModelMessages(params.messages),
-          );
-          const messages = storedChat
-            ? reconcileChatHistory(
-                storedChat.messages,
-                incomingMessages,
-                getCurrentTeamToolDef.name,
-              )
-            : incomingMessages;
-          if (messages === null) {
-            return jsonError(409, "chat_changed_reload_required");
-          }
-
-          const modelResult = resolveChatModel(request.headers.get("X-Model"));
-          if (!modelResult.ok) {
-            return modelResult.response;
-          }
-          const { model } = modelResult;
-
-          const savedChat =
-            teamChat && storedChat
-              ? await saveOwnedTeamChat(
-                  access.id,
-                  teamChat.teamId,
-                  teamChat.chatId,
-                  messages,
-                  storedChat.revision,
-                )
-              : null;
-          if (teamChat && savedChat === null) {
-            return jsonError(409, "chat_changed_reload_required");
-          }
-
-          const stream = chat({
-            adapter: openRouterText(model),
-            messages: teamChat ? messages : params.messages,
-            threadId: params.threadId,
-            runId: params.runId,
-            middleware: [
-              {
-                name: "chat-spend-accounting",
-                onUsage: async (_ctx, usage) => {
-                  try {
-                    await recordChatSpend(access.id, reportedCostCents(usage));
-                  } catch (error) {
-                    // The reply is already streaming; a Redis failure while
-                    // recording spend must not break its delivery.
-                    if (!(error instanceof LimiterUnavailableError)) {
-                      throw error;
-                    }
-                  }
-                },
-              },
-            ],
-            ...(advisor.status === "advisor"
-              ? {
-                  parentRunId: params.parentRunId,
-                  resume: params.resume,
-                  systemPrompts: [advisorSystemPrompt(advisor.context.battleFormat)],
-                  // Only this roster reader executes in the browser. Data and
-                  // analysis tools execute on the server against validated input.
-                  tools: [getCurrentTeamToolDef, ...createAdvisorServerTools(advisor.context)],
-                }
-              : {}),
-          });
-
-          let revision = savedChat?.revision ?? 0;
-          const persistedStream = teamChat
-            ? persistChatStream(stream, messages, async (nextMessages) => {
-                const saved = await saveOwnedTeamChat(
-                  access.id,
-                  teamChat.teamId,
-                  teamChat.chatId,
-                  nextMessages,
-                  revision,
-                );
-                if (saved === null) {
-                  throw new Error(
-                    "This chat changed or is no longer available. Reopen it to continue.",
-                  );
-                }
-                ({ revision } = saved);
-              })
-            : stream;
-
-          const countedStream = releaseStreamSlotOnClose(persistedStream, () =>
-            releaseLeaseSafely(lease.release),
-          );
+          const stream = buildChatStream(loaded, prepared, access, release);
           streamOwnsLease = true;
-          return toServerSentEventsResponse(countedStream);
+          return toServerSentEventsResponse(stream);
         } catch (error) {
           if (error instanceof LimiterUnavailableError) {
             return jsonError(503, "limiter_unavailable");
