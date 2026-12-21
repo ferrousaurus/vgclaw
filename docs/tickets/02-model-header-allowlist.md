@@ -7,7 +7,7 @@ severity: high
 priority: 10
 urgency: 9
 effort: S
-status: defined
+status: completed
 files:
   - src/routes/api/chat.ts:96-98
   - src/components/chat/ChatSession.tsx:113-118
