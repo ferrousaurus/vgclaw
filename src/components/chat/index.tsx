@@ -13,6 +13,7 @@ import {
   type SuggestionGroup,
   type TeamSuggestionControls,
 } from "#vgclaw/lib/teams/advisor-suggest.ts";
+import { chatModelOf } from "#vgclaw/lib/chats/attribution.ts";
 import { Typography } from "@mantine/core";
 import type { UIMessage } from "@tanstack/ai-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
@@ -62,6 +63,7 @@ function ChatMessage({
   onAttemptApply,
 }: Readonly<ChatMessageProps>) {
   const isUser = message.role === "user";
+  const modelLabel = isUser ? undefined : chatModelOf(message);
   const items = extractMessageDisplayItems(message.parts);
 
   if (items.length === 0) {
@@ -79,7 +81,12 @@ function ChatMessage({
                 isUser ? classes.messageUser : classes.messageAssistant
               }`}
             >
-              <div className={classes.messageRole}>{isUser ? "YOU" : "ADVISOR"}</div>
+              <div className={classes.messageRole}>
+                {isUser ? "YOU" : "ADVISOR"}
+                {modelLabel !== undefined && (
+                  <span className={classes.messageModel}>{modelLabel}</span>
+                )}
+              </div>
               {isUser ? (
                 <div className={classes.messageBody}>
                   {item.parts.map((part, index) => (
