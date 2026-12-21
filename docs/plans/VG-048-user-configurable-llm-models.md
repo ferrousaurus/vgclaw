@@ -138,7 +138,11 @@ concurrent VG-001, VG-004, VG-052, and VG-053 work shifted line anchors.
    gate; the model path verifies granted and active, then upserts the
    selection row, returning `not_found` otherwise; the default path deletes
    the selection row). Choosing default is the explicit user action the
-   spec's amended picker criterion requires.
+   spec's amended picker criterion requires. The handlers live in
+   `src/lib/models/selection.ts` as a caller/store seam mirroring
+   `chat-caps.ts`, so the selection-rejection criterion is testable without
+   a database (`src/lib/models/selection.test.ts`); `server.ts` binds the
+   drizzle store.
 
 9. **Register queries and keys.** In `src/lib/query-keys.ts:14-32`: a
    `chatModels` root with `myChatModels()`, and under the existing `admin`
@@ -178,7 +182,10 @@ concurrent VG-001, VG-004, VG-052, and VG-053 work shifted line anchors.
     `admin-modal-actions.ts:89-141` (AdminActionError outcomes at :24-32,
     invalidation in onSuccess), with section layout per
     `AdminModalPendingSection.tsx:98-127`. Add both sections to the shell's
-    Stack.
+    Stack. The shell's 150-line function limit puts ownership in
+    `AdminModalModelsPanel.tsx` (state, queries, mutations) with handlers in
+    `admin-model-handlers.ts`; the shell renders the panel, and
+    `AdminActionError` gains a `duplicate` outcome.
 
 12. **Display the model in the transcript.** In
     `src/components/chat/index.tsx`, where roles branch (:64): for assistant
@@ -194,7 +201,7 @@ concurrent VG-001, VG-004, VG-052, and VG-053 work shifted line anchors.
 
 ## Verification
 
-- `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/model.test.ts src/lib/chats/attribution.test.ts src/lib/admin/chat-models.test.ts src/lib/db/schema.test.ts`
+- `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/model.test.ts src/lib/chats/attribution.test.ts src/lib/admin/chat-models.test.ts src/lib/models/selection.test.ts src/lib/db/schema.test.ts`
   — new and rewritten suites. The `--tsconfig` flag is mandatory (AGENTS.md).
 - `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/stream.test.ts src/lib/chats/history.test.ts`
   — the streaming suites stay green unchanged (`vgclaw-chat-streaming`).
@@ -237,3 +244,91 @@ concurrent VG-001, VG-004, VG-052, and VG-053 work shifted line anchors.
   per-model grantee listing if admins ask for it; VG-041 already tracks the
   admin-lookup indexes; showing the model on streaming messages before
   reload.
+
+## Completion log (2026-12-21)
+
+**What changed** — the lane at branch `VG-048-user-configurable-llm-models`,
+12 commits from `0d1612b` to the lane tip:
+
+- **Schema.** The `chat_model_status` enum plus `chat_model`,
+  `chat_model_grant`, and `chat_model_selection`
+  (`src/lib/db/schema.ts:159-201`); migration
+  `drizzle/20261221231004_fearless_ben_urich/` holds `migration.sql` and
+  `snapshot.json` together.
+- **Resolution.** `src/lib/chats/model.ts` is now the pure matrix resolver;
+  `src/lib/models/queries.ts` reads the caller's rows fresh per request;
+  `src/routes/api/chat.ts` resolves inside `prepareChatMessages` before the
+  transcript write and returns 400 `model_removed`, `model_disabled`, or
+  `grant_revoked`.
+- **Header.** Gone: `ChatSession.tsx` sends none, and
+  `grep -rn "X-Model" src/` returns nothing.
+- **Attribution.** `src/lib/chats/attribution.ts` stamps `metadata.model`
+  on run-created assistant messages at both write sites; the transcript
+  shows it beside ADVISOR (`src/components/chat/index.tsx`,
+  `Chat.module.css`).
+- **Admin surface.** `src/lib/admin/chat-models.ts` (seven caller/store
+  handlers) with thin server functions and the drizzle store in
+  `src/lib/admin/server.ts`; sections `AdminModalCatalogSection.tsx` and
+  `AdminModalGrantsSection.tsx` under `AdminModalModelsPanel.tsx` in the
+  shell.
+- **User surface.** `ModelModal.tsx` (+ module CSS) joins the AppHeader
+  menu for approved accounts, listing granted active models plus Default;
+  `src/lib/models/selection.ts` and `server.ts` serve it; queries and keys
+  are registered, and the `chatModels` root is cleared on sign-out
+  (`AppHeader.tsx`) and session change (`Root.tsx`).
+
+**Deviations from the plan, and why:**
+
+- **Steps 2-4 share one commit** (`cac3b79`): the header criterion spans the
+  resolver, the route, and the client, and each commit stays green.
+- **Step 6 reused existing code:** `approvedAdmin`
+  (`src/lib/admin/chat-caps.ts:12-17`) already is the pure gate, as the
+  re-grounded plan records.
+- **Step 8 gained a seam file:** `src/lib/models/selection.ts` mirrors the
+  caps caller/store pattern so the selection-rejection criterion is
+  testable without a database.
+- **Step 11 outgrew two sections:** the shell's 150-line function limit put
+  ownership in `AdminModalModelsPanel.tsx` with handlers in
+  `admin-model-handlers.ts`, and `AdminActionError` gained a `duplicate`
+  outcome (`admin-modal-actions.ts`).
+- **Worktree setup deviated:** `opencode.worktree_create` resolved to the
+  wrong repository (`vgclaw-opencode`), so the lane runs from a manual git
+  worktree at
+  `vgclaw-worktrees/VG-048-user-configurable-llm-models` with the session
+  moved into it; the stray wrong-repo worktree was removed unmodified.
+- **Re-ground before executing:** concurrent VG-001, VG-004, VG-052, and
+  VG-053 work landed between spec grounding and execution; every citation
+  was re-verified against the lane branch point and the spec and plan were
+  re-grounded in commit `0d1612b`. No required end state changed.
+
+**Verification evidence (every command exit 0):**
+
+- `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/model.test.ts src/lib/chats/attribution.test.ts src/lib/admin/chat-models.test.ts src/lib/models/selection.test.ts src/lib/db/schema.test.ts`
+  — 32 tests pass (resolver matrix 6, attribution 4, admin gates and
+  handlers 9, selection 5, schema and migration 8).
+- `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/stream.test.ts src/lib/chats/history.test.ts`
+  — 11 tests pass, unchanged.
+- `grep -rn "X-Model" src/` — no matches.
+- `pnpm exec oxfmt <the 30 changed src files>` and
+  `pnpm exec oxlint <the 30 changed src files>` — clean.
+- `pnpm lint` — oxlint plus react-doctor, "No issues found" (after
+  parallelizing two independent awaits in `selection.ts:40`).
+- `pnpm build` — `tsc -b` on both configs plus the client and SSR vite
+  builds pass. The route-tree warnings for `status.test.ts` and
+  `health.test.ts` predate this lane (VG-049 tracks them).
+- Migration: `DATABASE_URL=<placeholder> pnpm exec drizzle-kit generate
+  --output json` returned `{"status":"ok"}`; the new folder holds both
+  files; `drizzle-kit skills version` reported 15.
+
+**Left for the developer's accept review:**
+
+- **Both manual inspections** need a running app with real env and a
+  migrated database: the user picker (granted models plus Default, revoked
+  models disappear) and the admin flows (add, grant, disable, re-activate,
+  remove, revoke produce the picker changes and the 400 codes).
+- **This worktree contains a gitignored `.env.local`** of throwaway
+  placeholder values (no real secrets) so build verification could run.
+  Replace or delete it before running the app.
+- **Follow-up tickets to file:** validate catalog identifiers against
+  OpenRouter's live list on add; a per-model grantee listing; showing the
+  model during streaming before reload.

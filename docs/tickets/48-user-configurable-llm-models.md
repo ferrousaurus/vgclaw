@@ -7,7 +7,7 @@ severity: medium
 priority: 6
 urgency: 5
 effort: L
-status: in-progress
+status: completed
 files:
   - src/routes/api/chat.ts:89-93
   - src/components/chat/ChatSession.tsx:113-118
