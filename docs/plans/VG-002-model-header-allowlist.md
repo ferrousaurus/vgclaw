@@ -113,4 +113,4 @@ Verification section now lists the suites and the build-env note. The
 ticket's stale citation `src/routes/api/chat.ts:96-98` was refreshed to
 `:89-93` (the model resolution moved above the transcript save; the old cast
 is gone). The varlock test/build environment friction is filed as a new
-grooming ticket (VG-048) rather than folded into this lane.
+grooming ticket (VG-050) rather than folded into this lane.
