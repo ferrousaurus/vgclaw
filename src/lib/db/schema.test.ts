@@ -3,7 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { getTableConfig, PgDialect } from "drizzle-orm/pg-core";
-import { user, userChatCaps } from "#vgclaw/lib/db/schema.ts";
+import {
+  chatModel,
+  chatModelGrant,
+  chatModelSelection,
+  chatModelStatuses,
+  user,
+  userChatCaps,
+} from "#vgclaw/lib/db/schema.ts";
 import { THEME_IDS } from "#vgclaw/lib/themes.ts";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
@@ -116,4 +123,105 @@ test("the user_chat_caps migration ships migration.sql and snapshot.json togethe
       `Migration ${dir} must include snapshot.json`,
     );
   }
+});
+
+function chatModelMigration(): { dir: string; sql: string } {
+  const migrationDirs = fs
+    .readdirSync(drizzleDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+
+  const matches = migrationDirs.filter((dir) => {
+    const sqlPath = path.join(drizzleDir, dir, "migration.sql");
+    return (
+      fs.existsSync(sqlPath) &&
+      fs.readFileSync(sqlPath, "utf8").includes('CREATE TABLE "chat_model"')
+    );
+  });
+
+  assert.equal(matches.length, 1, "Expected one chat_model migration");
+  const [dir] = matches;
+  return {
+    dir,
+    sql: fs.readFileSync(path.join(drizzleDir, dir, "migration.sql"), "utf8"),
+  };
+}
+
+test("the chat model migration ships migration.sql and snapshot.json together", () => {
+  const { dir } = chatModelMigration();
+  assert.ok(
+    fs.existsSync(path.join(drizzleDir, dir, "snapshot.json")),
+    `Migration ${dir} must include snapshot.json`,
+  );
+});
+
+test("the chat model migration creates the enum, the three tables, and the right keys", () => {
+  const { dir, sql } = chatModelMigration();
+
+  assert.match(
+    sql,
+    /CREATE TYPE "chat_model_status" AS ENUM\('active', 'disabled', 'removed'\)/,
+    `Migration ${dir} must create the status enum in catalog order`,
+  );
+  assert.match(sql, /CREATE TABLE "chat_model"/);
+  assert.match(sql, /"openrouter_id" text NOT NULL UNIQUE/);
+  assert.match(sql, /"status" "chat_model_status" DEFAULT 'active'::"chat_model_status" NOT NULL/);
+  assert.match(sql, /CREATE TABLE "chat_model_grant"/);
+  assert.match(
+    sql,
+    /CONSTRAINT "chat_model_grant_pkey" PRIMARY KEY\("user_id","model_id"\)/,
+    `Migration ${dir} must key a grant on (user, model)`,
+  );
+  assert.match(
+    sql,
+    /CREATE INDEX "chat_model_grant_modelId_idx" ON "chat_model_grant" \("model_id"\)/,
+  );
+  assert.match(sql, /CREATE TABLE "chat_model_selection"/);
+  assert.match(sql, /"user_id" text PRIMARY KEY/);
+  assert.ok(
+    sql.match(
+      /ADD CONSTRAINT "chat_model_selection_model_id_chat_model_id_fkey" FOREIGN KEY \("model_id"\) REFERENCES "chat_model"\("id"\);/,
+    ),
+    `Migration ${dir} must leave the selection's model reference with no ON DELETE rule`,
+  );
+  assert.match(
+    sql,
+    /ADD CONSTRAINT "chat_model_grant_user_id_user_id_fkey" FOREIGN KEY \("user_id"\) REFERENCES "user"\("id"\) ON DELETE CASCADE/,
+  );
+  assert.match(
+    sql,
+    /ADD CONSTRAINT "chat_model_grant_model_id_chat_model_id_fkey" FOREIGN KEY \("model_id"\) REFERENCES "chat_model"\("id"\) ON DELETE CASCADE/,
+  );
+});
+
+test("chat_model, chat_model_grant, and chat_model_selection match the catalog contract", () => {
+  const model = getTableConfig(chatModel);
+  assert.equal(model.name, "chat_model");
+  const modelColumns = new Map(model.columns.map((column) => [column.name, column]));
+  assert.equal(modelColumns.get("openrouter_id")?.isUnique, true);
+  assert.equal(modelColumns.get("openrouter_id")?.notNull, true);
+  assert.equal(modelColumns.get("display_name")?.notNull, true);
+  assert.equal(modelColumns.get("status")?.notNull, true);
+  assert.equal(modelColumns.get("status")?.hasDefault, true);
+  assert.deepEqual(chatModel.status.enumValues, [...chatModelStatuses]);
+  assert.ok(modelColumns.has("created_at"));
+  assert.ok(modelColumns.has("updated_at"));
+
+  const grant = getTableConfig(chatModelGrant);
+  assert.equal(grant.name, "chat_model_grant");
+  const [grantPrimaryKey] = grant.primaryKeys;
+  assert.ok(grantPrimaryKey, "Expected a composite primary key on chat_model_grant");
+  assert.deepEqual(
+    grantPrimaryKey.columns.map((column) => column.name),
+    ["user_id", "model_id"],
+  );
+
+  const selection = getTableConfig(chatModelSelection);
+  assert.equal(selection.name, "chat_model_selection");
+  const selectionColumns = new Map(selection.columns.map((column) => [column.name, column]));
+  assert.equal(selectionColumns.get("user_id")?.primary, true);
+  assert.equal(selectionColumns.get("model_id")?.notNull, true);
+  assert.ok(selectionColumns.has("created_at"));
+  assert.ok(selectionColumns.has("updated_at"));
 });

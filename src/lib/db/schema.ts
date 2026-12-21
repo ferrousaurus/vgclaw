@@ -8,6 +8,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -154,3 +155,52 @@ export const teamChat = pgTable(
   },
   (table) => [index("team_chat_teamId_updatedAt_idx").on(table.teamId, table.updatedAt)],
 );
+
+export const chatModelStatuses = ["active", "disabled", "removed"] as const;
+
+export type ChatModelStatus = (typeof chatModelStatuses)[number];
+
+export const chatModelStatus = pgEnum("chat_model_status", chatModelStatuses);
+
+export const chatModel = pgTable("chat_model", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  openrouterId: text("openrouter_id").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  status: chatModelStatus("status").notNull().default("active"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at")
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+export const chatModelGrant = pgTable(
+  "chat_model_grant",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    modelId: uuid("model_id")
+      .notNull()
+      .references(() => chatModel.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.modelId] }),
+    index("chat_model_grant_modelId_idx").on(table.modelId),
+  ],
+);
+
+export const chatModelSelection = pgTable("chat_model_selection", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  modelId: uuid("model_id")
+    .notNull()
+    .references(() => chatModel.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at")
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
