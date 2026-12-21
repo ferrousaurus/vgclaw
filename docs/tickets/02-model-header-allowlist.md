@@ -11,7 +11,7 @@ status: defined
 files:
   - src/routes/api/chat.ts:96-98
   - src/components/chat/ChatSession.tsx:113-118
-related: [VG-001]
+related: [VG-001, VG-048]
 dependencies: []
 ---
 
