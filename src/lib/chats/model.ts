@@ -1,32 +1,48 @@
 import type { openRouterText } from "@tanstack/ai-openrouter";
-import { z } from "zod";
+import type { ChatModelStatus } from "#vgclaw/lib/db/schema.ts";
 
 type ChatModel = Parameters<typeof openRouterText>[0];
 
-export type ChatModelHeaderResult =
-  | { ok: true; model: ChatModel }
-  | { ok: false; response: Response };
+/**
+ * The adapter's model parameter is a literal union of known OpenRouter ids.
+ * Catalog rows and the env default choose one at runtime, so the resolver
+ * casts here — marking the same trust boundary the X-Model allowlist gave
+ * ENV.OPENROUTER_DEFAULT_MODEL: the database catalog, not this module,
+ * decides which identifiers are offered.
+ */
+function asChatModel(openrouterId: string): ChatModel {
+  return openrouterId as ChatModel;
+}
 
-const jsonError = (status: number, code: string) =>
-  Response.json(
-    { error: code },
-    {
-      status,
-      headers: { "content-type": "application/json" },
-    },
-  );
-
-export const createChatModelResolver = (approvedModels: Iterable<string>, defaultModel: string) => {
-  const allowlist = new Set(approvedModels);
-  const modelSchema = z.custom<ChatModel>(
-    (value) => typeof value === "string" && allowlist.has(value),
-  );
-
-  return (headerValue: string | null): ChatModelHeaderResult => {
-    const parsed = modelSchema.safeParse(headerValue ?? defaultModel);
-    if (!parsed.success) {
-      return { ok: false, response: jsonError(400, "invalid_model") };
-    }
-    return { ok: true, model: parsed.data };
-  };
+/** The rows the chat route resolves a caller's model from, read fresh from Postgres. */
+export type ChatModelRows = {
+  selection: { modelId: string } | null;
+  model: { openrouterId: string; status: ChatModelStatus } | null;
+  hasGrant: boolean;
 };
+
+export type ChatModelResolution =
+  | { status: "ok"; model: ChatModel }
+  | { status: "model_removed" | "model_disabled" | "grant_revoked" };
+
+/**
+ * Resolve the caller's chat model from their catalog rows, exactly once per
+ * outcome. No selection keeps today's behavior: the deployment default.
+ * A selection whose catalog row is missing counts as removed, so a broken
+ * reference never silently reverts to the default model.
+ */
+export function resolveChatModel(rows: ChatModelRows, defaultModel: string): ChatModelResolution {
+  if (rows.selection === null) {
+    return { status: "ok", model: asChatModel(defaultModel) };
+  }
+  if (rows.model === null || rows.model.status === "removed") {
+    return { status: "model_removed" };
+  }
+  if (rows.model.status === "disabled") {
+    return { status: "model_disabled" };
+  }
+  if (!rows.hasGrant) {
+    return { status: "grant_revoked" };
+  }
+  return { status: "ok", model: asChatModel(rows.model.openrouterId) };
+}

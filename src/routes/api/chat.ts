@@ -9,9 +9,10 @@ import {
   releaseStreamSlotOnClose,
   reportedCostCents,
 } from "#vgclaw/lib/chats/limits.ts";
-import { createChatModelResolver } from "#vgclaw/lib/chats/model.ts";
+import { resolveChatModel, type ChatModelResolution } from "#vgclaw/lib/chats/model.ts";
 import { getOwnedTeamChat, saveOwnedTeamChat } from "#vgclaw/lib/chats/storage.ts";
 import { persistChatStream } from "#vgclaw/lib/chats/stream.ts";
+import { getChatModelRows } from "#vgclaw/lib/models/queries.ts";
 import { parseAdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
 import { createAdvisorServerTools } from "#vgclaw/lib/teams/advisor-tools/index.ts";
 import { advisorSystemPrompt, getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
@@ -28,12 +29,6 @@ import { ENV } from "varlock/env";
 import { z } from "zod";
 
 const teamChatSchema = z.object({ teamId: z.uuid(), chatId: z.uuid() });
-
-const APPROVED_CHAT_MODELS: readonly string[] = [ENV.OPENROUTER_DEFAULT_MODEL];
-const resolveChatModel = createChatModelResolver(
-  APPROVED_CHAT_MODELS,
-  ENV.OPENROUTER_DEFAULT_MODEL,
-);
 
 const jsonError = (status: number, code: string, headers?: Record<string, string>) =>
   Response.json(
@@ -65,7 +60,7 @@ type LoadedChatRequest = {
 
 type PreparedChatMessages = {
   messages: ReturnType<typeof modelMessagesToUIMessages>;
-  model: Extract<ReturnType<typeof resolveChatModel>, { ok: true }>["model"];
+  model: Extract<ChatModelResolution, { status: "ok" }>["model"];
   savedChat: Awaited<ReturnType<typeof saveOwnedTeamChat>>;
 };
 
@@ -123,10 +118,9 @@ async function loadChatRequest(
 }
 
 /** Reconciles the incoming history against the stored chat, resolves the
- * model from the allowlist, and saves the initial snapshot under revision
- * CAS before any generation starts. */
+ * model from the caller's catalog rows, and saves the initial snapshot under
+ * revision CAS before any generation starts. */
 async function prepareChatMessages(
-  request: Request,
   loaded: LoadedChatRequest,
   access: AccountAccess,
 ): Promise<PreparedChatMessages | Response> {
@@ -142,9 +136,10 @@ async function prepareChatMessages(
     return jsonError(409, "chat_changed_reload_required");
   }
 
-  const modelResult = resolveChatModel(request.headers.get("X-Model"));
-  if (!modelResult.ok) {
-    return modelResult.response;
+  const modelRows = await getChatModelRows(access.id);
+  const modelResult = resolveChatModel(modelRows, ENV.OPENROUTER_DEFAULT_MODEL);
+  if (modelResult.status !== "ok") {
+    return jsonError(400, modelResult.status);
   }
 
   const savedChat =
@@ -271,7 +266,7 @@ export const Route = createFileRoute("/api/chat")({
             return loaded;
           }
 
-          const prepared = await prepareChatMessages(request, loaded, access);
+          const prepared = await prepareChatMessages(loaded, access);
           if (prepared instanceof Response) {
             return prepared;
           }

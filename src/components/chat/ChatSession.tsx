@@ -9,7 +9,6 @@ import {
   useRef,
   type PropsWithChildren,
 } from "react";
-import { ENV } from "varlock/env";
 
 export type TeamAdvisorContext = AdvisorContext;
 
@@ -111,11 +110,7 @@ export function ChatSessionProvider({
   }, [teamAdvisor, teamChat]);
 
   const chat = useChat({
-    connection: fetchServerSentEvents("/api/chat", {
-      headers: {
-        "X-Model": ENV.OPENROUTER_DEFAULT_MODEL,
-      },
-    }),
+    connection: fetchServerSentEvents("/api/chat"),
     threadId,
     ...(initialMessages === undefined ? {} : { initialMessages }),
     ...(advisorTools === undefined ? {} : { tools: advisorTools }),
