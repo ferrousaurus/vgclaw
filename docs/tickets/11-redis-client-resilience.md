@@ -7,7 +7,7 @@ severity: low
 priority: 3
 urgency: 2
 effort: S
-status: completed
+status: accepted
 files:
   - src/lib/redis/client.ts:4
 related: [VG-039, VG-040]

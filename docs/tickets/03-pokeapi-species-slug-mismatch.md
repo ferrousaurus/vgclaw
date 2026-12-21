@@ -7,7 +7,7 @@ severity: high
 priority: 9
 urgency: 9
 effort: S
-status: completed
+status: accepted
 files:
   - src/lib/teams/champions-species.ts:21-29
   - src/components/PokemonMoveSelect.tsx:37
