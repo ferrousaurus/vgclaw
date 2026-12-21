@@ -38,9 +38,12 @@ closed when Redis itself is unreachable.
 - **Cost and usage data exist but are unused.** The OpenRouter adapter
   normalizes per-request usage and cost into `TokenUsage`
   (`node_modules/@tanstack/ai-openrouter/dist/esm/usage.d.ts:25-27` and
-  `adapters/cost.d.ts:12-16`), and the chat engine exposes an `addUsage`
-  hook (`node_modules/@tanstack/ai/dist/esm/types.d.ts:1453`). Nothing in
-  `src/` consumes usage today (grep verified).
+  `adapters/cost.d.ts:12-16`), and the chat engine reports per-request
+  usage to a middleware `onUsage` hook. Corrected 2026-12-21 after
+  execution: this spec first cited an `addUsage` option at
+  `node_modules/@tanstack/ai/dist/esm/types.d.ts:1453` — that line is
+  `TextCompactOptions.addUsage`, a compaction option, not a chat option.
+  Nothing in `src/` consumed usage before this ticket (grep verified).
 - **No caps store exists.** The `user` table has no cap columns and the
   schema defines no caps table (`src/lib/db/schema.ts:18-37`, grep verified
   2026-12-21). Admin functions today manage approval and promotion only
