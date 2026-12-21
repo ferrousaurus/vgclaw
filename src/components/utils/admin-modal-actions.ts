@@ -22,10 +22,10 @@ export type AdminCapsTarget = {
 
 /** Non-ok server outcomes for admin actions, carrying which cache to refresh. */
 export class AdminActionError extends Error {
-  readonly outcome: "forbidden" | "not_found" | "ambiguous";
+  readonly outcome: "forbidden" | "not_found" | "ambiguous" | "duplicate";
   name = "AdminActionError";
 
-  constructor(message: string, outcome: "forbidden" | "not_found" | "ambiguous") {
+  constructor(message: string, outcome: "forbidden" | "not_found" | "ambiguous" | "duplicate") {
     super(message);
     this.outcome = outcome;
   }

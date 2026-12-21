@@ -21,6 +21,7 @@ import {
   type AdminFeedback,
 } from "./admin-modal-actions.ts";
 import { createAdminModalHandlers, createCapsHandlers } from "./admin-modal-handlers.ts";
+import AdminModalModelsPanel from "./AdminModalModelsPanel.tsx";
 
 export type AdminModalProps = {
   opened: boolean;
@@ -170,6 +171,7 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
           onLoadCaps={handleLoadCaps}
           onSaveCaps={handleSaveCaps}
         />
+        <AdminModalModelsPanel opened={opened} />
       </Stack>
     </Modal>
   );
