@@ -58,7 +58,7 @@ const baseOptions: HttpCacheOptions = {
   headers: { accept: "application/json" },
 };
 
-test("http response cache namespaces full URLs, uses configured EX seconds, and refetches after expiry", async () => {
+function createRefetchHarness() {
   const redis = new FakeRedis();
   let fetches = 0;
   let nowMs = Date.parse("2026-12-15T00:00:00.000Z");
@@ -75,7 +75,27 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
       },
     );
   }) as typeof fetch;
-  const deps = { redis, fetchImpl, now: () => new Date(nowMs) };
+  return {
+    redis,
+    capturedInits,
+    deps: { redis, fetchImpl, now: () => new Date(nowMs) },
+    fetchCount: () => fetches,
+    advance(seconds: number) {
+      redis.advance(seconds);
+      nowMs += seconds * 1000;
+    },
+  };
+}
+
+const differentQueryOptions: HttpCacheOptions = {
+  ...baseOptions,
+  url: "https://pokeapi.co/api/v2/pokemon/?limit=2&q=pika",
+};
+
+const differentProviderOptions: HttpCacheOptions = { ...baseOptions, provider: "pikalytics" };
+
+test("http response cache namespaces full URLs, uses configured EX seconds, and refetches after expiry", async () => {
+  const { redis, capturedInits, deps, fetchCount, advance } = createRefetchHarness();
 
   const first = await fetchCachedHttpResponse(baseOptions, deps);
   assert.equal(first.ok, true);
@@ -85,7 +105,7 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
   assert.equal(first.body, '{"fetch":1}');
   assert.equal(first.cacheHit, false);
   assert.equal(first.fetchedAt, "2026-12-15T00:00:00.000Z");
-  assert.equal(fetches, 1);
+  assert.equal(fetchCount(), 1);
   assert.equal(capturedInits[0]?.method, "GET");
   assert.equal(capturedInits[0]?.redirect, "error");
   assert.deepEqual(capturedInits[0]?.headers, { accept: "application/json" });
@@ -94,8 +114,7 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
   assert.equal(redis.setCalls[0]?.expirySeconds, 45);
   assert.equal(redis.setCalls[0]?.key, httpCacheKey("pokeapi", baseOptions.url));
 
-  redis.advance(44);
-  nowMs += 44_000;
+  advance(44);
   const cached = await fetchCachedHttpResponse(baseOptions, deps);
   assert.equal(cached.ok, true);
   if (!cached.ok) {
@@ -104,26 +123,20 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
   assert.equal(cached.body, '{"fetch":1}');
   assert.equal(cached.cacheHit, true);
   assert.equal(cached.fetchedAt, "2026-12-15T00:00:00.000Z");
-  assert.equal(fetches, 1);
+  assert.equal(fetchCount(), 1);
 
-  const differentQuery = {
-    ...baseOptions,
-    url: "https://pokeapi.co/api/v2/pokemon/?limit=2&q=pika",
-  };
-  const queryResult = await fetchCachedHttpResponse(differentQuery, deps);
+  const queryResult = await fetchCachedHttpResponse(differentQueryOptions, deps);
   assert.equal(queryResult.ok, true);
-  assert.equal(fetches, 2);
+  assert.equal(fetchCount(), 2);
   assert.notEqual(
-    httpCacheKey("pokeapi", differentQuery.url),
+    httpCacheKey("pokeapi", differentQueryOptions.url),
     httpCacheKey("pokeapi", baseOptions.url),
   );
 
-  const differentProvider = { ...baseOptions, provider: "pikalytics" };
-  await fetchCachedHttpResponse(differentProvider, deps);
-  assert.equal(fetches, 3);
+  await fetchCachedHttpResponse(differentProviderOptions, deps);
+  assert.equal(fetchCount(), 3);
 
-  redis.advance(2);
-  nowMs += 2000;
+  advance(2);
   const refetched = await fetchCachedHttpResponse(baseOptions, deps);
   assert.equal(refetched.ok, true);
   if (!refetched.ok) {
@@ -131,7 +144,7 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
   }
   assert.equal(refetched.cacheHit, false);
   assert.equal(refetched.fetchedAt, "2026-12-15T00:00:46.000Z");
-  assert.equal(fetches, 4);
+  assert.equal(fetchCount(), 4);
   assert.equal(
     redis.setCalls.filter((call) => call.key === httpCacheKey("pokeapi", baseOptions.url)).length,
     2,
