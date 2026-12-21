@@ -61,6 +61,7 @@ class FakeRedis {
     }
   }
 
+  // eslint-disable-next-line eslint/require-await -- implements LimiterRedisClient; throws must reject
   async incr(key: string): Promise<number> {
     this.record("incr", key);
     const entry = this.pruned(key);
@@ -69,6 +70,7 @@ class FakeRedis {
     return value;
   }
 
+  // eslint-disable-next-line eslint/require-await -- implements LimiterRedisClient; throws must reject
   async decr(key: string): Promise<number> {
     this.record("decr", key);
     const entry = this.pruned(key);
@@ -77,6 +79,7 @@ class FakeRedis {
     return value;
   }
 
+  // eslint-disable-next-line eslint/require-await -- implements LimiterRedisClient; throws must reject
   async incrby(key: string, increment: number): Promise<number> {
     this.record("incrby", key, increment);
     const entry = this.pruned(key);
@@ -85,6 +88,7 @@ class FakeRedis {
     return value;
   }
 
+  // eslint-disable-next-line eslint/require-await -- implements LimiterRedisClient; throws must reject
   async expire(key: string, seconds: number): Promise<number> {
     this.record("expire", key, seconds);
     const entry = this.pruned(key);
@@ -95,12 +99,14 @@ class FakeRedis {
     return 1;
   }
 
+  // eslint-disable-next-line eslint/require-await -- implements LimiterRedisClient; throws must reject
   async get(key: string): Promise<string | null> {
     this.record("get", key);
     const entry = this.pruned(key);
     return entry === undefined ? null : String(entry.value);
   }
 
+  // eslint-disable-next-line eslint/require-await -- implements LimiterRedisClient; throws must reject
   async ttl(key: string): Promise<number> {
     this.record("ttl", key);
     const entry = this.pruned(key);

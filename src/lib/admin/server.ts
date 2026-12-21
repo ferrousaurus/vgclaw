@@ -117,6 +117,10 @@ export const promoteUser = createServerFn({ method: "POST" })
   });
 
 const adminChatCapsStore: AdminChatCapsStore = {
+  // async is deliberate: the store contract requires a real Promise, and
+  // async normalizes the drizzle builder's return and turns builder
+  // failures into rejections.
+  // eslint-disable-next-line require-await
   async findUsersByDiscordUsername(username) {
     return db
       .selectDistinct({ id: user.id, name: user.name, discordUsername: user.discordUsername })
@@ -167,7 +171,7 @@ const adminChatCapsStore: AdminChatCapsStore = {
 
 export const getUserChatCaps = createServerFn({ method: "GET" })
   .validator(z.object({ discordUsername: z.string() }))
-  .handler(async ({ data }) => getUserChatCapsForCaller(requireAdmin, adminChatCapsStore, data));
+  .handler(({ data }) => getUserChatCapsForCaller(requireAdmin, adminChatCapsStore, data));
 
 export const setUserChatCaps = createServerFn({ method: "POST" })
   .validator(
@@ -178,4 +182,4 @@ export const setUserChatCaps = createServerFn({ method: "POST" })
       maxConcurrentStreams: z.number().int().min(1),
     }),
   )
-  .handler(async ({ data }) => setUserChatCapsForCaller(requireAdmin, adminChatCapsStore, data));
+  .handler(({ data }) => setUserChatCapsForCaller(requireAdmin, adminChatCapsStore, data));

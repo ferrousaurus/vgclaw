@@ -133,8 +133,8 @@ function isJsonObjectOrArray(text: string): boolean {
 
 const disabledCacheRedis: HttpCacheRedis = {
   status: "unavailable",
-  get: async () => null,
-  set: async () => null,
+  get: () => Promise.resolve(null),
+  set: () => Promise.resolve(null),
 };
 
 export async function fetchPokeApiBridgeResource(

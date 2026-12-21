@@ -259,7 +259,7 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
         "not_found",
       );
     },
-    onSuccess: async (_result, variables) => {
+    onSuccess: (_result, variables) => {
       setCapsTarget((current) => (current === null ? current : { ...current, isDefault: false }));
       setCapsFeedback({
         kind: "success",
@@ -314,7 +314,7 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
     approveMutation.mutate({ userId, label });
   }
 
-  async function handlePromote(event: FormEvent<HTMLFormElement>) {
+  function handlePromote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (promoteMutation.isPending) {
       return;

@@ -155,6 +155,7 @@ test("package reference dataset carries no fabricated historical regulation or s
 
 test("named package move/ability/item lookups do not call PokeAPI backup", async () => {
   let calls = 0;
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const resolver: PokeApiResourceResolver = async () => {
     calls += 1;
     return { status: "not_found" };
@@ -175,6 +176,7 @@ test("named package move/ability/item lookups do not call PokeAPI backup", async
 
 test("unknown package move can resolve bounded validated PokeAPI backup details without claiming Champions availability", async () => {
   const calls: string[] = [];
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const resolver: PokeApiResourceResolver = async (request) => {
     const locator = request.locator.type === "url" ? request.locator.url : request.locator.slug;
     calls.push(`${request.kind}:${locator}`);
@@ -224,6 +226,7 @@ test("unknown package move can resolve bounded validated PokeAPI backup details 
 
 test("PokeAPI lookup results are reclassified and known package entries win conflicts in every fallback path", async () => {
   let calls = 0;
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const resolver: PokeApiResourceResolver = async () => {
     calls += 1;
     return {
@@ -290,6 +293,7 @@ test("PokeAPI lookup results are reclassified and known package entries win conf
 test("known nonstandard package moves are not overridden by conflicting PokeAPI backup facts", async () => {
   assert.equal("Hidden Power Ice" in movesByKey, false);
   let calls = 0;
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const resolver: PokeApiResourceResolver = async () => {
     calls += 1;
     return {
@@ -329,6 +333,7 @@ test("known nonstandard package moves are not overridden by conflicting PokeAPI 
 });
 
 test("PokeAPI backup reports bounded unavailable and missing outcomes for absent package resources", async () => {
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const noDetails: PokeApiResourceResolver = async () => ({
     status: "ok",
     kind: "move",
@@ -336,7 +341,9 @@ test("PokeAPI backup reports bounded unavailable and missing outcomes for absent
     id: 999,
     canonicalUrl: "https://pokeapi.co/api/v2/move/999/",
   });
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const missing: PokeApiResourceResolver = async () => ({ status: "not_found" });
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const unavailable: PokeApiResourceResolver = async () => ({
     status: "unavailable",
     reason: "timeout",
@@ -366,6 +373,7 @@ test("PokeAPI backup reports bounded unavailable and missing outcomes for absent
 });
 
 test("PokeAPI backup entries do not assert package learnset legality", async () => {
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const resolver: PokeApiResourceResolver = async (request) => {
     const locator = request.locator.type === "url" ? request.locator.url : request.locator.slug;
     if (request.kind === "move" && locator.includes("future-move")) {
@@ -416,6 +424,7 @@ test("PokeAPI backup entries do not assert package learnset legality", async () 
 test("realistic lowercase PokeAPI move response drives lookup backup end to end", async () => {
   let fetches = 0;
   const resolver = createDefaultPokeApiResolver({
+    // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
     fetchImpl: (async () => {
       fetches += 1;
       return Response.json(
@@ -469,7 +478,8 @@ test("default PokeAPI resolver validates, parses bounded details, and caches bac
   const setCalls: { key: string; expiryMode: string; expirySeconds: number }[] = [];
   const redis: HttpCacheRedis = {
     status: "ready",
-    get: async (key) => store.get(key) ?? null,
+    get: (key) => Promise.resolve(store.get(key) ?? null),
+    // eslint-disable-next-line eslint/require-await -- implements HttpCacheRedis; set returns a Promise
     set: async (key, value, expiryMode, expirySeconds) => {
       store.set(key, value);
       setCalls.push({ key, expiryMode, expirySeconds });
@@ -479,6 +489,7 @@ test("default PokeAPI resolver validates, parses bounded details, and caches bac
   const resolver = createDefaultPokeApiResolver({
     redis,
     expirySeconds: 604_800,
+    // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
     fetchImpl: (async () => {
       fetches += 1;
       return Response.json(

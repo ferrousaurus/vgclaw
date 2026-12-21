@@ -10,6 +10,7 @@ import {
   RosterNormalizationError,
 } from "#vgclaw/lib/teams/stored-roster.ts";
 
+// eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
 const noNetwork: PokeApiResourceResolver = async () => {
   assert.fail("Canonical rosters and named URLs must not need network access.");
 };
@@ -78,6 +79,7 @@ test("legacy numeric URLs resolve through PokeAPI names, never Dex numbers", asy
   roster[0].moves[0] = { id: "https://pokeapi.co/api/v2/move/127/" };
   const original = structuredClone(roster);
   const calls: string[] = [];
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const resolver: PokeApiResourceResolver = async ({ kind, locator }) => {
     assert.equal(locator.type, "url");
     const resources = {
@@ -137,6 +139,7 @@ test("unresolved or unsafe saved references fail without clearing or fetching ar
   const roster = importRoster("Feraligatr");
   assert.ok(roster[0]);
   let lookups = 0;
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const unexpectedLookup: PokeApiResourceResolver = async () => {
     lookups++;
     return { status: "not_found" };
@@ -159,6 +162,7 @@ test("unresolved or unsafe saved references fail without clearing or fetching ar
 
   roster[0].item = { id: "https://pokeapi.co/api/v2/item/211/" };
   await assert.rejects(
+    // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
     () => normalizeStoredRoster(roster, async () => ({ status: "unavailable", reason: "timeout" })),
     RosterNormalizationError,
   );
@@ -171,6 +175,7 @@ test("repeated legacy URLs share one lookup while preserving move positions", as
   const id = "https://pokeapi.co/api/v2/move/127/";
   roster[0].moves = [{ id }, null, { id }, null];
   let calls = 0;
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
   const loaded = await normalizeStoredRoster(roster, async () => {
     calls++;
     return { status: "ok", kind: "move", name: "waterfall", id: 127, canonicalUrl: id };

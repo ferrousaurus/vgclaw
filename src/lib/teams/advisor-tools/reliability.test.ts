@@ -123,6 +123,7 @@ test("bounded resolver coalesces duplicate in-flight and unavailable lookups", a
       moveCalls += 1;
       return base.resolveMove(input, options);
     },
+    // eslint-disable-next-line eslint/require-await -- ReferenceResolver contract requires a Promise
     resolveItem: async (input) => {
       unavailableCalls += 1;
       return {
@@ -308,6 +309,7 @@ test("metagame limitation is explicit in tool description and returned metadata"
     { battleFormat: "singles" },
     {},
     {
+      // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch; throw must reject
       fetchImpl: (async () => {
         throw new TypeError("not called");
       }) as typeof fetch,

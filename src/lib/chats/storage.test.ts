@@ -23,6 +23,7 @@ test("a conflicting revision returns null from one CAS UPDATE", async () => {
     query: (config: { text: string }, values?: unknown[]) => Promise<{ rows: unknown[] }>;
   };
   const originalQuery = client.query;
+  // eslint-disable-next-line eslint/require-await -- query stub must return a Promise<{ rows }>
   client.query = async (config, values = []) => {
     calls.push({ text: config.text, values });
     return { rows: [] };

@@ -208,6 +208,7 @@ export function resolveSpecies(input: string): SpeciesResolution {
       url.search !== "" ||
       url.hash !== "" ||
       pathMatch === null ||
+      pathMatch.groups === undefined ||
       /^\d+$/.test(pathMatch.groups.species)
     ) {
       return {

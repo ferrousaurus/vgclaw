@@ -13,8 +13,8 @@ type CallerAccess = { id: string; approved: boolean; isAdmin: boolean };
 
 const gateFor =
   (access: CallerAccess | null): AdminGate =>
-  async () =>
-    approvedAdmin(access);
+  () =>
+    Promise.resolve(approvedAdmin(access));
 
 function forbiddenStore(calls: string[]): AdminChatCapsStore {
   const touch = (name: string): never => {
@@ -22,15 +22,19 @@ function forbiddenStore(calls: string[]): AdminChatCapsStore {
     throw new Error(`store.${name} must not run for a forbidden caller`);
   };
   return {
+    // eslint-disable-next-line eslint/require-await -- AdminChatCapsStore contract; touch must throw as a rejection
     async findUsersByDiscordUsername() {
       return touch("findUsersByDiscordUsername");
     },
+    // eslint-disable-next-line eslint/require-await -- AdminChatCapsStore contract; touch must throw as a rejection
     async findUserById() {
       return touch("findUserById");
     },
+    // eslint-disable-next-line eslint/require-await -- AdminChatCapsStore contract; touch must throw as a rejection
     async readCaps() {
       return touch("readCaps");
     },
+    // eslint-disable-next-line eslint/require-await -- AdminChatCapsStore contract; touch must throw as a rejection
     async writeCaps() {
       return touch("writeCaps");
     },
@@ -83,15 +87,18 @@ function memoryStore(
   >,
 ): AdminChatCapsStore {
   return {
-    async findUsersByDiscordUsername(username) {
-      return users.filter((user) => user.discordUsername?.toLowerCase() === username);
+    findUsersByDiscordUsername(username) {
+      return Promise.resolve(
+        users.filter((user) => user.discordUsername?.toLowerCase() === username),
+      );
     },
-    async findUserById(userId) {
-      return users.find((user) => user.id === userId) ?? null;
+    findUserById(userId) {
+      return Promise.resolve(users.find((user) => user.id === userId) ?? null);
     },
-    async readCaps(userId) {
-      return overrides.get(userId) ?? null;
+    readCaps(userId) {
+      return Promise.resolve(overrides.get(userId) ?? null);
     },
+    // eslint-disable-next-line eslint/require-await -- AdminChatCapsStore.writeCaps must return a Promise<void>
     async writeCaps(userId, caps) {
       overrides.set(userId, caps);
     },

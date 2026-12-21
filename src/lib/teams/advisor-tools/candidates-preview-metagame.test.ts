@@ -412,6 +412,7 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
     { battleFormat: "doubles" },
     { limit: 2 },
     {
+      // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
       fetchImpl: (async (url: string | URL | Request, init?: RequestInit) => {
         capturedUrl = String(url);
         capturedInit = init;
@@ -437,6 +438,7 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
     { battleFormat: "singles" },
     {},
     {
+      // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
       fetchImpl: (async () => {
         singlesFetched = true;
         return new Response(sampleHtmlPage(), { status: 200 });
@@ -452,6 +454,7 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
     { battleFormat: "doubles" },
     {},
     {
+      // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch; throw must reject
       fetchImpl: (async () => {
         throw new TypeError("network down");
       }) as typeof fetch,
@@ -465,6 +468,7 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
     { battleFormat: "doubles" },
     {},
     {
+      // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch; throw must reject
       fetchImpl: (async () => {
         const error = new Error("timed out");
         error.name = "TimeoutError";
@@ -479,7 +483,7 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
     { battleFormat: "doubles" },
     {},
     {
-      fetchImpl: (async () => new Response("nope", { status: 503 })) as typeof fetch,
+      fetchImpl: (() => Promise.resolve(new Response("nope", { status: 503 }))) as typeof fetch,
     },
   );
   assert.equal(httpError.status, "unavailable");
@@ -494,7 +498,7 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
     { battleFormat: "doubles" },
     {},
     {
-      fetchImpl: (async () => redirectResponse) as typeof fetch,
+      fetchImpl: (() => Promise.resolve(redirectResponse)) as typeof fetch,
     },
   );
   assert.equal(redirected.status, "unavailable");
@@ -504,11 +508,13 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
     { battleFormat: "doubles" },
     {},
     {
-      fetchImpl: (async () =>
-        new Response("{}", {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        })) as typeof fetch,
+      fetchImpl: (() =>
+        Promise.resolve(
+          new Response("{}", {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        )) as typeof fetch,
     },
   );
   assert.equal(wrongType.status, "unavailable");
@@ -518,14 +524,16 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
     { battleFormat: "doubles" },
     {},
     {
-      fetchImpl: (async () =>
-        new Response("<html></html>", {
-          status: 200,
-          headers: {
-            "content-type": "text/html",
-            "content-length": "3000000",
-          },
-        })) as typeof fetch,
+      fetchImpl: (() =>
+        Promise.resolve(
+          new Response("<html></html>", {
+            status: 200,
+            headers: {
+              "content-type": "text/html",
+              "content-length": "3000000",
+            },
+          }),
+        )) as typeof fetch,
     },
   );
   assert.equal(tooLarge.status, "unavailable");
@@ -535,11 +543,13 @@ test("get_metagame_snapshot uses bounded allowlisted fetch and returns structure
     { battleFormat: "doubles" },
     {},
     {
-      fetchImpl: (async () =>
-        new Response("<html><body>changed layout</body></html>", {
-          status: 200,
-          headers: { "content-type": "text/html" },
-        })) as typeof fetch,
+      fetchImpl: (() =>
+        Promise.resolve(
+          new Response("<html><body>changed layout</body></html>", {
+            status: 200,
+            headers: { "content-type": "text/html" },
+          }),
+        )) as typeof fetch,
     },
   );
   assert.equal(unparsed.status, "unavailable");
@@ -554,6 +564,7 @@ test("createAdvisorServerTools exports the eight server tools bound to the roste
     { roster, battleFormat: "singles" },
     {
       resolver,
+      // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
       metagameFetch: (async () => {
         fetched = true;
         return new Response(sampleHtmlPage(), { status: 200 });

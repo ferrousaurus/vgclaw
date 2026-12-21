@@ -84,6 +84,7 @@ test("advisor policy covers evidence tools, user decisions, and format boundarie
 test("chat transport forwards updated unsaved snapshots and server parsing validates them", async () => {
   const requests: Record<string, unknown>[] = [];
   const connection = fetchServerSentEvents("/api/chat", {
+    // eslint-disable-next-line eslint/require-await -- fetchClient must return a Promise<Response>
     fetchClient: async (_input, init) => {
       const body = JSON.parse(String(init?.body));
       requests.push(body);
@@ -169,6 +170,7 @@ test("client tool continuation carries the roster snapshot to server analysis to
       getCurrentTeamToolDef.client(() => ({ ...context, roster: [...context.roster] })),
     ),
     connection: fetchServerSentEvents("/api/chat", {
+      // eslint-disable-next-line eslint/require-await -- fetchClient must return a Promise<Response>
       fetchClient: async (_input, init) => {
         const body = JSON.parse(String(init?.body));
         requests.push(body);

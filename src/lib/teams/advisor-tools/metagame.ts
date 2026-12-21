@@ -87,7 +87,7 @@ export function parsePikalyticsChampionsHtml(html: string, limit: number): Metag
   const homeLandingTag = /<div[^>]*class="[^"]*\bhome-landing\b[^"]*"[^>]*>/i.exec(html)?.[0];
   const format =
     (homeLandingTag ? getAttribute(homeLandingTag, "data-format") : null) ??
-    /data-format="(?<format>[^"]*champions[^"]*)"/i.exec(html)?.groups.format ??
+    /data-format="(?<format>[^"]*champions[^"]*)"/i.exec(html)?.groups?.format ??
     null;
   if (
     format === null ||
@@ -103,17 +103,19 @@ export function parsePikalyticsChampionsHtml(html: string, limit: number): Metag
     };
   }
   const kickerMatch = /<div class="home-kicker">(?<kicker>[\s\S]*?)<\/div>/i.exec(html);
-  const kicker = kickerMatch
+  const kicker = kickerMatch?.groups?.kicker
     ? decodeHtmlEntities(kickerMatch.groups.kicker.replaceAll(/<[^>]+>/g, " ")).trim()
     : "";
   const regulationLabel =
     /(?<regulation>Reg\s+[A-Za-z0-9-]+)/i
       .exec(kicker)
-      ?.groups.regulation?.replaceAll(/\s+/g, " ") ?? null;
+      ?.groups?.regulation?.replaceAll(/\s+/g, " ") ?? null;
   const updatedLabel =
-    /Updated\s+(?<updated>[^·]+?)(?:\s*·|\s*$)/i.exec(kicker)?.groups.updated?.trim() ?? null;
+    /Updated\s+(?<updated>[^·]+?)(?:\s*·|\s*$)/i.exec(kicker)?.groups?.updated?.trim() ?? null;
   const gamesMatch = /(?<count>[\d,]+)\s+games/i.exec(kicker);
-  const gamesCount = gamesMatch ? Number(gamesMatch.groups.count.replaceAll(",", "")) : null;
+  const gamesCount = gamesMatch?.groups?.count
+    ? Number(gamesMatch.groups.count.replaceAll(",", ""))
+    : null;
 
   const entries: MetagameEntry[] = [];
   const cardPattern = /<a\b[^>]*class="[^"]*\bhome-card\b[^"]*"[^>]*>[\s\S]*?<\/a>/gi;
@@ -127,9 +129,14 @@ export function parsePikalyticsChampionsHtml(html: string, limit: number): Metag
     }
     const nameMatch = /<span class="home-card-name">(?<name>[\s\S]*?)<\/span>/i.exec(cardHtml);
     const hrefMatch = /href="(?<href>[^"]+)"/i.exec(openTag);
-    const hrefName = hrefMatch ? hrefMatch.groups.href.split("/").filter(Boolean).pop() : null;
+    const hrefName = hrefMatch?.groups?.href
+      ? hrefMatch.groups.href.split("/").filter(Boolean).pop()
+      : null;
     const speciesName = decodeHtmlEntities(
-      (nameMatch ? nameMatch.groups.name.replaceAll(/<[^>]+>/g, "") : (hrefName ?? "")).trim(),
+      (nameMatch?.groups?.name
+        ? nameMatch.groups.name.replaceAll(/<[^>]+>/g, "")
+        : (hrefName ?? "")
+      ).trim(),
     );
     if (speciesName === "") {
       continue;
@@ -138,7 +145,7 @@ export function parsePikalyticsChampionsHtml(html: string, limit: number): Metag
     const tier = getAttribute(openTag, "data-tier");
     const typesRaw = getAttribute(openTag, "data-types") ?? "";
     entries.push({
-      rank: rankMatch ? Number(rankMatch.groups.rank) : null,
+      rank: rankMatch?.groups?.rank ? Number(rankMatch.groups.rank) : null,
       speciesName,
       usagePercent,
       winPercent: parsePercentage(getAttribute(openTag, "data-win")),

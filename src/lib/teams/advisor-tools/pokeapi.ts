@@ -82,7 +82,11 @@ export function parsePokeApiResourceUrl(value: string): {
   if (match === null) {
     return null;
   }
-  const { kind: kindName, segment } = match.groups;
+  const kindName = match.groups?.kind;
+  const segment = match.groups?.segment;
+  if (kindName === undefined || segment === undefined) {
+    return null;
+  }
   const kind = kindName as PokeApiResourceKind;
   return { kind, segment, canonicalUrl: `${pokeApiOrigin}/${kind}/${segment}/` };
 }

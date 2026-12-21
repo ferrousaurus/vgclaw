@@ -44,7 +44,10 @@ function latestThemeMigration(): { dir: string; sql: string } {
   );
   assert.ok(themeMigrations.length > 0, "Expected a migration for user_theme_check");
 
-  return themeMigrations.at(-1);
+  // Indexing (not .at(-1)) on purpose: this function's return type is
+  // non-optional, and .at(-1) would widen it to { dir: string; sql: string } | undefined.
+  // eslint-disable-next-line unicorn/prefer-at
+  return themeMigrations[themeMigrations.length - 1];
 }
 
 test("latest user_theme_check migration matches the registered theme ids", () => {

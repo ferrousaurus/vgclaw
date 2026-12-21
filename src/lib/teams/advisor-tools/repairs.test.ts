@@ -439,11 +439,13 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
   assert.equal(cancelled, true);
 
   const nullResolver = createDefaultPokeApiResolver({
-    fetchImpl: (async () =>
-      new Response("null", {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      })) as typeof fetch,
+    fetchImpl: (() =>
+      Promise.resolve(
+        new Response("null", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      )) as typeof fetch,
   });
   const nullBody = await nullResolver({
     kind: "item",
@@ -455,11 +457,13 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
   }
 
   const arrayResolver = createDefaultPokeApiResolver({
-    fetchImpl: (async () =>
-      new Response("[]", {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      })) as typeof fetch,
+    fetchImpl: (() =>
+      Promise.resolve(
+        new Response("[]", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      )) as typeof fetch,
   });
   const arrayBody = await arrayResolver({
     kind: "move",
@@ -471,12 +475,14 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
   }
 
   const wrongShapeResolver = createDefaultPokeApiResolver({
-    fetchImpl: (async () =>
-      Response.json(
-        { id: "135", name: "sitrus-berry" },
-        {
-          status: 200,
-        },
+    fetchImpl: (() =>
+      Promise.resolve(
+        Response.json(
+          { id: "135", name: "sitrus-berry" },
+          {
+            status: 200,
+          },
+        ),
       )) as typeof fetch,
   });
   const wrongShape = await wrongShapeResolver({
@@ -489,7 +495,7 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
   }
 
   const invalidJsonResolver = createDefaultPokeApiResolver({
-    fetchImpl: (async () => new Response("{bad", { status: 200 })) as typeof fetch,
+    fetchImpl: (() => Promise.resolve(new Response("{bad", { status: 200 }))) as typeof fetch,
   });
   const invalidJson = await invalidJsonResolver({
     kind: "item",
@@ -501,6 +507,7 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
   }
 
   const oversizedResolver = createDefaultPokeApiResolver({
+    // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
     fetchImpl: (async () => {
       const big = new ReadableStream<Uint8Array>({
         start(controller) {
@@ -523,6 +530,7 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
 
   let invalidFetched = false;
   const credentialResolver = createDefaultPokeApiResolver({
+    // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
     fetchImpl: (async () => {
       invalidFetched = true;
       return new Response("{}", { status: 200 });
@@ -635,6 +643,7 @@ test("advisor tool registry attaches distinct teamSnapshotId, uses injected poke
   const injectedTools = createAdvisorServerTools(
     { roster, battleFormat: "singles" },
     {
+      // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
       pokeApiResolver: async (request) => {
         injectedCalled = true;
         if (request.kind === "ability") {

@@ -13,10 +13,11 @@ class FakeRedis implements HttpCacheRedis {
   entries = new Map<string, string>();
   setCalls: { key: string; expiryMode: string; expirySeconds: number }[] = [];
 
-  async get(key: string): Promise<string | null> {
-    return this.entries.get(key) ?? null;
+  get(key: string): Promise<string | null> {
+    return Promise.resolve(this.entries.get(key) ?? null);
   }
 
+  // eslint-disable-next-line eslint/require-await -- implements HttpCacheRedis; set returns a Promise
   async set(key: string, value: string, expiryMode: "EX", expirySeconds: number): Promise<unknown> {
     this.setCalls.push({ key, expiryMode, expirySeconds });
     this.entries.set(key, value);
@@ -28,6 +29,7 @@ test("Pikalytics snapshot caches full HTML before per-call limit slicing and kee
   const redis = new FakeRedis();
   let fetches = 0;
   let currentTime = "2026-12-15T00:00:00.000Z";
+  // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
   const fetchImpl = (async () => {
     fetches += 1;
     return new Response(sampleHtmlPage(), {
@@ -73,6 +75,7 @@ test("default PokeAPI resolver refetches after Redis entry expiry instead of usi
   const resolver = createDefaultPokeApiResolver({
     redis,
     expirySeconds: 30,
+    // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
     fetchImpl: (async () => {
       fetches += 1;
       return Response.json(

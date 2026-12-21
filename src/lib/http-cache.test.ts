@@ -17,6 +17,7 @@ class FakeRedis implements HttpCacheRedis {
   failGet = false;
   failSet = false;
 
+  // eslint-disable-next-line eslint/require-await -- implements HttpCacheRedis; failure must reject
   async get(key: string): Promise<string | null> {
     this.getCalls.push(key);
     if (this.failGet) {
@@ -33,6 +34,7 @@ class FakeRedis implements HttpCacheRedis {
     return entry.value;
   }
 
+  // eslint-disable-next-line eslint/require-await -- implements HttpCacheRedis; failure must reject
   async set(key: string, value: string, expiryMode: "EX", expirySeconds: number): Promise<unknown> {
     this.setCalls.push({ key, expiryMode, expirySeconds });
     if (this.failSet) {
@@ -61,6 +63,7 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
   let fetches = 0;
   let nowMs = Date.parse("2026-12-15T00:00:00.000Z");
   const capturedInits: (RequestInit | undefined)[] = [];
+  // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
   const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
     fetches += 1;
     capturedInits.push(init);
@@ -146,6 +149,7 @@ test("http response cache never caches redirects, upstream errors, oversize read
   };
 
   let errorFetches = 0;
+  // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
   const upstreamErrorFetch = (async () => {
     errorFetches += 1;
     return new Response("nope", { status: 503 });
@@ -162,21 +166,24 @@ test("http response cache never caches redirects, upstream errors, oversize read
 
   const redirectResponse = new Response('{"ok":true}', { status: 200 });
   Object.defineProperty(redirectResponse, "redirected", { value: true });
-  const redirect = await run((async () => redirectResponse) as typeof fetch);
+  const redirect = await run((() => Promise.resolve(redirectResponse)) as typeof fetch);
   assert.deepEqual(redirect.result, { ok: false, reason: "redirect_blocked" });
   assert.equal(redirect.redis.setCalls.length, 0);
 
   const tooLarge = await run(
-    (async () =>
-      new Response("{}", {
-        status: 200,
-        headers: { "content-length": "5000" },
-      })) as typeof fetch,
+    (() =>
+      Promise.resolve(
+        new Response("{}", {
+          status: 200,
+          headers: { "content-length": "5000" },
+        }),
+      )) as typeof fetch,
     { maxBytes: 10 },
   );
   assert.deepEqual(tooLarge.result, { ok: false, reason: "response_too_large" });
   assert.equal(tooLarge.redis.setCalls.length, 0);
 
+  // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch; throw must reject
   const timeout = await run((async () => {
     const error = new Error("timed out");
     error.name = "TimeoutError";
@@ -185,6 +192,7 @@ test("http response cache never caches redirects, upstream errors, oversize read
   assert.deepEqual(timeout.result, { ok: false, reason: "timeout" });
   assert.equal(timeout.redis.setCalls.length, 0);
 
+  // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch; throw must reject
   const network = await run((async () => {
     throw new TypeError("network down");
   }) as typeof fetch);
@@ -192,11 +200,13 @@ test("http response cache never caches redirects, upstream errors, oversize read
   assert.equal(network.redis.setCalls.length, 0);
 
   const wrongType = await run(
-    (async () =>
-      new Response("{}", {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      })) as typeof fetch,
+    (() =>
+      Promise.resolve(
+        new Response("{}", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      )) as typeof fetch,
     { contentTypeIncludes: "text/html" },
   );
   assert.deepEqual(wrongType.result, { ok: false, reason: "unexpected_content_type" });
@@ -206,6 +216,7 @@ test("http response cache never caches redirects, upstream errors, oversize read
 test("http response cache falls back safely on invalid cached JSON and Redis failures without offline queuing", async () => {
   const redis = new FakeRedis();
   let fetches = 0;
+  // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
   const fetchImpl = (async () => {
     fetches += 1;
     return Response.json(
@@ -271,6 +282,7 @@ test("http response cache enforces UTF-8 byte bounds and per-consumer validation
     { ...baseOptions, maxBytes: 5 },
     {
       redis: multibyteRedis,
+      // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
       fetchImpl: (async () => {
         boundFetches += 1;
         return new Response("{}", {
@@ -294,11 +306,13 @@ test("http response cache enforces UTF-8 byte bounds and per-consumer validation
     { ...baseOptions, contentTypeIncludes: "text/html" },
     {
       redis: typeRedis,
-      fetchImpl: (async () =>
-        new Response("<html></html>", {
-          status: 200,
-          headers: { "content-type": "text/html" },
-        })) as typeof fetch,
+      fetchImpl: (() =>
+        Promise.resolve(
+          new Response("<html></html>", {
+            status: 200,
+            headers: { "content-type": "text/html" },
+          }),
+        )) as typeof fetch,
     },
   );
   assert.equal(htmlResult.ok, true);
@@ -315,6 +329,7 @@ test("http response cache enforces UTF-8 byte bounds and per-consumer validation
     { ...baseOptions, isCacheable: ({ body }) => body.includes('"id"') },
     {
       redis: validatorRedis,
+      // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
       fetchImpl: (async () => {
         validatorFetches += 1;
         return new Response('{"id":1}', {
@@ -334,11 +349,13 @@ test("http response cache enforces UTF-8 byte bounds and per-consumer validation
 });
 
 test("http response cache bounds stalled Redis commands and rechecks ready status before writes", async () => {
-  const fetchImpl = (async () =>
-    new Response("{}", {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    })) as typeof fetch;
+  const fetchImpl = (() =>
+    Promise.resolve(
+      new Response("{}", {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    )) as typeof fetch;
 
   const pendingGetRedis = new FakeRedis();
   // eslint-disable-next-line promise/avoid-new -- never-settling promise simulates a stalled Redis GET
@@ -374,6 +391,7 @@ test("http response cache bounds stalled Redis commands and rechecks ready statu
   let statusChangingFetches = 0;
   const statusChanging = await fetchCachedHttpResponse(baseOptions, {
     redis: statusChangingRedis,
+    // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
     fetchImpl: (async () => {
       statusChangingFetches += 1;
       statusChangingRedis.status = "reconnecting";

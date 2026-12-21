@@ -29,10 +29,10 @@ const themePreferences = createThemePreferenceService({
   },
 });
 
-export const getThemePreference = createServerFn({ method: "GET" }).handler(async () =>
+export const getThemePreference = createServerFn({ method: "GET" }).handler(() =>
   themePreferences.get(getRequestHeaders()),
 );
 
 export const setThemePreference = createServerFn({ method: "POST" })
   .validator(themePreferenceInputSchema)
-  .handler(async ({ data }) => themePreferences.set(getRequestHeaders(), data));
+  .handler(({ data }) => themePreferences.set(getRequestHeaders(), data));

@@ -107,6 +107,10 @@ function stableHash(value: string): number {
   return hash + 10_000;
 }
 export function createFakePokeApiResolver(): PokeApiResourceResolver {
+  // async is deliberate: the PokeApiResourceResolver contract requires a
+  // Promise-returning resolver, and this fake's branches all return
+  // synchronously, so async is the cheapest conformance.
+  // eslint-disable-next-line require-await
   return async (request): Promise<PokeApiLookupResult> => {
     if (request.locator.type === "url") {
       const parsed = parsePokeApiResourceUrl(request.locator.url);

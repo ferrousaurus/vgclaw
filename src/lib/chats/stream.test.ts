@@ -45,6 +45,7 @@ async function roundTripMessages(messages: UIMessage[]) {
 test("delivered text and completed replies are saved by the final flush and reloadable", async () => {
   let stored: UIMessage[] = [userMessage];
   const delivered: StreamChunk[] = [];
+  // eslint-disable-next-line eslint/require-await -- persistChatStream save callback must return Promise<void>
   for await (const chunk of persistChatStream(events(reply), [userMessage], async (messages) => {
     stored = structuredClone(messages);
   })) {
@@ -101,6 +102,7 @@ test("saves at most once per 500 ms window with a final flush before RUN_FINISHE
   for await (const chunk of persistChatStream(
     timedStream,
     [userMessage],
+    // eslint-disable-next-line eslint/require-await -- persistChatStream save callback must return Promise<void>
     async (messages) => {
       stored = structuredClone(messages);
       writes.push({ at: time, stored: JSON.stringify(messages) });
@@ -144,6 +146,7 @@ test("saves at most once per 500 ms window with a final flush before RUN_FINISHE
 
 test("Stop preserves all text already delivered without needing a terminal event", async () => {
   let stored: UIMessage[] = [];
+  // eslint-disable-next-line eslint/require-await -- persistChatStream save callback must return Promise<void>
   for await (const chunk of persistChatStream(events(reply), [userMessage], async (messages) => {
     stored = structuredClone(messages);
   })) {
@@ -170,6 +173,7 @@ test("tool calls and results survive storage and the request wire round-trip", a
     reply[5],
   ] as StreamChunk[];
   let stored: UIMessage[] = [];
+  // eslint-disable-next-line eslint/require-await -- persistChatStream save callback must return Promise<void>
   for await (const _chunk of persistChatStream(events(chunks), [userMessage], async (messages) => {
     stored = structuredClone(messages);
   })) {
@@ -184,6 +188,7 @@ test("tool calls and results survive storage and the request wire round-trip", a
 test("failed storage never delivers unsaved content as a successful reply", async () => {
   const delivered: StreamChunk[] = [];
   await assert.rejects(async () => {
+    // eslint-disable-next-line eslint/require-await -- persistChatStream save callback must return Promise<void>; throw must reject
     for await (const chunk of persistChatStream(events(reply), [userMessage], async () => {
       throw new Error("Storage unavailable");
     })) {
@@ -244,6 +249,7 @@ test("suggestion buttons are persisted before delivery and survive reload and wi
     reply[5],
   ] as StreamChunk[];
   let stored: UIMessage[] = [];
+  // eslint-disable-next-line eslint/require-await -- persistChatStream save callback must return Promise<void>
   for await (const chunk of persistChatStream(events(chunks), [userMessage], async (messages) => {
     stored = structuredClone(messages);
   })) {

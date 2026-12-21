@@ -34,7 +34,10 @@ export function getRouter() {
 }
 
 declare module "@tanstack/react-router" {
-  type Register = {
+  // interface is required here: it merges with the generated Register
+  // interface in src/routeTree.gen.ts; a type alias would collide with it.
+  // eslint-disable-next-line typescript/consistent-type-definitions
+  interface Register {
     router: ReturnType<typeof getRouter>;
-  };
+  }
 }

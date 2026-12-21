@@ -11,10 +11,11 @@ class FakeRedis implements HttpCacheRedis {
   entries = new Map<string, string>();
   setCalls: { key: string; expiryMode: string; expirySeconds: number }[] = [];
 
-  async get(key: string): Promise<string | null> {
-    return this.entries.get(key) ?? null;
+  get(key: string): Promise<string | null> {
+    return Promise.resolve(this.entries.get(key) ?? null);
   }
 
+  // eslint-disable-next-line eslint/require-await -- implements HttpCacheRedis; set returns a Promise
   async set(key: string, value: string, expiryMode: "EX", expirySeconds: number): Promise<unknown> {
     this.setCalls.push({ key, expiryMode, expirySeconds });
     this.entries.set(key, value);
@@ -66,6 +67,7 @@ test("PokeAPI bridge path validation allows only fixed-origin v2 GET paths and b
 test("PokeAPI bridge caches successful responses with provider URL key and configured expiry", async () => {
   const redis = new FakeRedis();
   let fetches = 0;
+  // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
   const fetchImpl = (async () => {
     fetches += 1;
     return Response.json(
@@ -109,7 +111,7 @@ test("PokeAPI bridge caches successful responses with provider URL key and confi
   const notFound = await fetchPokeApiBridgeResource("/api/v2/pokemon/999999/", {
     redis,
     expirySeconds: 77,
-    fetchImpl: (async () => new Response("not found", { status: 404 })) as typeof fetch,
+    fetchImpl: (() => Promise.resolve(new Response("not found", { status: 404 }))) as typeof fetch,
   });
   assert.deepEqual(notFound, { status: "http_error", statusCode: 404 });
 });
@@ -118,6 +120,7 @@ test("PokeAPI bridge caches array responses such as encounters", async () => {
   const redis = new FakeRedis();
   let fetches = 0;
   const encounters = [{ location_area: { name: "route-1" }, version_details: [] }];
+  // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
   const fetchImpl = (async () => {
     fetches += 1;
     return Response.json(encounters, {

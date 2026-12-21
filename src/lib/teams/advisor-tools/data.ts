@@ -192,8 +192,8 @@ function megaDisplayName(species: Species): string {
   if (!match) {
     return canonical;
   }
-  const base = match.groups.base?.replaceAll("-", " ").trim() ?? "";
-  const qualifier = match.groups.qualifier ? ` ${match.groups.qualifier}` : "";
+  const base = match.groups?.base?.replaceAll("-", " ").trim() ?? "";
+  const qualifier = match.groups?.qualifier ? ` ${match.groups.qualifier}` : "";
   const display = `Mega ${base}${qualifier}`;
   const alias = championsDex.species.get(display);
   return alias.exists && alias.id === species.id ? display : canonical;
@@ -261,7 +261,7 @@ export const pokemonByKey: Record<string, PokemonEntry> = Object.fromEntries(
 function parseNumberModifier(description: string, patterns: RegExp[]): number | undefined {
   for (const pattern of patterns) {
     const match = pattern.exec(description);
-    if (match?.groups.value) {
+    if (match?.groups?.value) {
       const value = Number(match.groups.value);
       if (Number.isFinite(value)) {
         return value;
@@ -276,7 +276,7 @@ function abilitySpeedModifier(description: string): number | undefined {
     return 2;
   }
   const match = /\bSpeed is (?<value>\d+(?:\.\d+)?)×/.exec(description);
-  if (match?.groups.value) {
+  if (match?.groups?.value) {
     const value = Number(match.groups.value);
     if (Number.isFinite(value) && value > 1) {
       return value;
@@ -343,7 +343,7 @@ function itemCategory(item: Item): string {
 
 function itemSpeedModifier(description: string): number | undefined {
   const match = /Holder's Speed is (?<value>\d+(?:\.\d+)?)×/i.exec(description);
-  if (!match?.groups.value) {
+  if (!match?.groups?.value) {
     return undefined;
   }
   const value = Number(match.groups.value);
@@ -352,7 +352,7 @@ function itemSpeedModifier(description: string): number | undefined {
 
 function itemHpRestore(description: string): number | undefined {
   const match = /restores (?<restore>1\/\d+|[0-9.]+%)(?: of its)? (?:max )?HP/i.exec(description);
-  if (!match?.groups.restore) {
+  if (!match?.groups?.restore) {
     return undefined;
   }
   const { restore } = match.groups;
