@@ -84,7 +84,8 @@ You answered six questions before this spec was written:
 2. **D2 — Specs first, then plans.** Each ticket gets
    `docs/specs/VG-NNN-slug.md` as your review point before its plan is
    written. The skill restructure in ticket VG-046 (VG-047 after Step 0)
-   stays its own ticket.
+   stays its own ticket. Update 2026-12-21: the developer chose to execute
+   VG-047 before this batch's plans are written.
 3. **D3 — VG-002 allowlist, reject with 400.** Validate `X-Model` against a
    zod enum of approved model ids; anything else returns HTTP 400. §6 seeds
    the list.
@@ -158,7 +159,7 @@ later tickets cite (`docs/plans/00-all-tickets.md` §4).
    to you. Batch several spec reviews together if you prefer. The plan waits
    for your approval.
 3. **Plan.** Write `docs/plans/VG-NNN-slug.md` from
-   `.agents/skills/vgclaw-planning-tickets/references/plan-template.md`.
+   `.agents/skills/vgclaw-spec-to-plan/references/plan-template.md`.
    Re-open the spec's citations; if the code drifted since the spec, the
    spec goes back through stage 1. Pick the focused verification commands
    from §8.

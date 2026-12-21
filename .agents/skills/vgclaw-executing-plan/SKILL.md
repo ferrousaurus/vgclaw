@@ -7,7 +7,7 @@ description: Read an implementation plan from docs/plans/ and carry it out for V
 
 ## Preconditions
 
-1. A plan exists at `docs/plans/VG-NNN-slug.md` for the ticket. If not, plan first with vgclaw-planning-tickets.
+1. A plan exists at `docs/plans/VG-NNN-slug.md` for the ticket. If not, write the spec first with vgclaw-ticket-to-spec, then the plan with vgclaw-spec-to-plan.
 2. The ticket's status is `defined` (legacy `open` counts as `defined`). If the ticket is already `in-progress`, resume its existing plan and worktree; do not restart.
 3. Every ticket in the plan's dependencies is `completed` or `accepted`.
 
@@ -23,7 +23,7 @@ Every plan executes inside its own OpenCode worktree, named after the ticket (`V
 ## Process
 
 1. Set up your worktree as described above. On a fresh worktree, run `pnpm install` inside it before any pnpm command — a new checkout has no `node_modules`, and a per-project worktree startup script may have done it for you (running it twice is harmless). Then put the lane on a named branch with `git switch -c VG-NNN-slug` before any commit: OpenCode creates worktrees with a detached HEAD, and completed work left on a detached HEAD is easy to lose.
-2. Re-check the plan against the code: open each cited `path:line-range` and confirm the Current behavior section still matches. If the code has drifted, stop and send the plan back through vgclaw-planning-tickets.
+2. Re-check the plan against the code: open each cited `path:line-range` and confirm the Current behavior section still matches. If the code has drifted, stop and send the spec back through vgclaw-ticket-to-spec.
 3. Set the ticket's status to `in-progress` (see vgclaw-managing-tickets for the rules).
 4. Execute the steps in order. Do not skip ahead: each step builds on the one before it.
 5. Run the plan's Verification commands exactly as written, inside the worktree. For `tsx --test`, the `--tsconfig tsconfig.app.json` flag is mandatory. Record each command and its exit status.
@@ -42,6 +42,6 @@ Every plan executes inside its own OpenCode worktree, named after the ticket (`V
 
 - Never set a ticket to `accepted`. Completed-to-accepted is the developer's manual review, run through vgclaw-reviewing-lanes; an executing lane never accepts its own work.
 - Stay inside the plan's scope and your own worktree. A problem you find along the way becomes a new ticket in `grooming`, not a drive-by fix.
-- If the plan is wrong mid-execution, stop and revise it through vgclaw-planning-tickets. Do not improvise around a broken plan.
+- If the plan is wrong mid-execution, stop and revise it through vgclaw-spec-to-plan. Do not improvise around a broken plan.
 - The documentation you write — the completion log and any plan-body update — must use the ISO 24495-* plain-language format. Load `iso-24495-3` before writing it.
 - Report evidence, not claims: exact commands, exit statuses, and file paths.

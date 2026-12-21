@@ -57,8 +57,8 @@ pair to VG-047.
 1. **Evaluate.** Run the per-ticket checklist in §5. If the ticket is wrong or
    a criterion is untestable, fix the ticket first
    (vgclaw-managing-tickets). Never plan around a broken spec.
-2. **Plan.** Write `docs/plans/VG-NNN-slug.md` from
-   `.agents/skills/vgclaw-planning-tickets/references/plan-template.md`,
+2. **Plan.** Write `docs/specs/VG-NNN-slug.md` with vgclaw-ticket-to-spec,
+   review it, then write `docs/plans/VG-NNN-slug.md` with vgclaw-spec-to-plan,
    describing the code as it is that day.
 3. **Execute.** One ticket per worktree (`opencode.worktree_create` +
    `opencode.session.move`, per vgclaw-executing-plan). Set the ticket

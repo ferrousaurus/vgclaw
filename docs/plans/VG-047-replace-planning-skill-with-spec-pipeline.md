@@ -110,7 +110,7 @@ change is skills and docs only.
 - `grep -q 'in-progress' .agents/skills/vgclaw-ticket-to-spec/SKILL.md && grep -q 'in-progress' .agents/skills/vgclaw-spec-to-plan/SKILL.md` — the no-status-change rule, stated by both stages as the ticket words it ("neither skill changes ticket status").
 - `grep -q 'tsconfig tsconfig.app.json' .agents/skills/vgclaw-spec-to-plan/SKILL.md` — focused-verification rule survives.
 - `grep -c 'ISO 24495' .agents/skills/vgclaw-ticket-to-spec/SKILL.md .agents/skills/vgclaw-ticket-to-spec/references/spec-template.md .agents/skills/vgclaw-spec-to-plan/SKILL.md` — the writing standard and the template instruction present, each at least once.
-- `! grep -rn 'vgclaw-planning-tickets' .agents AGENTS.md docs/plans docs/specs` — no stale references (`docs/specs` extends the ticket's grep to cover the fifth pointer).
+- `! grep -rn 'vgclaw-planning-tickets' .agents AGENTS.md docs/plans docs/specs --exclude=VG-047-replace-planning-skill-with-spec-pipeline.md` — no stale references (`docs/specs` extends the ticket's grep to cover the fifth pointer; this plan file itself is excluded because it is the execution record that names the old skill it replaces).
 - `grep -rln 'vgclaw-planning-tickets' docs/tickets` — returns only `47-replace-planning-skill-with-spec-pipeline.md`.
 - `sed -n '10p;26p;45p' .agents/skills/vgclaw-executing-plan/SKILL.md` — the three pointers name the right stages of the new pipeline.
 - `sed -n '60,62p' docs/plans/00-all-tickets.md` — the Plan step routes through the new skills.
@@ -128,3 +128,72 @@ change is skills and docs only.
   match its format; no migration is needed.
 - **Follow-ups:** none. This ticket is the structure the rest of the corpus
   plans through.
+
+## Completion log (2026-12-21)
+
+**What changed**
+
+- Created `.agents/skills/vgclaw-ticket-to-spec/` (SKILL.md plus
+  `references/spec-template.md`).
+- Created `.agents/skills/vgclaw-spec-to-plan/` (SKILL.md plus
+  `references/plan-template.md`, copied unchanged from the old skill).
+- Deleted `.agents/skills/vgclaw-planning-tickets/` (`git rm -r`, exit 0).
+- Updated the three pointers in `.agents/skills/vgclaw-executing-plan/SKILL.md`
+  (lines 10, 26, 45) to the new pipeline stages.
+- Updated the program plan's Plan step (`docs/plans/00-all-tickets.md:60-62`)
+  and the priority-9+ program spec's stage-3 pointer
+  (`docs/specs/00-priority-9-plus.md:161-162`), plus a one-line D2 note
+  recording that the developer chose to execute VG-047 before the batch's
+  plans are written. The program-spec pointer is the fifth, which the ticket
+  predates.
+- Set the ticket `in-progress` at execution start and `completed` after
+  verification.
+
+**Deviations from the plan, and why**
+
+1. **Lane mechanics.** The plan executed in a native git worktree
+   (`git worktree add` at
+   `/Users/jordanrust/source/ferrousaurus/vgclaw.worktrees/VG-047-replace-planning-skill-with-spec-pipeline`,
+   branch `VG-047-replace-planning-skill-with-spec-pipeline`), with every
+   command run against that directory, instead of `opencode.worktree_create`
+   plus `opencode.session.move`. The opencode tool checked out the wrong
+   repository — `vgclaw-opencode` at
+   `github.com/ferrousaurus/vgclaw-opencode`, commit `270019f`, with no
+   corpus and no skills. Running everything with the worktree as the working
+   directory is the executing-plan skill's sanctioned fallback. The bogus
+   worktree remains at
+   `/Users/jordanrust/.local/share/opencode/worktree/ff5d07/VG-047-replace-planning-skill-with-spec-pipeline`
+   for the developer to remove.
+2. **Two verification failures were repaired mid-lane and re-run to green.**
+   First, `grep -q 'Never spec around a broken ticket'` failed because the
+   phrase wrapped across two lines in the new SKILL.md; the sentence now sits
+   on one line. Second, the no-stale-references grep failed because this
+   plan file itself cites the old skill it replaces (title, Current
+   behavior, steps, verification). The ticket's acceptance criterion and
+   this plan's verification command were amended to exclude this plan file
+   (`--exclude=VG-047-replace-planning-skill-with-spec-pipeline.md`): the
+   plan is the execution record, not an operational pointer.
+3. **No pnpm install.** The change is skills and docs only; no pnpm command
+   appears in verification.
+
+**Verification evidence**
+
+All commands ran inside the worktree on 2026-12-21. Final run: 13 checks,
+`FAILURES=0`.
+
+- `git rm -r .agents/skills/vgclaw-planning-tickets` — exit 0.
+- `test ! -e .agents/skills/vgclaw-planning-tickets` — ok.
+- Both new skills complete: `test -f .../SKILL.md -a -f .../references/...`
+  for ticket-to-spec and spec-to-plan — ok.
+- Name greps (`vgclaw-ticket-to-spec`, `vgclaw-spec-to-plan`) — ok.
+- Surviving-rule greps: `line range`, `grooming`,
+  `Never spec around a broken ticket` (ticket-to-spec); `migration.sql`,
+  `tsconfig tsconfig.app.json` (spec-to-plan); `in-progress` (both) — ok.
+- `! grep -rn 'vgclaw-planning-tickets' .agents AGENTS.md docs/plans docs/specs --exclude=VG-047-replace-planning-skill-with-spec-pipeline.md`
+  — ok, no stale references.
+- `ISO 24495` present once in each of the three new files — ok.
+- `grep -rln 'vgclaw-planning-tickets' docs/tickets` — exactly one file:
+  `47-replace-planning-skill-with-spec-pipeline.md` — ok.
+- Pointers confirmed by inspection: `vgclaw-executing-plan/SKILL.md` lines
+  10, 26, 45; `docs/plans/00-all-tickets.md` lines 60-62;
+  `docs/specs/00-priority-9-plus.md` line 162.
