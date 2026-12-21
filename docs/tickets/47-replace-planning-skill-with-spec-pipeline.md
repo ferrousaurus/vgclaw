@@ -7,7 +7,7 @@ severity: low
 priority: 5
 urgency: 6
 effort: M
-status: completed
+status: accepted
 files:
   - .agents/skills/vgclaw-planning-tickets/SKILL.md:1-35
   - .agents/skills/vgclaw-planning-tickets/references/plan-template.md:1-35
