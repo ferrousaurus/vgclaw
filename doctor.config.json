@@ -1,0 +1,9 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "ignore": {
+    "files": ["src/clients/pokeapi/**", "src/routeTree.gen.ts"]
+  },
+  "noScore": true,
+  "supplyChain": { "enabled": false },
+  "blocking": "warning"
+}
