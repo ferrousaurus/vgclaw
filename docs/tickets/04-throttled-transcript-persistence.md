@@ -7,7 +7,7 @@ severity: high
 priority: 9
 urgency: 7
 effort: M
-status: completed
+status: accepted
 files:
   - src/lib/chats/stream.ts:15-21
   - src/lib/chats/storage.ts:153-199
