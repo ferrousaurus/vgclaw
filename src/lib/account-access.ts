@@ -1,13 +1,15 @@
 import { eq } from "drizzle-orm";
 import { auth } from "#vgclaw/lib/auth.ts";
+import { resolveChatCaps, type UserChatCaps } from "#vgclaw/lib/chats/caps.ts";
 import db from "#vgclaw/lib/db/client.ts";
-import { user } from "#vgclaw/lib/db/schema.ts";
+import { user, userChatCaps } from "#vgclaw/lib/db/schema.ts";
 
 export type AccountAccess = {
   id: string;
   isAdmin: boolean;
   approved: boolean;
   discordUsername: string | null;
+  chatCaps: UserChatCaps;
 };
 
 /**
@@ -31,9 +33,23 @@ export async function getAccountAccess(headers: Headers): Promise<AccountAccess 
       isAdmin: user.isAdmin,
       approved: user.approved,
       discordUsername: user.discordUsername,
+      ratePerMinute: userChatCaps.ratePerMinute,
+      dailySpendCapCents: userChatCaps.dailySpendCapCents,
+      maxConcurrentStreams: userChatCaps.maxConcurrentStreams,
     })
     .from(user)
+    .leftJoin(userChatCaps, eq(userChatCaps.userId, user.id))
     .where(eq(user.id, session.user.id));
 
-  return row ?? null;
+  if (row === undefined) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    isAdmin: row.isAdmin,
+    approved: row.approved,
+    discordUsername: row.discordUsername,
+    chatCaps: resolveChatCaps(row),
+  };
 }

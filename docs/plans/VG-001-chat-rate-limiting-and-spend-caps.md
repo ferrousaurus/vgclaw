@@ -23,9 +23,11 @@ rate-limiting code exists in `src/`; no caps store exists
 promotion only (`src/lib/admin/server.ts:20-76`); the adapter normalizes
 per-request usage and cost into `TokenUsage`
 (`node_modules/@tanstack/ai-openrouter/dist/esm/usage.d.ts:25-27`,
-`adapters/cost.d.ts:12-16`) and the engine exposes an `addUsage` hook
-(`node_modules/@tanstack/ai/dist/esm/types.d.ts:1453`), but nothing in
-`src/` consumes usage.
+`adapters/cost.d.ts:12-16`) and the engine reports per-request usage to a
+middleware `onUsage` hook (corrected 2026-12-21: this plan first cited an
+`addUsage` option at `node_modules/@tanstack/ai/dist/esm/types.d.ts:1453`,
+which is `TextCompactOptions.addUsage`, a compaction option), but nothing
+in `src/` consumed usage.
 
 ## Implementation steps
 
@@ -58,8 +60,8 @@ per-request usage and cost into `TokenUsage`
    429 `{"error":"daily_spend_cap"}` plus `Retry-After` until reset; map
    `LimiterUnavailable` to 503 `{"error":"limiter_unavailable"}`. Wrap the
    stream so the concurrency `DECR` always runs. Hook the engine's
-   `addUsage` to accumulate each request's reported cost (unreported counts
-   as $0) into the daily counter.
+   middleware `onUsage` to accumulate each request's reported cost
+   (unreported counts as $0) into the daily counter.
 5. **Admin functions.** In `src/lib/admin/server.ts`, add
    `getUserChatCaps` and `setUserChatCaps` as `createServerFn` handlers
    gated by `requireAdmin` (:9-18), following the `approveUser` (:56) and
@@ -112,3 +114,43 @@ per-request usage and cost into `TokenUsage`
 - **Follow-ups:** VG-006 (payload and transcript caps) and VG-050 (varlock
   test/build env) stay separate tickets; discoveries become new `grooming`
   tickets, never additions here.
+
+## Completion log
+
+Executed 2026-12-21 on branch `VG-001-chat-rate-limiting-and-spend-caps`.
+
+### What changed
+
+- Added the `user_chat_caps` table to `src/lib/db/schema.ts`. It is keyed on `user_id` with a cascade foreign key to `user`, and stores `rate_per_minute`, `daily_spend_cap_cents` (integer cents), `max_concurrent_streams`, and timestamps. The defaults are 10 requests per minute, 500 cents ($5.00) per day, and 2 concurrent streams.
+- Generated migration `drizzle/20261221172135_futuristic_morlocks/` with `pnpm db:generate` and a non-secret placeholder `DATABASE_URL`. The folder holds `migration.sql` and `snapshot.json`, and the lane commit contains both.
+- Added `src/lib/chats/caps.ts` for the shared cap type, defaults, cap resolution for missing overrides, and dollar-to-cent helpers that use integer math.
+- Extended `src/lib/account-access.ts`: the per-request query left-joins `user_chat_caps` and returns `chatCaps` on `AccountAccess`, with defaults applied when no override row exists. Existing callers are unchanged.
+- Added `src/lib/chats/limits.ts` with the Redis limiter:
+  - `checkChatRateLimit` uses `INCR` and `EXPIRE` with a 60-second window, keyed on the user id, and returns the `Retry-After` value when over the limit.
+  - `acquireChatStream` uses `INCR` on acquire and `DECR` on release, restores the count immediately when over the cap, and returns an idempotent lease. `releaseStreamSlotOnClose` runs the release in a `finally` for completion, error, and early-stop paths.
+  - `checkChatSpend` and `recordChatSpend` use a UTC-day per-user counter that expires at midnight UTC. `reportedCostCents` converts the provider's USD cost to integer cents; missing usage counts as $0 and makes no Redis write.
+  - Every Redis command failure throws `LimiterUnavailable`.
+- Wired `src/routes/api/chat.ts`: the rate, concurrency, and spend checks run after the access gate and before body parsing. Rate rejection returns 429 `rate_limited` with `Retry-After`; concurrency rejection returns 429 `concurrent_stream_cap`; spend rejection returns 429 `daily_spend_cap` with `Retry-After`; a limiter failure returns 503 `limiter_unavailable`. The stream wrapper releases the concurrency lease in a `finally`, and early returns release it too. The chat middleware records reported usage cost into the daily counter. All rejections are pre-stream JSON responses; no event frames, persistence callbacks, or client parser changed.
+- Added admin server functions `getUserChatCaps` (lookup by exact Discord username, like `promoteUser`) and `setUserChatCaps` (sets the three caps by user id) in `src/lib/admin/server.ts`. Both use the `requireAdmin` gate, so unauthenticated, unapproved, and non-admin callers get `forbidden`. The handler logic and gate check live in `src/lib/admin/chat-caps.ts` so the gate can be tested without a database.
+- Added a `CHAT CAPS` section to `AdminModal` (`src/components/utils/AdminModal.tsx` and its CSS): load a user's caps by Discord username, edit requests per minute, daily spend in USD, and concurrent streams, then save. Admins have the same caps as other users.
+- Added tests:
+  - `src/lib/chats/limits.test.ts`: defaults and per-user override bucket math, user-id-only keys, concurrency INCR/DECR including error and early-stop paths, spend accumulation and cap rejection, no-reported-usage handling, integer-cent parsing, and `LimiterUnavailable` for each Redis command failure. It seeds varlock the same way as `src/lib/redis/client.test.ts`.
+  - `src/lib/admin/chat-caps.test.ts`: both cap functions reject unauthenticated, unapproved, unapproved-admin, and approved non-admin callers without touching storage; also covers admin success, defaults, overrides, ambiguous handles, and missing users.
+  - `src/lib/db/schema.test.ts`: checks the `user_chat_caps` integer columns and that the migration folder holds `migration.sql` and `snapshot.json` together.
+- Updated the ticket status in `docs/tickets/01-chat-rate-limiting-and-spend-caps.md` from `defined` to `in-progress`, then to `completed`.
+
+### Deviations
+
+- The plan cited the engine's `addUsage` hook at `node_modules/@tanstack/ai/dist/esm/types.d.ts:1453`. That line is `TextCompactOptions.addUsage` (for compaction), not a `chat()` option. The route instead uses the chat engine's middleware `onUsage` hook, which reports each model iteration's `TokenUsage` (including provider-reported cost) and is the available engine hook that keeps the stream shape unchanged.
+- Moved cap types, defaults, and dollar/cent parsing into `src/lib/chats/caps.ts` so server code, schema, and the admin UI share one source without pulling Redis or varlock into the client bundle.
+- Added `src/lib/admin/chat-caps.ts` as a pure handler module with an injected admin gate and storage interface. `src/lib/admin/server.ts` binds it to `requireAdmin` and Postgres.
+- A Redis failure while releasing a stream lease or recording spend after the reply has started does not replace the delivered stream; the Redis client error listener logs the outage. Pre-stream limiter failures still return 503 `limiter_unavailable`.
+
+### Verification
+
+- `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/limits.test.ts src/lib/db/schema.test.ts src/lib/chats/stream.test.ts src/lib/chats/history.test.ts src/lib/admin/chat-caps.test.ts` — exit 0; 36 tests passed, 0 failed.
+- `pnpm lint` — exit 0.
+- `pnpm build` with non-secret placeholder values for `REDIS_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DISCORD_CLIENT_ID`, and `DISCORD_CLIENT_SECRET` — exit 0. The first run failed on a test type error (TS2559); the type cast was fixed in the lane and the build re-ran with exit 0.
+- `pnpm exec oxfmt src/components/utils/AdminModal.module.css src/components/utils/AdminModal.tsx src/lib/account-access.ts src/lib/admin/chat-caps.test.ts src/lib/admin/chat-caps.ts src/lib/admin/server.ts src/lib/chats/caps.ts src/lib/chats/limits.test.ts src/lib/chats/limits.ts src/lib/db/schema.test.ts src/lib/db/schema.ts src/routes/api/chat.ts docs/tickets/01-chat-rate-limiting-and-spend-caps.md` — exit 0.
+- Migration check: `drizzle/20261221172135_futuristic_morlocks/` contains both `migration.sql` and `snapshot.json`, and both files are in the lane commit.
+- Runtime checks are pending developer run with the Aspire stack: burst 10 requests and confirm the 11th returns 429 with a retry window; confirm keying on the session user, not the IP; confirm an admin-set cap override takes effect on that user's next request. These were not attempted in this lane.

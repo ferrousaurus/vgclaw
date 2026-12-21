@@ -3,18 +3,19 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getAccountAccess } from "#vgclaw/lib/account-access.ts";
+import {
+  approvedAdmin,
+  getUserChatCapsForCaller,
+  setUserChatCapsForCaller,
+  type AdminChatCapsStore,
+} from "#vgclaw/lib/admin/chat-caps.ts";
 import db from "#vgclaw/lib/db/client.ts";
-import { account, user } from "#vgclaw/lib/db/schema.ts";
+import { account, user, userChatCaps } from "#vgclaw/lib/db/schema.ts";
 
 /** Admin-only gate: unauthenticated or non-admin callers get "forbidden". */
 async function requireAdmin() {
   const access = await getAccountAccess(getRequestHeaders());
-
-  if (access === null || !access.approved || !access.isAdmin) {
-    return null;
-  }
-
-  return access;
+  return approvedAdmin(access);
 }
 
 export const getAccountStatus = createServerFn({ method: "GET" }).handler(async () => {
@@ -114,3 +115,67 @@ export const promoteUser = createServerFn({ method: "POST" })
 
     return { status: "ok" } as const;
   });
+
+const adminChatCapsStore: AdminChatCapsStore = {
+  async findUsersByDiscordUsername(username) {
+    return db
+      .selectDistinct({ id: user.id, name: user.name, discordUsername: user.discordUsername })
+      .from(user)
+      .innerJoin(account, eq(account.userId, user.id))
+      .where(
+        sql`${account.providerId} = 'discord' and lower(${user.discordUsername}) = ${username}`,
+      );
+  },
+
+  async findUserById(userId) {
+    const [match] = await db.select({ id: user.id }).from(user).where(eq(user.id, userId));
+    return match ?? null;
+  },
+
+  async readCaps(userId) {
+    const [row] = await db
+      .select({
+        ratePerMinute: userChatCaps.ratePerMinute,
+        dailySpendCapCents: userChatCaps.dailySpendCapCents,
+        maxConcurrentStreams: userChatCaps.maxConcurrentStreams,
+      })
+      .from(userChatCaps)
+      .where(eq(userChatCaps.userId, userId));
+    return row ?? null;
+  },
+
+  async writeCaps(userId, caps) {
+    await db
+      .insert(userChatCaps)
+      .values({
+        userId,
+        ratePerMinute: caps.ratePerMinute,
+        dailySpendCapCents: caps.dailySpendCapCents,
+        maxConcurrentStreams: caps.maxConcurrentStreams,
+      })
+      .onConflictDoUpdate({
+        target: userChatCaps.userId,
+        set: {
+          ratePerMinute: caps.ratePerMinute,
+          dailySpendCapCents: caps.dailySpendCapCents,
+          maxConcurrentStreams: caps.maxConcurrentStreams,
+          updatedAt: new Date(),
+        },
+      });
+  },
+};
+
+export const getUserChatCaps = createServerFn({ method: "GET" })
+  .validator(z.object({ discordUsername: z.string() }))
+  .handler(async ({ data }) => getUserChatCapsForCaller(requireAdmin, adminChatCapsStore, data));
+
+export const setUserChatCaps = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      userId: z.string().min(1),
+      ratePerMinute: z.number().int().min(1),
+      dailySpendCapCents: z.number().int().min(0),
+      maxConcurrentStreams: z.number().int().min(1),
+    }),
+  )
+  .handler(async ({ data }) => setUserChatCapsForCaller(requireAdmin, adminChatCapsStore, data));
