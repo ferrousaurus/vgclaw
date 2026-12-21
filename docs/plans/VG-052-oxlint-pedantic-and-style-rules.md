@@ -216,3 +216,70 @@ per-step check must pass before the next step starts.
   the build check at that step is the guard.
 - **Out-of-scope discoveries** become new tickets in `grooming`, never
   additions to this plan.
+
+## Completion log (2026-12-21)
+
+**What changed.** Ten commits on the lane branch, base b21912c to
+41f349c: the lint configuration (0b32e16, 2eb0259), the reviewed
+auto-fix pass (89a3247), the mechanical hand-fixes (8808b4e), the
+ternary rewrites (8eb5a37), the `require-await` clear (e925bd4), and
+the four extraction waves (44c5211, a045d51, bacf8c3, 41f349c). 152
+files changed, 15,586 insertions, 10,540 deletions. `pnpm lint` runs
+the correctness, pedantic, and style categories at error severity and
+exits 0 with zero findings.
+
+**Deviations from the plan.**
+
+1. **Parallel execution.** Each hand-fix and extraction step ran as
+   parallel fixer subagents partitioned by disjoint file scopes
+   (tests, advisor libraries, UI and routes). Commits kept the plan's
+   step order, and every step was reconciled with the full lint and
+   the focused suites before its commit.
+2. **Auto-fix repairs.** The step-2 pass introduced four defects that
+   the suites and the build caught, all fixed with justified
+   suppressions or restores: `consistent-type-definitions` broke the
+   `Register` declaration merge in `src/router.tsx` (reverted to
+   interface with suppression); `prefer-at` widened
+   `schema.test.ts`'s return type (reverted to indexing with
+   suppression); a `prefer-number-coercion` rewrite turned
+   `parseInt("2]")` into `NaN` in `advisor-suggest.ts` (restored with
+   suppression); and the named-capture-group conversions needed 16
+   explicit `groups`-undefined guards across `data.ts`, `metagame.ts`,
+   `normalization.ts`, and `pokeapi.ts`.
+3. **Class rename.** `LimiterUnavailable` became
+   `LimiterUnavailableError` (19 references across `limits.ts`,
+   `chat.ts`, and `limits.test.ts`), satisfying
+   `unicorn/custom-error-definition` without a suppression; the
+   asserted `error.name` string is unchanged.
+4. **Build environment.** A fresh worktree has no `.env`, so
+   `pnpm build` fails varlock validation. The build was verified with
+   the placeholder procedure VG-050 documents: a gitignored,
+   non-secret `.env.local`, never committed. VG-050 stays `grooming`
+   for the sanctioned mechanism.
+5. **Suppression inventory.** The lane carries 81 justified
+   `require-await` suppressions (test doubles bound to Promise-typed
+   contracts), 12 `promise/avoid-new` (timeout bridges, test
+   promises), plus one each for the fire-and-forget loaders, the two
+   UTF-16 hashes, the `Register` interface, `prefer-at`, and
+   `prefer-number-coercion`. Every suppression names its reason
+   inline.
+6. **Worktree creation.** `opencode.worktree_create` checked out the
+   wrong repository (`ferrousaurus/vgclaw-opencode`). The lane was
+   created manually with `git worktree` at
+   `/Users/jordanrust/source/ferrousaurus/vgclaw-worktrees/`. A stray
+   worktree named `VG-052-oxlint-pedantic-and-style-rules` remains
+   registered in the vgclaw-opencode repository for the developer to
+   remove.
+
+**Verification evidence (final sweep, committed state).**
+
+- `pnpm lint` — exit 0, zero findings.
+- `pnpm test` — exit 0, 218 tests, 218 pass, 0 fail.
+- `pnpm build` — exit 0 (type check and Vite bundle).
+- `pnpm exec oxfmt --check` over all 149 changed TypeScript files —
+  exit 0.
+- Focused suites ran green at every step reconciliation:
+  `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/stream.test.ts
+  src/lib/chats/history.test.ts src/lib/teams/advisor-suggest.test.ts
+  src/lib/teams/advisor-context.test.ts src/lib/teams/advisor-tools/*.test.ts
+  src/components/chat/SuggestionButtons.test.tsx`.
