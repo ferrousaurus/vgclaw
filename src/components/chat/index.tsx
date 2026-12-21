@@ -5,9 +5,9 @@ import {
   type TeamChatRef,
 } from "#vgclaw/components/chat/ChatSession.tsx";
 import SuggestionButtons, {
-  extractMessageDisplayItems,
   type AppliedSuggestionAck,
 } from "#vgclaw/components/chat/SuggestionButtons.tsx";
+import { extractMessageDisplayItems } from "#vgclaw/components/chat/suggestion-button-values.ts";
 import {
   getSuggestionState,
   type SuggestionGroup,
@@ -83,6 +83,7 @@ function ChatMessage({
               {isUser ? (
                 <div className={classes.messageBody}>
                   {item.parts.map((part, index) => (
+                    // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- text parts are append-only in message order and are plain strings with no stable id
                     <p key={index}>{part}</p>
                   ))}
                 </div>

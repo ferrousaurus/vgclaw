@@ -81,6 +81,7 @@ export default function TeamEditorPartyRail({
       <div className={classes.partyList}>
         {roster.map((slot, index) => (
           <PartySlotCard
+            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- the roster is a fixed six-slot tuple whose position is the slot identity; slots never reorder
             key={index}
             slot={slot}
             slotIndex={index}

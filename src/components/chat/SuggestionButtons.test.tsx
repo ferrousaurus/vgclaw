@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import SuggestionButtons, {
-  extractMessageDisplayItems,
-  parseSuggestionOutput,
   type SuggestionButtonClasses,
 } from "#vgclaw/components/chat/SuggestionButtons.tsx";
+import {
+  extractMessageDisplayItems,
+  parseSuggestionOutput,
+} from "#vgclaw/components/chat/suggestion-button-values.ts";
 import type { AdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
 import {
   suggestToolName,

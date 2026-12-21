@@ -20,6 +20,78 @@ function getSignOutError(error: unknown): string {
   return "Unable to sign out. Please try again.";
 }
 
+type HeaderUser = {
+  id?: string | null;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+};
+
+type AccountStatusData =
+  | { status: "unauthenticated" }
+  | { status: "pending"; isAdmin: boolean; discordUsername: string | null }
+  | { status: "approved"; isAdmin: boolean; discordUsername: string | null };
+
+type AccountStatusDetails = {
+  isPendingApproval: boolean;
+  isAdmin: boolean;
+  discordUsername: string | null;
+};
+
+function getDisplayName(user: HeaderUser | null): string {
+  if (user === null) {
+    return "";
+  }
+  return user.name?.trim() || (user.email ?? "");
+}
+
+function getAccountMenuName(user: HeaderUser | null): string {
+  return user?.name?.trim() || "Signed in";
+}
+
+function getAccountMenuEmail(user: HeaderUser | null): string {
+  return user?.email ?? "";
+}
+
+function getAccountMenuImage(user: HeaderUser | null): string | undefined {
+  return user?.image ?? undefined;
+}
+
+function getAccountStatusDetails(
+  hasUser: boolean,
+  isSuccess: boolean,
+  data: AccountStatusData | null | undefined,
+): AccountStatusDetails {
+  if (
+    !hasUser ||
+    !isSuccess ||
+    data === null ||
+    data === undefined ||
+    data.status === "unauthenticated"
+  ) {
+    return { isPendingApproval: false, isAdmin: false, discordUsername: null };
+  }
+  return {
+    isPendingApproval: data.status === "pending",
+    isAdmin: data.status === "approved" && data.isAdmin === true,
+    discordUsername: data.discordUsername,
+  };
+}
+
+async function signOutAccount(): Promise<void> {
+  const result = await authClient.signOut();
+  if (result?.error) {
+    throw new Error(result.error.message || "Unable to sign out. Please try again.");
+  }
+}
+
+function getSignOutErrorText(isError: boolean, error: unknown): string | null {
+  if (!isError) {
+    return null;
+  }
+  return getSignOutError(error);
+}
+
 function AccountLoadingButton() {
   return (
     <UnstyledButton
@@ -280,7 +352,7 @@ export default function AppHeader() {
   const [menuOpened, { close: closeMenu, open: openMenu }] = useDisclosure();
 
   const user = session?.user ?? null;
-  const displayName = user ? user.name?.trim() || user.email : "";
+  const displayName = getDisplayName(user);
 
   const accountStatusQuery = useQuery({
     ...accountStatusOptions(user?.id ?? null),
@@ -288,12 +360,7 @@ export default function AppHeader() {
   });
 
   const signOutMutation = useMutation({
-    mutationFn: async () => {
-      const result = await authClient.signOut();
-      if (result?.error) {
-        throw new Error(result.error.message || "Unable to sign out. Please try again.");
-      }
-    },
+    mutationFn: signOutAccount,
     onSuccess: () => {
       closeMenu();
       handleCloseModal();
@@ -306,16 +373,13 @@ export default function AppHeader() {
   });
 
   const isSigningOut = signOutMutation.isPending;
-  const signOutError = signOutMutation.isError ? getSignOutError(signOutMutation.error) : null;
+  const signOutError = getSignOutErrorText(signOutMutation.isError, signOutMutation.error);
 
-  const accountStatus =
-    user !== null && accountStatusQuery.isSuccess ? accountStatusQuery.data : null;
-  const isPendingApproval = accountStatus?.status === "pending";
-  const isAdmin = accountStatus?.status === "approved" && accountStatus.isAdmin === true;
-  const discordUsername =
-    accountStatus && accountStatus.status !== "unauthenticated"
-      ? accountStatus.discordUsername
-      : null;
+  const { isPendingApproval, isAdmin, discordUsername } = getAccountStatusDetails(
+    user !== null,
+    accountStatusQuery.isSuccess,
+    accountStatusQuery.data,
+  );
 
   function handleSignOut() {
     if (isSigningOut) {
@@ -369,11 +433,11 @@ export default function AppHeader() {
           onOpenAuthModal={handleClickOpenAuthModal}
           menuOpened={menuOpened}
           displayName={displayName}
-          userImage={user?.image ?? undefined}
+          userImage={getAccountMenuImage(user)}
           isPendingApproval={isPendingApproval}
           onMenuChange={handleMenuChange}
-          userName={user?.name?.trim() || "Signed in"}
-          userEmail={user?.email ?? ""}
+          userName={getAccountMenuName(user)}
+          userEmail={getAccountMenuEmail(user)}
           discordUsername={discordUsername}
           isAdmin={isAdmin}
           isSigningOut={isSigningOut}

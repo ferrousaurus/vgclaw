@@ -175,16 +175,19 @@ function ThemeAccountScope({
 
   const isSignedIn = !isSessionPending && userId !== null;
 
+  const themeQueryKey = userId ? queryKeys.themePreference(userId) : queryKeyRoots.themePreference;
+
   const saveThemeMutation = useMutation({
     mutationFn: async (theme: ThemeId) => {
       const saved = await saveThemePreference({ data: { theme } });
       return parseThemeId(saved.theme);
     },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: themeQueryKey });
+    },
   });
 
   const isSaving = saveThemeMutation.isPending;
-
-  const themeQueryKey = userId ? queryKeys.themePreference(userId) : queryKeyRoots.themePreference;
 
   const themeQuery = useQuery({
     queryKey: themeQueryKey,

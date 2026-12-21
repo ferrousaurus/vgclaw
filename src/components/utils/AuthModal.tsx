@@ -1,6 +1,7 @@
 import { authClient } from "#vgclaw/lib/auth-client.ts";
+import { queryKeyRoots } from "#vgclaw/lib/query-keys.ts";
 import { Alert, Button, Modal, Stack, Text } from "@mantine/core";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export type AuthModalProps = {
   opened: boolean;
@@ -10,6 +11,7 @@ export type AuthModalProps = {
 const DISCORD_SIGN_IN_ERROR = "Unable to sign in with Discord. Please try again.";
 
 export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>) {
+  const queryClient = useQueryClient();
   const discordSignIn = useMutation({
     mutationFn: async () => {
       const result = await authClient.signIn.social({
@@ -21,6 +23,9 @@ export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>)
       if (result?.error || !hasRedirect) {
         throw new Error(DISCORD_SIGN_IN_ERROR);
       }
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeyRoots.accountStatus });
     },
     retry: false,
   });
