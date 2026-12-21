@@ -6,8 +6,8 @@ type ChatModel = Parameters<typeof openRouterText>[0];
 /**
  * The adapter's model parameter is a literal union of known OpenRouter ids.
  * Catalog rows and the env default choose one at runtime, so the resolver
- * casts here — marking the same trust boundary the X-Model allowlist gave
- * ENV.OPENROUTER_DEFAULT_MODEL: the database catalog, not this module,
+ * casts here — marking the same trust boundary the former header allowlist
+ * gave ENV.OPENROUTER_DEFAULT_MODEL: the database catalog, not this module,
  * decides which identifiers are offered.
  */
 function asChatModel(openrouterId: string): ChatModel {
