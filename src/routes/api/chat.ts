@@ -1,16 +1,17 @@
 import { getAccountAccess } from "#vgclaw/lib/account-access.ts";
 import { reconcileChatHistory } from "#vgclaw/lib/chats/history.ts";
+import { createChatModelResolver } from "#vgclaw/lib/chats/model.ts";
 import { getOwnedTeamChat, saveOwnedTeamChat } from "#vgclaw/lib/chats/storage.ts";
 import { persistChatStream } from "#vgclaw/lib/chats/stream.ts";
 import { parseAdvisorContext } from "#vgclaw/lib/teams/advisor-context.ts";
 import { createAdvisorServerTools } from "#vgclaw/lib/teams/advisor-tools/index.ts";
 import { advisorSystemPrompt, getCurrentTeamToolDef } from "#vgclaw/lib/teams/advisor.ts";
 import {
-    chat,
-    chatParamsFromRequest,
-    convertMessagesToModelMessages,
-    modelMessagesToUIMessages,
-    toServerSentEventsResponse,
+  chat,
+  chatParamsFromRequest,
+  convertMessagesToModelMessages,
+  modelMessagesToUIMessages,
+  toServerSentEventsResponse,
 } from "@tanstack/ai";
 import { openRouterText } from "@tanstack/ai-openrouter";
 import { createFileRoute } from "@tanstack/react-router";
@@ -18,6 +19,12 @@ import { ENV } from "varlock/env";
 import { z } from "zod";
 
 const teamChatSchema = z.object({ teamId: z.uuid(), chatId: z.uuid() });
+
+const APPROVED_CHAT_MODELS: readonly string[] = [ENV.OPENROUTER_DEFAULT_MODEL];
+const resolveChatModel = createChatModelResolver(
+  APPROVED_CHAT_MODELS,
+  ENV.OPENROUTER_DEFAULT_MODEL,
+);
 
 const jsonError = (status: number, code: string) =>
   new Response(JSON.stringify({ error: code }), {
@@ -79,6 +86,12 @@ export const Route = createFileRoute("/api/chat")({
           return jsonError(409, "chat_changed_reload_required");
         }
 
+        const modelResult = resolveChatModel(request.headers.get("X-Model"));
+        if (!modelResult.ok) {
+          return modelResult.response;
+        }
+        const model = modelResult.model;
+
         const savedChat =
           teamChat && storedChat
             ? await saveOwnedTeamChat(
@@ -92,10 +105,6 @@ export const Route = createFileRoute("/api/chat")({
         if (teamChat && savedChat === null) {
           return jsonError(409, "chat_changed_reload_required");
         }
-
-        const model = (request.headers.get("X-Model") ?? ENV.OPENROUTER_DEFAULT_MODEL) as Parameters<
-          typeof openRouterText
-        >[0];
 
         const stream = chat({
           adapter: openRouterText(model),
