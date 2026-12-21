@@ -87,7 +87,7 @@ export const Route = createFileRoute("/api/chat")({
           if (!concurrency.allowed) {
             return jsonError(429, "concurrent_stream_cap");
           }
-          const lease = concurrency.lease;
+          const { lease } = concurrency;
           releaseStreamSlot = lease.release;
 
           const budget = await checkChatSpend(access.id, access.chatCaps.dailySpendCapCents);
@@ -143,7 +143,7 @@ export const Route = createFileRoute("/api/chat")({
           if (!modelResult.ok) {
             return modelResult.response;
           }
-          const model = modelResult.model;
+          const { model } = modelResult;
 
           const savedChat =
             teamChat && storedChat

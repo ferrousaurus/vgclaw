@@ -82,12 +82,16 @@ async function withRedisTimeout<T>(operation: () => Promise<T>): Promise<T> {
       }),
     ]);
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
   }
 }
 
 function matchesContentType(contentType: string | null, includes: string | undefined): boolean {
-  if (includes === undefined) return true;
+  if (includes === undefined) {
+    return true;
+  }
   const lowered = (contentType ?? "").toLowerCase();
   return lowered === "" || lowered.includes(includes.toLowerCase());
 }
@@ -96,7 +100,9 @@ function isCacheableEntry(
   options: HttpCacheOptions,
   entry: { statusCode: number; body: string; contentType: string | null },
 ): boolean {
-  if (options.isCacheable === undefined) return true;
+  if (options.isCacheable === undefined) {
+    return true;
+  }
   try {
     return options.isCacheable(entry);
   } catch {
@@ -111,9 +117,13 @@ function parseStoredEntry(raw: string, maxBytes: number): StoredCacheEntry | nul
   } catch {
     return null;
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return null;
+  }
   const record = parsed as Record<string, unknown>;
-  if (record.version !== 1) return null;
+  if (record.version !== 1) {
+    return null;
+  }
   if (
     typeof record.statusCode !== "number" ||
     !Number.isInteger(record.statusCode) ||
@@ -122,9 +132,15 @@ function parseStoredEntry(raw: string, maxBytes: number): StoredCacheEntry | nul
   ) {
     return null;
   }
-  if (typeof record.body !== "string") return null;
-  if (utf8Encoder.encode(record.body).byteLength > maxBytes) return null;
-  if (record.contentType !== null && typeof record.contentType !== "string") return null;
+  if (typeof record.body !== "string") {
+    return null;
+  }
+  if (utf8Encoder.encode(record.body).byteLength > maxBytes) {
+    return null;
+  }
+  if (record.contentType !== null && typeof record.contentType !== "string") {
+    return null;
+  }
   if (typeof record.fetchedAt !== "string" || Number.isNaN(Date.parse(record.fetchedAt))) {
     return null;
   }
@@ -144,7 +160,7 @@ export async function fetchCachedHttpResponse(
   const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
   const now = deps.now ?? (() => new Date());
   const key = httpCacheKey(options.provider, options.url);
-  const redis = deps.redis;
+  const { redis } = deps;
 
   if (redis.status === "ready") {
     try {
@@ -186,8 +202,12 @@ export async function fetchCachedHttpResponse(
       reason: name === "TimeoutError" || name === "AbortError" ? "timeout" : "network_error",
     };
   }
-  if (response.redirected) return { ok: false, reason: "redirect_blocked" };
-  if (!response.ok) return { ok: false, reason: "http_error", statusCode: response.status };
+  if (response.redirected) {
+    return { ok: false, reason: "redirect_blocked" };
+  }
+  if (!response.ok) {
+    return { ok: false, reason: "http_error", statusCode: response.status };
+  }
 
   const contentType = response.headers.get("content-type");
   if (!matchesContentType(contentType, options.contentTypeIncludes)) {
@@ -195,8 +215,12 @@ export async function fetchCachedHttpResponse(
   }
 
   const textResult = await readBoundedResponseText(response, options.maxBytes);
-  if (textResult.status === "too_large") return { ok: false, reason: "response_too_large" };
-  if (textResult.status === "read_failed") return { ok: false, reason: "response_read_failed" };
+  if (textResult.status === "too_large") {
+    return { ok: false, reason: "response_too_large" };
+  }
+  if (textResult.status === "read_failed") {
+    return { ok: false, reason: "response_read_failed" };
+  }
 
   const result = {
     ok: true as const,

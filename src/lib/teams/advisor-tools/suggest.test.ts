@@ -79,24 +79,24 @@ test("suggest tool executes against the bound snapshot and returns schema-valid 
   assert.equal(base.battleFormat, "doubles");
   assert.equal(JSON.stringify(base.roster), originalJson);
   assert.equal("meta" in ready, false);
-  const options = ready.options as Array<Record<string, unknown>>;
+  const options = ready.options as Record<string, unknown>[];
   assert.equal(options.length, 1);
   assert.equal(options[0]?.label, "Add a full Whimsicott set");
   assert.equal(options[0]?.slotReset, true);
   const afterSlot = options[0]?.afterSlot as {
     id: string;
-    moves: Array<{ id: string } | null>;
+    moves: ({ id: string } | null)[];
   };
   assert.equal(afterSlot.id, "whimsicott");
   assert.deepEqual(
     afterSlot.moves.map((move) => move?.id ?? null),
     moveIds(whimsicottSlot()),
   );
-  const effects = options[0]?.effects as Array<{
+  const effects = options[0]?.effects as {
     field: string;
     before: unknown;
     after: unknown;
-  }>;
+  }[];
   assert.ok(Array.isArray(effects));
   const speciesEffect = effects.find((effect) => effect.field === "species");
   assert.ok(speciesEffect);
@@ -152,7 +152,7 @@ test("preview and suggest accept atomic four-move patches and reject one invalid
   assert.equal(preview.status, "preview");
   const previewAfter = preview.slotAfter as {
     id: string;
-    moves: Array<{ id: string } | null>;
+    moves: ({ id: string } | null)[];
     ability: { id: string } | null;
     item: { id: string } | null;
     nature: string;
@@ -169,7 +169,7 @@ test("preview and suggest accept atomic four-move patches and reject one invalid
   assert.equal(previewAfter.nature, "modest");
   assert.equal(previewAfter.hp, 2);
   assert.equal(previewAfter.spa, 32);
-  const previewDiff = preview.diff as Array<{ field: string }>;
+  const previewDiff = preview.diff as { field: string }[];
   for (let index = 1; index <= 4; index += 1) {
     assert.ok(previewDiff.some((change) => change.field === `moves[${index}]`));
   }
@@ -299,7 +299,7 @@ test("single-move patches remain backward compatible in preview and suggest", as
     { resolver },
   );
   assert.equal(preview.status, "preview");
-  const previewAfter = preview.slotAfter as { moves: Array<{ id: string } | null> };
+  const previewAfter = preview.slotAfter as { moves: ({ id: string } | null)[] };
   assert.equal(previewAfter.moves[3]?.id, "sleeppowder");
 
   const suggested = await suggestTeamChange(
@@ -316,10 +316,14 @@ test("single-move patches remain backward compatible in preview and suggest", as
     { resolver },
   );
   assert.equal(suggested.status, "ready");
-  if (suggested.status !== "ready") return;
+  if (suggested.status !== "ready") {
+    return;
+  }
   assert.equal(suggested.version, 2);
-  if (suggested.version !== 2) return;
-  const afterSlot = suggested.options[0]!.afterSlot;
+  if (suggested.version !== 2) {
+    return;
+  }
+  const { afterSlot } = suggested.options[0]!;
   assert.equal(afterSlot.moves[3]?.id, "sleeppowder");
   assert.equal(afterSlot.moves[0]?.id, "protect");
   assert.equal(afterSlot.moves[1]?.id, "sludgebomb");
@@ -372,9 +376,13 @@ test("species replacement resets the slot before applying a full moveset or expl
     { resolver },
   );
   assert.equal(suggested.status, "ready");
-  if (suggested.status !== "ready") return;
+  if (suggested.status !== "ready") {
+    return;
+  }
   assert.equal(suggested.version, 2);
-  if (suggested.version !== 2) return;
+  if (suggested.version !== 2) {
+    return;
+  }
   assert.equal(JSON.stringify(suggested.base.roster), originalJson);
   const [resetOption, overrideOption] = suggested.options;
   assert.ok(resetOption && overrideOption);
@@ -482,13 +490,17 @@ test("incomplete baseline teams and partial new sets are accepted with warnings"
     { resolver },
   );
   assert.equal(baselineResult.status, "ready");
-  if (baselineResult.status !== "ready") return;
+  if (baselineResult.status !== "ready") {
+    return;
+  }
   assert.equal(baselineResult.options[0]?.afterSlot.nature, "bold");
   assert.equal(baselineResult.options[0]?.afterSlot.ability, null);
   assert.equal(baselineResult.options[0]?.afterSlot.moves[0], null);
   assert.ok(baselineResult.options[0]!.warnings.length > 0);
   assert.equal(baselineResult.version, 2);
-  if (baselineResult.version !== 2) return;
+  if (baselineResult.version !== 2) {
+    return;
+  }
   const baselineOption = baselineResult.options[0]!;
   assert.equal(baselineOption.slotReset, false);
   assert.deepEqual(baselineOption.effects, [{ field: "nature", before: "hardy", after: "bold" }]);
@@ -503,7 +515,9 @@ test("incomplete baseline teams and partial new sets are accepted with warnings"
     { resolver },
   );
   assert.equal(added.status, "ready");
-  if (added.status !== "ready") return;
+  if (added.status !== "ready") {
+    return;
+  }
   assert.equal(added.base.roster[1], null);
   const addedSlot = added.options[0]!.afterSlot;
   assert.equal(addedSlot.id, "whimsicott");
@@ -513,7 +527,9 @@ test("incomplete baseline teams and partial new sets are accepted with warnings"
   assert.deepEqual(addedSlot.moves, [null, null, null, null]);
   assert.ok(added.options[0]!.warnings.length > 0);
   assert.equal(added.version, 2);
-  if (added.version !== 2) return;
+  if (added.version !== 2) {
+    return;
+  }
   assert.equal(added.options[0]!.slotReset, true);
   assert.deepEqual(added.options[0]!.effects, [
     { field: "species", before: null, after: "whimsicott" },
@@ -526,7 +542,9 @@ test("suggest rejects when the shared deadline expires before post-patch legalit
   const expiring: ReferenceResolver = {
     ...base,
     resolveMove: (input, options) => {
-      if (options?.canonicalEditorId !== true && input === "fakeout") nowMs = 101;
+      if (options?.canonicalEditorId !== true && input === "fakeout") {
+        nowMs = 101;
+      }
       return base.resolveMove(input, options);
     },
   };
@@ -589,7 +607,9 @@ test("suggest preserves unrelated baseline unknown references on other slots", a
     { resolver },
   );
   assert.equal(result.status, "ready");
-  if (result.status !== "ready") return;
+  if (result.status !== "ready") {
+    return;
+  }
   assert.equal(result.options[0]?.afterSlot.nature, "bold");
   assert.equal(result.base.roster[1]?.moves[0]?.id, "mysterymove");
 });
@@ -626,7 +646,9 @@ test("suggest shares one bounded resolver across options and coalesces repeated 
   const counting: ReferenceResolver = {
     ...base,
     resolveMove: (input, options) => {
-      if (input === "Tailwind") tailwindCalls += 1;
+      if (input === "Tailwind") {
+        tailwindCalls += 1;
+      }
       return base.resolveMove(input, options);
     },
   };
@@ -655,7 +677,9 @@ test("suggest shares one bounded resolver across options and coalesces repeated 
     { resolver: counting },
   );
   assert.equal(result.status, "ready");
-  if (result.status !== "ready") return;
+  if (result.status !== "ready") {
+    return;
+  }
   assert.equal(result.options.length, 2);
   assert.equal(tailwindCalls, 1);
 });

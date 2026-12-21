@@ -15,7 +15,9 @@ const pathSegmentPattern = /^[A-Za-z0-9_-]+$/;
 
 function hasControlCharacter(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
-    if (value.charCodeAt(index) <= 0x1f) return true;
+    if (value.charCodeAt(index) <= 0x1f) {
+      return true;
+    }
   }
   return false;
 }
@@ -26,31 +28,51 @@ export type PokeApiBridgePath = {
 };
 
 export function resolvePokeApiBridgePath(value: string): PokeApiBridgePath | null {
-  if (value.length === 0 || value.length > maxBridgePathAndQueryLength) return null;
-  if (!value.startsWith("/api/v2/")) return null;
-  if (value.includes("#") || value.includes("\\")) return null;
+  if (value.length === 0 || value.length > maxBridgePathAndQueryLength) {
+    return null;
+  }
+  if (!value.startsWith("/api/v2/")) {
+    return null;
+  }
+  if (value.includes("#") || value.includes("\\")) {
+    return null;
+  }
 
   const queryIndex = value.indexOf("?");
   const rawPath = queryIndex === -1 ? value : value.slice(0, queryIndex);
   const rawQuery = queryIndex === -1 ? "" : value.slice(queryIndex + 1);
-  if (rawPath.includes("%") || rawPath.includes("//")) return null;
+  if (rawPath.includes("%") || rawPath.includes("//")) {
+    return null;
+  }
 
   const pathWithoutTrailingSlash = rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;
-  if (pathWithoutTrailingSlash === "") return null;
+  if (pathWithoutTrailingSlash === "") {
+    return null;
+  }
   const segments = pathWithoutTrailingSlash.split("/").slice(1);
-  if (segments.length < 3) return null;
-  if (segments.some((segment) => !pathSegmentPattern.test(segment))) return null;
+  if (segments.length < 3) {
+    return null;
+  }
+  if (segments.some((segment) => !pathSegmentPattern.test(segment))) {
+    return null;
+  }
 
   let search = "";
   if (rawQuery !== "") {
-    if (rawQuery.length > 512) return null;
+    if (rawQuery.length > 512) {
+      return null;
+    }
     const params = new URLSearchParams(rawQuery);
     const seen = new Set<string>();
     for (const [key, parameterValue] of params) {
-      if (!allowedQueryParameters.has(key) || seen.has(key)) return null;
+      if (!allowedQueryParameters.has(key) || seen.has(key)) {
+        return null;
+      }
       seen.add(key);
       if (key === "limit" || key === "offset") {
-        if (!/^\d{1,9}$/.test(parameterValue)) return null;
+        if (!/^\d{1,9}$/.test(parameterValue)) {
+          return null;
+        }
       } else if (parameterValue.length > 100 || hasControlCharacter(parameterValue)) {
         return null;
       }
@@ -120,10 +142,12 @@ export async function fetchPokeApiBridgeResource(
   deps: PokeApiBridgeDeps = {},
 ): Promise<PokeApiBridgeResult> {
   const resolved = resolvePokeApiBridgePath(pathAndQuery);
-  if (resolved === null) return { status: "invalid" };
+  if (resolved === null) {
+    return { status: "invalid" };
+  }
 
-  let redis = deps.redis;
-  let expirySeconds = deps.expirySeconds;
+  let { redis } = deps;
+  let { expirySeconds } = deps;
   if (redis === undefined || expirySeconds === undefined) {
     try {
       redis ??= await loadDefaultRedis();
@@ -146,8 +170,8 @@ export async function fetchPokeApiBridgeResource(
     },
     {
       redis,
-      ...(deps.fetchImpl !== undefined ? { fetchImpl: deps.fetchImpl } : {}),
-      ...(deps.now !== undefined ? { now: deps.now } : {}),
+      ...(deps.fetchImpl === undefined ? {} : { fetchImpl: deps.fetchImpl }),
+      ...(deps.now === undefined ? {} : { now: deps.now }),
     },
   );
 

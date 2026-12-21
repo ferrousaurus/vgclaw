@@ -36,13 +36,13 @@ export async function checkTeamLegality(
   slotCount: 6;
   regulationCheck: ReturnType<typeof checkRegulation>;
   currentRegulationValidity: "unknown";
-  slotRegulations: Array<{
+  slotRegulations: {
     slot: number;
     species: ReturnType<typeof checkRegulation>;
     mega: ReturnType<typeof checkRegulation> | null;
     item: ReturnType<typeof checkRegulation> | null;
-  }>;
-  slots: Array<ReturnType<typeof buildSlotReport>>;
+  }[];
+  slots: ReturnType<typeof buildSlotReport>[];
   issues: ReturnType<typeof inspectRoster> extends Promise<infer I>
     ? I extends { issues: infer U }
       ? U
@@ -52,19 +52,19 @@ export async function checkTeamLegality(
   meta: ReturnType<typeof createResultMeta>;
 }> {
   const budget: ResolutionBudgetOptions = {
-    ...(options.resolutionTimeoutMs !== undefined
-      ? { timeoutMs: options.resolutionTimeoutMs }
-      : {}),
-    ...(options.resolutionDeadlineMs !== undefined
-      ? { timeoutMs: options.resolutionDeadlineMs }
-      : {}),
-    ...(options.maxConcurrentResolutions !== undefined
-      ? { maxConcurrent: options.maxConcurrentResolutions }
-      : {}),
-    ...(options.resolutionConcurrency !== undefined
-      ? { maxConcurrent: options.resolutionConcurrency }
-      : {}),
-    ...(options.resolutionNow !== undefined ? { now: options.resolutionNow } : {}),
+    ...(options.resolutionTimeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.resolutionTimeoutMs }),
+    ...(options.resolutionDeadlineMs === undefined
+      ? {}
+      : { timeoutMs: options.resolutionDeadlineMs }),
+    ...(options.maxConcurrentResolutions === undefined
+      ? {}
+      : { maxConcurrent: options.maxConcurrentResolutions }),
+    ...(options.resolutionConcurrency === undefined
+      ? {}
+      : { maxConcurrent: options.resolutionConcurrency }),
+    ...(options.resolutionNow === undefined ? {} : { now: options.resolutionNow }),
   };
   const resolver = ensureBoundedReferenceResolver(
     options.resolver ?? getSharedReferenceResolver(),
@@ -80,13 +80,19 @@ export async function checkTeamLegality(
     | "invalid"
     | "unknown"
     | "empty";
-  if (inspection.errors > 0) teamStatus = "invalid";
-  else if (inspection.unknowns > 0) teamStatus = "unknown";
-  else if (inspection.populatedSlots.length === 0) teamStatus = "empty";
-  else if (inspection.populatedSlots.length < 6 || inspection.incompletes > 0)
+  if (inspection.errors > 0) {
+    teamStatus = "invalid";
+  } else if (inspection.unknowns > 0) {
+    teamStatus = "unknown";
+  } else if (inspection.populatedSlots.length === 0) {
+    teamStatus = "empty";
+  } else if (inspection.populatedSlots.length < 6 || inspection.incompletes > 0) {
     teamStatus = "partial_valid";
-  else if (inspection.warnings > 0) teamStatus = "valid_with_warnings";
-  else teamStatus = "valid";
+  } else if (inspection.warnings > 0) {
+    teamStatus = "valid_with_warnings";
+  } else {
+    teamStatus = "valid";
+  }
 
   const slotRegulations = inspection.slots
     .filter((slot) => !slot.empty)

@@ -295,7 +295,9 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
     approveMutation.isPending || promoteMutation.isPending || isLoadingCaps || isSavingCaps;
 
   function handleClose() {
-    if (isBusy) return;
+    if (isBusy) {
+      return;
+    }
     setApproveFeedback(null);
     setPromoteFeedback(null);
     setCapsFeedback(null);
@@ -303,7 +305,9 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
   }
 
   function handleApprove(userId: string, label: string) {
-    if (approveMutation.isPending) return;
+    if (approveMutation.isPending) {
+      return;
+    }
 
     setApproveFeedback(null);
     approveMutation.mutate({ userId, label });
@@ -311,7 +315,9 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
 
   async function handlePromote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (promoteMutation.isPending) return;
+    if (promoteMutation.isPending) {
+      return;
+    }
 
     const trimmedUsername = discordUsername.trim();
     if (!trimmedUsername) {
@@ -328,7 +334,9 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
 
   function handleLoadCaps(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isLoadingCaps) return;
+    if (isLoadingCaps) {
+      return;
+    }
 
     const trimmedUsername = capsLookupUsername.trim();
     if (!trimmedUsername) {
@@ -345,7 +353,9 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
 
   function handleSaveCaps(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSavingCaps || capsTarget === null) return;
+    if (isSavingCaps || capsTarget === null) {
+      return;
+    }
 
     const ratePerMinute = Number(capsRateInput.trim());
     const maxConcurrentStreams = Number(capsConcurrentInput.trim());
@@ -495,7 +505,9 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
                 value={discordUsername}
                 onChange={(event) => {
                   setDiscordUsername(event.currentTarget.value);
-                  if (promoteFeedback) setPromoteFeedback(null);
+                  if (promoteFeedback) {
+                    setPromoteFeedback(null);
+                  }
                 }}
                 disabled={isPromoting}
                 autoComplete="off"
@@ -543,7 +555,9 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
                 value={capsLookupUsername}
                 onChange={(event) => {
                   setCapsLookupUsername(event.currentTarget.value);
-                  if (capsFeedback) setCapsFeedback(null);
+                  if (capsFeedback) {
+                    setCapsFeedback(null);
+                  }
                 }}
                 disabled={isLoadingCaps || isSavingCaps}
                 autoComplete="off"
@@ -599,7 +613,9 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
                     value={capsRateInput}
                     onChange={(event) => {
                       setCapsRateInput(event.currentTarget.value);
-                      if (capsFeedback) setCapsFeedback(null);
+                      if (capsFeedback) {
+                        setCapsFeedback(null);
+                      }
                     }}
                     disabled={isSavingCaps || isLoadingCaps}
                     autoComplete="off"
@@ -611,7 +627,9 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
                     value={capsSpendInput}
                     onChange={(event) => {
                       setCapsSpendInput(event.currentTarget.value);
-                      if (capsFeedback) setCapsFeedback(null);
+                      if (capsFeedback) {
+                        setCapsFeedback(null);
+                      }
                     }}
                     disabled={isSavingCaps || isLoadingCaps}
                     autoComplete="off"
@@ -624,7 +642,9 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
                     value={capsConcurrentInput}
                     onChange={(event) => {
                       setCapsConcurrentInput(event.currentTarget.value);
-                      if (capsFeedback) setCapsFeedback(null);
+                      if (capsFeedback) {
+                        setCapsFeedback(null);
+                      }
                     }}
                     disabled={isSavingCaps || isLoadingCaps}
                     autoComplete="off"

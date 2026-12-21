@@ -77,15 +77,17 @@ type ResolvedMember = {
     } | null;
     note: string;
   } | null;
-  unknownReferences: Array<{ field: string; reference: string; status: string }>;
+  unknownReferences: { field: string; reference: string; status: string }[];
   incompleteFields: string[];
 };
 
 function buildMembers(inspection: RosterInspection): ResolvedMember[] {
   const members: ResolvedMember[] = [];
   for (const slot of inspection.slots) {
-    if (slot.empty) continue;
-    const unknownReferences: Array<{ field: string; reference: string; status: string }> = [];
+    if (slot.empty) {
+      continue;
+    }
+    const unknownReferences: { field: string; reference: string; status: string }[] = [];
     const incompleteFields: string[] = [];
     if (slot.species?.status !== "ok") {
       unknownReferences.push({
@@ -95,24 +97,30 @@ function buildMembers(inspection: RosterInspection): ResolvedMember[] {
       });
       incompleteFields.push("species");
     }
-    if (slot.ability === null) incompleteFields.push("ability");
-    else if (slot.ability.status !== "resolved")
+    if (slot.ability === null) {
+      incompleteFields.push("ability");
+    } else if (slot.ability.status !== "resolved") {
       unknownReferences.push({
         field: "ability",
         reference: slot.ability.raw,
         status: slot.ability.status,
       });
-    if (slot.item === null) incompleteFields.push("item");
-    else if (slot.item.status !== "resolved")
+    }
+    if (slot.item === null) {
+      incompleteFields.push("item");
+    } else if (slot.item.status !== "resolved") {
       unknownReferences.push({ field: "item", reference: slot.item.raw, status: slot.item.status });
+    }
     for (const move of slot.moves) {
-      if (move.status === "empty") incompleteFields.push(`moves[${move.index}]`);
-      else if (move.status !== "resolved" && move.raw)
+      if (move.status === "empty") {
+        incompleteFields.push(`moves[${move.index}]`);
+      } else if (move.status !== "resolved" && move.raw) {
         unknownReferences.push({
           field: `moves[${move.index}]`,
           reference: move.raw,
           status: move.status,
         });
+      }
     }
     if (slot.nature?.status !== "resolved") {
       incompleteFields.push("nature");
@@ -153,14 +161,20 @@ function buildMembers(inspection: RosterInspection): ResolvedMember[] {
     const weatherTypes = new Set<WeatherType>();
     for (const move of resolvedMoves) {
       const weather = weatherMoveTypes[move.name];
-      if (weather !== undefined) weatherTypes.add(weather);
+      if (weather !== undefined) {
+        weatherTypes.add(weather);
+      }
     }
     const abilityWeather = weatherAbilityTypes[abilityResolved?.canonicalName ?? ""];
-    if (abilityWeather !== undefined) weatherTypes.add(abilityWeather);
+    if (abilityWeather !== undefined) {
+      weatherTypes.add(abilityWeather);
+    }
     const conditionalMegaWeatherTypes = new Set<WeatherType>();
     if (selectedMega) {
       const megaWeather = weatherAbilityTypes[selectedMega.ability];
-      if (megaWeather !== undefined) conditionalMegaWeatherTypes.add(megaWeather);
+      if (megaWeather !== undefined) {
+        conditionalMegaWeatherTypes.add(megaWeather);
+      }
     }
     const resolvedNature =
       slot.nature?.status === "resolved" ? dex.natures.get(slot.nature.id) : null;
@@ -254,12 +268,18 @@ function hasBaseRole(member: ResolvedMember, role: string): boolean {
 }
 function buildTeamDefense(members: ResolvedMember[]) {
   const counts = new Map<string, number[]>();
-  for (const type of typeNames) counts.set(type, []);
+  for (const type of typeNames) {
+    counts.set(type, []);
+  }
   for (const member of members) {
-    if (member.types.length === 0) continue;
+    if (member.types.length === 0) {
+      continue;
+    }
     const { byType } = getDefensiveMultipliers(member.types);
     for (const attacking of typeNames) {
-      if ((byType[attacking] ?? 1) > 1) counts.get(attacking)?.push(member.slot);
+      if ((byType[attacking] ?? 1) > 1) {
+        counts.get(attacking)?.push(member.slot);
+      }
     }
   }
   const weaknessCounts = [...counts.entries()]
@@ -296,7 +316,7 @@ function buildTeamOffense(members: ResolvedMember[]) {
   };
 }
 function buildPairEvidence(members: ResolvedMember[]) {
-  const pairs: Array<Record<string, unknown>> = [];
+  const pairs: Record<string, unknown>[] = [];
   for (let i = 0; i < members.length; i += 1) {
     for (let j = i + 1; j < members.length; j += 1) {
       const a = members[i];
@@ -318,15 +338,19 @@ function buildPairEvidence(members: ResolvedMember[]) {
         const coveredByA = typeNames.filter(
           (type) => (bDef[type] ?? 1) > 1 && (aDef[type] ?? 1) < 1,
         );
-        if (coveredByB.length > 0)
+        if (coveredByB.length > 0) {
           synergy.push(
             `${b.species ?? "slot " + b.slot} resists or is immune to weaknesses of ${a.species ?? "slot " + a.slot}: ${coveredByB.join(", ")}.`,
           );
-        if (coveredByA.length > 0)
+        }
+        if (coveredByA.length > 0) {
           synergy.push(
             `${a.species ?? "slot " + a.slot} resists or is immune to weaknesses of ${b.species ?? "slot " + b.slot}: ${coveredByA.join(", ")}.`,
           );
-        if (coveredByA.length > 0 || coveredByB.length > 0) kinds.push("type_synergy");
+        }
+        if (coveredByA.length > 0 || coveredByB.length > 0) {
+          kinds.push("type_synergy");
+        }
       }
       for (const [member, partner] of [
         [a, b],
@@ -388,12 +412,12 @@ function buildPairEvidence(members: ResolvedMember[]) {
   return pairs;
 }
 function buildArchetypeHypotheses(members: ResolvedMember[]) {
-  const hypotheses: Array<{
+  const hypotheses: {
     archetype: string;
     confidence: "hypothesis";
     evidence: string[];
     caveat: string;
-  }> = [];
+  }[] = [];
   const withRole = (role: string) => members.filter((member) => hasBaseRole(member, role));
   const trickRoom = members.filter((member) =>
     baseEvidence(member, "speed_control").includes("Trick Room"),
@@ -465,15 +489,16 @@ function buildArchetypeHypotheses(members: ResolvedMember[]) {
   return hypotheses;
 }
 function buildWinConditions(members: ResolvedMember[]) {
-  const conditions: Array<{ name: string; hypothesis: true; evidence: string[]; caveat: string }> =
-    [];
+  const conditions: { name: string; hypothesis: true; evidence: string[]; caveat: string }[] = [];
   const damagingMembers = members.filter((member) => member.damagingMoveTypes.length > 0);
-  if (damagingMembers.length === 0) return conditions;
+  if (damagingMembers.length === 0) {
+    return conditions;
+  }
   for (const member of members) {
     const setup = baseEvidence(member, "setup");
     if (setup.length > 0 && member.damagingMoveTypes.length > 0) {
       conditions.push({
-        name: `Setup pressure from ${member.species ?? "slot " + member.slot}`,
+        name: `Setup pressure from ${member.species ?? `slot ${member.slot}`}`,
         hypothesis: true,
         evidence: [
           ...setup.map((entry) => `Setup ${entry}`),
@@ -532,7 +557,7 @@ function buildWinConditions(members: ResolvedMember[]) {
 }
 type BringFourSubset = {
   slots: number[];
-  species: Array<string | null>;
+  species: (string | null)[];
   score: number;
   breakdown: Record<string, unknown>;
   reasons: string[];
@@ -541,10 +566,13 @@ type BringFourSubset = {
 function scoreBringFour(subset: ResolvedMember[]): BringFourSubset {
   const defenseCounts = new Map<string, number>();
   for (const member of subset) {
-    if (member.types.length === 0) continue;
+    if (member.types.length === 0) {
+      continue;
+    }
     const { byType } = getDefensiveMultipliers(member.types);
-    for (const type of typeNames)
+    for (const type of typeNames) {
       if ((byType[type] ?? 1) > 1) defenseCounts.set(type, (defenseCounts.get(type) ?? 0) + 1);
+    }
   }
   let weaknessPenalty = 0;
   const clustered: string[] = [];
@@ -553,7 +581,9 @@ function scoreBringFour(subset: ResolvedMember[]): BringFourSubset {
       weaknessPenalty += 2;
       clustered.push(type);
     }
-    if (count >= 3) weaknessPenalty += 4;
+    if (count >= 3) {
+      weaknessPenalty += 4;
+    }
   }
   const moveTypes = [...new Set(subset.flatMap((member) => member.damagingMoveTypes))];
   let uncoveredTypes: string[] = [];
@@ -578,21 +608,34 @@ function scoreBringFour(subset: ResolvedMember[]): BringFourSubset {
     weaknessPenalty -
     uncoveredPenalty;
   const reasons: string[] = [];
-  if (speedControlBonus > 0) reasons.push("Includes at least one confirmed speed-control member.");
-  if (fakeOutBonus > 0) reasons.push("Includes Fake Out pressure.");
-  if (redirectionBonus > 0) reasons.push("Includes redirection support.");
-  if (setupBonus > 0) reasons.push("Includes setup pressure.");
-  if (spreadDamageBonus > 0) reasons.push("Includes spread-damage pressure.");
+  if (speedControlBonus > 0) {
+    reasons.push("Includes at least one confirmed speed-control member.");
+  }
+  if (fakeOutBonus > 0) {
+    reasons.push("Includes Fake Out pressure.");
+  }
+  if (redirectionBonus > 0) {
+    reasons.push("Includes redirection support.");
+  }
+  if (setupBonus > 0) {
+    reasons.push("Includes setup pressure.");
+  }
+  if (spreadDamageBonus > 0) {
+    reasons.push("Includes spread-damage pressure.");
+  }
   const caveats: string[] = [];
-  if (clustered.length > 0) caveats.push(`Multiple members weak to: ${clustered.join(", ")}.`);
-  if (moveTypes.length === 0)
+  if (clustered.length > 0) {
+    caveats.push(`Multiple members weak to: ${clustered.join(", ")}.`);
+  }
+  if (moveTypes.length === 0) {
     caveats.push(
       "No confirmed damaging move types; offensive coverage penalty was skipped as unknown.",
     );
-  else if (uncoveredTypes.length > 0)
+  } else if (uncoveredTypes.length > 0) {
     caveats.push(
       `No confirmed damaging move type hits these types super-effectively: ${uncoveredTypes.join(", ")}.`,
     );
+  }
   caveats.push(
     "Heuristic subset ranking only; no battle simulation or computed damage. Conditional Mega speed/weather abilities are excluded from base scoring; see member megaForm profiles and tagged conditional roles. One-Mega-per-battle limits are not modeled or asserted as source-verified.",
   );
@@ -712,19 +755,19 @@ export async function analyzeTeamStructure(
   } = {},
 ) {
   const budget: ResolutionBudgetOptions = {
-    ...(options.resolutionTimeoutMs !== undefined
-      ? { timeoutMs: options.resolutionTimeoutMs }
-      : {}),
-    ...(options.resolutionDeadlineMs !== undefined
-      ? { timeoutMs: options.resolutionDeadlineMs }
-      : {}),
-    ...(options.maxConcurrentResolutions !== undefined
-      ? { maxConcurrent: options.maxConcurrentResolutions }
-      : {}),
-    ...(options.resolutionConcurrency !== undefined
-      ? { maxConcurrent: options.resolutionConcurrency }
-      : {}),
-    ...(options.resolutionNow !== undefined ? { now: options.resolutionNow } : {}),
+    ...(options.resolutionTimeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.resolutionTimeoutMs }),
+    ...(options.resolutionDeadlineMs === undefined
+      ? {}
+      : { timeoutMs: options.resolutionDeadlineMs }),
+    ...(options.maxConcurrentResolutions === undefined
+      ? {}
+      : { maxConcurrent: options.maxConcurrentResolutions }),
+    ...(options.resolutionConcurrency === undefined
+      ? {}
+      : { maxConcurrent: options.resolutionConcurrency }),
+    ...(options.resolutionNow === undefined ? {} : { now: options.resolutionNow }),
   };
   const resolver = ensureBoundedReferenceResolver(
     options.resolver ?? getSharedReferenceResolver(),

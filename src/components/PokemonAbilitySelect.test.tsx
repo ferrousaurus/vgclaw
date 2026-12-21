@@ -138,7 +138,7 @@ test("ability selection stays visible on error", async () => {
       queryKey: options.queryKey,
       queryFn: () => Promise.reject(new Error("offline")),
     })
-    .catch(() => undefined);
+    .catch(() => {});
 
   const html = render(client, <PokemonAbilitySelect pokemon="pikachu" value="overgrow" />);
   assert.ok(html.includes("Error: Error: offline"));

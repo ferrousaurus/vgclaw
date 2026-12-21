@@ -29,21 +29,21 @@ test("find_slot_candidates returns a bounded legal snapshot shortlist with trans
     { resolver },
   );
   assert.equal(result.status, "ok");
-  const candidates = result.candidates as Array<{
+  const candidates = result.candidates as {
     species: string;
     types: string[];
     roleReview: { matched: boolean; recognized: boolean };
     typeMatch: { matchedTypes: string[] };
     scoring: { total: number; breakdown: Record<string, number> };
     tradeoffs: string[];
-  }>;
-  assert.ok(candidates.length >= 1 && candidates.length <= 3);
+  }[];
+  assert.ok(candidates.length > 0 && candidates.length <= 3);
   assert.ok(candidates.some((candidate) => candidate.species === "Whimsicott"));
   for (const candidate of candidates) {
     assert.ok(candidate.types.includes("Fairy"));
     assert.equal(candidate.roleReview.matched, true);
     assert.deepEqual(candidate.typeMatch.matchedTypes, ["Fairy"]);
-    const breakdown = candidate.scoring.breakdown;
+    const { breakdown } = candidate.scoring;
     assert.equal(
       candidate.scoring.total,
       breakdown.roleBonus +
@@ -66,8 +66,8 @@ test("find_slot_candidates excludes duplicate base species and reports unknown r
     { resolver },
   );
   assert.equal(grass.status, "ok");
-  const grassCandidates = grass.candidates as Array<{ species: string }>;
-  assert.ok(grassCandidates.length >= 1);
+  const grassCandidates = grass.candidates as { species: string }[];
+  assert.ok(grassCandidates.length > 0);
   assert.ok(grassCandidates.every((candidate) => candidate.species !== "Venusaur"));
   assert.ok((grass.excludedCounts as { duplicateBaseSpecies: number }).duplicateBaseSpecies >= 1);
 
@@ -103,11 +103,11 @@ test("find_slot_candidates scores requested gap types and reports gap coverage e
   };
   assert.ok(gaps.gapTypesUsedForDefense.includes("Ground"));
   assert.ok(gaps.gapTypesUsedForOffense.includes("Ground"));
-  const candidates = result.candidates as Array<{
+  const candidates = result.candidates as {
     gapCoverage: { defensiveEvidence: string[] };
     scoring: { breakdown: { defensiveGapBonus: number } };
-  }>;
-  assert.ok(candidates.length >= 1 && candidates.length <= 3);
+  }[];
+  assert.ok(candidates.length > 0 && candidates.length <= 3);
   assert.ok(candidates[0].gapCoverage.defensiveEvidence.some((line) => line.includes("Ground")));
   assert.ok(candidates[0].scoring.breakdown.defensiveGapBonus > 0);
 
@@ -158,7 +158,7 @@ test("preview_team_change resolves editor identifiers, keeps immutable snapshots
     id: string;
     ability: { id: string };
     item: { id: string };
-    moves: Array<{ id: string } | null>;
+    moves: ({ id: string } | null)[];
     nature: string;
     hp: number;
     spe: number;
@@ -170,7 +170,7 @@ test("preview_team_change resolves editor identifiers, keeps immutable snapshots
   assert.equal(slotAfter.moves[0]?.id, "tailwind");
   assert.equal(slotAfter.moves.length, 4);
   assert.equal(slotAfter.nature, "timid");
-  const diff = preview.diff as Array<{ field: string; before: unknown; after: unknown }>;
+  const diff = preview.diff as { field: string; before: unknown; after: unknown }[];
   assert.ok(diff.some((change) => change.field === "species" && change.before === null));
   assert.ok(diff.some((change) => change.field === "moves[1]"));
   assert.ok(diff.some((change) => change.field === "points.hp" && change.after === 32));
@@ -208,21 +208,21 @@ test("preview_team_change resolves editor identifiers, keeps immutable snapshots
   const updatedSlot = updateExisting.slotAfter as {
     nature: string;
     def: number;
-    moves: Array<unknown>;
+    moves: unknown[];
   };
   assert.equal(updatedSlot.nature, "bold");
   assert.equal(updatedSlot.def, 10);
   assert.equal(updatedSlot.moves.length, 4);
   assert.equal(updatedSlot.moves[3], null);
-  const updateDiff = updateExisting.diff as Array<{ field: string }>;
+  const updateDiff = updateExisting.diff as { field: string }[];
   assert.ok(updateDiff.some((change) => change.field === "moves[4]"));
   assert.equal(JSON.stringify(context.roster), originalJson);
 });
 
-type RosterLike = Array<{
+type RosterLike = ({
   nature: string;
   moves: Array<{ id: string } | null>;
-} | null>;
+} | null)[];
 
 test("preview_team_change rejects invalid budgets, unknown input, and reports proposed legality issues", async () => {
   const context = doublesContext();
@@ -352,7 +352,7 @@ test("preview_team_change rejects invalid budgets, unknown input, and reports pr
   assert.equal(illegalMove.status, "preview");
   const illegalLegality = illegalMove.legality as {
     teamStatus: string;
-    issues: Array<{ code: string }>;
+    issues: { code: string }[];
   };
   assert.equal(illegalLegality.teamStatus, "invalid");
   assert.ok(illegalLegality.issues.some((issue) => issue.code === "move_not_in_learnset"));
@@ -364,7 +364,7 @@ test("preview_team_change rejects invalid budgets, unknown input, and reports pr
   );
   assert.equal(duplicateSpecies.status, "preview");
   const dupLegality = duplicateSpecies.legality as {
-    issues: Array<{ code: string }>;
+    issues: { code: string }[];
   };
   assert.ok(dupLegality.issues.some((issue) => issue.code === "duplicate_base_species"));
 });
@@ -376,7 +376,7 @@ test("Pikalytics HTML parser reads only evidence-supported rows and rejects unsu
     assert.equal(parsed.format, "gen9championsvgc2026regmd");
     assert.equal(parsed.regulationLabel, "Reg M-D");
     assert.equal(parsed.updatedLabel, "Dec 14, 2026");
-    assert.equal(parsed.gamesCount, 45254);
+    assert.equal(parsed.gamesCount, 45_254);
     assert.equal(parsed.entries.length, 2);
     assert.deepEqual(parsed.entries[0], {
       rank: 1,
@@ -575,7 +575,7 @@ test("createAdvisorServerTools exports the eight server tools bound to the roste
   );
 
   const runTool = async (index: number, input: unknown): Promise<Record<string, unknown>> => {
-    const execute = tools[index].execute;
+    const { execute } = tools[index];
     assert.ok(execute !== undefined, `tool ${index} must expose execute`);
     return (await execute(input as never)) as Record<string, unknown>;
   };

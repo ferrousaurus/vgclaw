@@ -79,8 +79,8 @@ export async function proposeSlotPatch(
   resolver: ReferenceResolver,
 ): Promise<SlotPatchResult> {
   const before = cloneRoster(context.roster);
-  const slot = input.slot;
-  const patch = input.patch;
+  const { slot } = input;
+  const { patch } = input;
   if (patch.move !== undefined && patch.moves !== undefined) {
     return rejectedPatch(slot, "invalid_input", "Use either patch.move or patch.moves, not both.");
   }
@@ -141,13 +141,17 @@ export async function proposeSlotPatch(
   if (patch.points !== undefined) {
     for (const key of statKeys) {
       const value = patch.points[key];
-      if (value !== undefined) proposedPoints[key] = value;
+      if (value !== undefined) {
+        proposedPoints[key] = value;
+      }
     }
   }
   let rangeInvalid = false;
   for (const key of statKeys) {
     const value = proposedPoints[key];
-    if (!Number.isInteger(value) || value < 0 || value > 32) rangeInvalid = true;
+    if (!Number.isInteger(value) || value < 0 || value > 32) {
+      rangeInvalid = true;
+    }
   }
   const pointTotal = statKeys.reduce((total, key) => total + proposedPoints[key], 0);
   if (rangeInvalid || pointTotal > maxStatPoints) {
@@ -162,8 +166,9 @@ export async function proposeSlotPatch(
 
   let resolvedAbility: { value: { id: string } | null; canonicalName: string | null } | undefined;
   if (patch.ability !== undefined) {
-    if (patch.ability === null) resolvedAbility = { value: null, canonicalName: null };
-    else {
+    if (patch.ability === null) {
+      resolvedAbility = { value: null, canonicalName: null };
+    } else {
       const ability = await resolver.resolveAbility(patch.ability, { canonicalEditorId: true });
       if (ability.status !== "ok") {
         return rejectedPatch(
@@ -177,8 +182,9 @@ export async function proposeSlotPatch(
   }
   let resolvedItem: { value: { id: string } | null; canonicalName: string | null } | undefined;
   if (patch.item !== undefined) {
-    if (patch.item === null) resolvedItem = { value: null, canonicalName: null };
-    else {
+    if (patch.item === null) {
+      resolvedItem = { value: null, canonicalName: null };
+    } else {
       const item = await resolver.resolveItem(patch.item, { canonicalEditorId: true });
       if (item.status !== "ok") {
         return rejectedPatch(
@@ -213,7 +219,7 @@ export async function proposeSlotPatch(
     }
   }
   let resolvedMoves:
-    | { values: Array<{ id: string } | null>; canonicalNames: Array<string | null> }
+    | { values: ({ id: string } | null)[]; canonicalNames: (string | null)[] }
     | undefined;
   if (patch.moves !== undefined) {
     const moveResults = await Promise.all(
@@ -242,8 +248,8 @@ export async function proposeSlotPatch(
         };
       }),
     );
-    const values: Array<{ id: string } | null> = [];
-    const canonicalNames: Array<string | null> = [];
+    const values: ({ id: string } | null)[] = [];
+    const canonicalNames: (string | null)[] = [];
     for (const moveResult of moveResults) {
       if (!moveResult.ok) {
         return rejectedPatch(
@@ -275,10 +281,18 @@ export async function proposeSlotPatch(
   const afterSlot: NonNullable<RosterSlot> = resetSlot
     ? defaultSlotWithSpecies(newSpeciesId)
     : cloneSlot(beforeSlot)!;
-  if (!resetSlot && patch.species !== undefined) afterSlot.id = newSpeciesId;
-  if (resolvedAbility !== undefined) afterSlot.ability = resolvedAbility.value;
-  if (resolvedItem !== undefined) afterSlot.item = resolvedItem.value;
-  if (newNature !== undefined) afterSlot.nature = newNature;
+  if (!resetSlot && patch.species !== undefined) {
+    afterSlot.id = newSpeciesId;
+  }
+  if (resolvedAbility !== undefined) {
+    afterSlot.ability = resolvedAbility.value;
+  }
+  if (resolvedItem !== undefined) {
+    afterSlot.item = resolvedItem.value;
+  }
+  if (newNature !== undefined) {
+    afterSlot.nature = newNature;
+  }
   if (resolvedMove !== undefined) {
     const moves: NonNullable<RosterSlot>["moves"] = [
       afterSlot.moves[0],
@@ -334,21 +348,21 @@ export async function proposeSlotPatch(
     speciesChanged,
     beforeSpeciesName,
     afterSpeciesName,
-    ...(resolvedAbility !== undefined
-      ? { resolvedAbilityName: resolvedAbility.canonicalName }
-      : {}),
-    ...(resolvedItem !== undefined ? { resolvedItemName: resolvedItem.canonicalName } : {}),
-    ...(resolvedMove !== undefined
-      ? {
+    ...(resolvedAbility === undefined
+      ? {}
+      : { resolvedAbilityName: resolvedAbility.canonicalName }),
+    ...(resolvedItem === undefined ? {} : { resolvedItemName: resolvedItem.canonicalName }),
+    ...(resolvedMove === undefined
+      ? {}
+      : {
           resolvedMove: {
             index: resolvedMove.index,
             canonicalName: resolvedMove.canonicalName,
           },
-        }
-      : {}),
-    ...(resolvedMoves !== undefined
-      ? { resolvedMoves: { canonicalNames: resolvedMoves.canonicalNames } }
-      : {}),
+        }),
+    ...(resolvedMoves === undefined
+      ? {}
+      : { resolvedMoves: { canonicalNames: resolvedMoves.canonicalNames } }),
     resolvedNatureName: resolvedNatureName ?? natureDisplayName(afterSlot.nature, resolver),
     diff,
   });
@@ -367,7 +381,9 @@ export async function proposeSlotPatch(
 }
 
 export function cloneSlot(slot: RosterSlot): RosterSlot {
-  if (slot === null) return null;
+  if (slot === null) {
+    return null;
+  }
   return {
     id: slot.id,
     ability: slot.ability === null ? null : { id: slot.ability.id },
@@ -380,7 +396,7 @@ export function cloneSlot(slot: RosterSlot): RosterSlot {
     item: slot.item === null ? null : { id: slot.item.id },
     nature: slot.nature,
     nickname: slot.nickname,
-    ...(slot.notes !== undefined ? { notes: slot.notes } : {}),
+    ...(slot.notes === undefined ? {} : { notes: slot.notes }),
     gender: slot.gender,
     shiny: slot.shiny,
     hp: slot.hp,
@@ -443,8 +459,9 @@ function buildSlotDiff(
 ): SlotDiffEntry[] {
   const diff: SlotDiffEntry[] = [];
   const pushDiff = (field: string, beforeValue: unknown, afterValue: unknown) => {
-    if (beforeValue !== afterValue)
+    if (beforeValue !== afterValue) {
       diff.push({ slot, field, before: beforeValue, after: afterValue });
+    }
   };
   pushDiff("species", beforeSlot?.id ?? null, afterSlot.id);
   pushDiff("ability", beforeSlot?.ability?.id ?? null, afterSlot.ability?.id ?? null);
@@ -478,7 +495,7 @@ type ChangeSummaryInput = {
   resolvedAbilityName?: string | null;
   resolvedItemName?: string | null;
   resolvedMove?: { index: number; canonicalName: string | null };
-  resolvedMoves?: { canonicalNames: Array<string | null> };
+  resolvedMoves?: { canonicalNames: (string | null)[] };
   resolvedNatureName: string;
   diff: SlotDiffEntry[];
 };
@@ -509,8 +526,12 @@ function buildChangeSummaries(input: ChangeSummaryInput): string[] {
   }
   const patchTouchesMoves = input.patch.move !== undefined || input.patch.moves !== undefined;
   for (let index = 0; index < 4; index += 1) {
-    if (!changedFields.has(`moves[${index + 1}]`)) continue;
-    if (input.resetSlot && !patchTouchesMoves) continue;
+    if (!changedFields.has(`moves[${index + 1}]`)) {
+      continue;
+    }
+    if (input.resetSlot && !patchTouchesMoves) {
+      continue;
+    }
     let name: string | null;
     if (input.resolvedMoves !== undefined) {
       name = input.resolvedMoves.canonicalNames[index] ?? null;

@@ -21,7 +21,7 @@ export const auth = betterAuth({
         typeof body === "object" &&
         body !== null &&
         !Array.isArray(body) &&
-        Object.prototype.hasOwnProperty.call(body, "discordUsername")
+        Object.hasOwn(body, "discordUsername")
       ) {
         throw new APIError("BAD_REQUEST", {
           message: "discordUsername cannot be set by client requests",

@@ -141,8 +141,10 @@ export const terrainSetterAbilities = new Set([
 ]);
 
 export function isSpreadDamagingMove(move: MoveEntry | undefined): boolean {
-  if (move === undefined || move.category === "Status") return false;
-  const compactTarget = (move.target ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  if (move === undefined || move.category === "Status") {
+    return false;
+  }
+  const compactTarget = (move.target ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
   return (
     compactTarget === "alladjacent" ||
     compactTarget === "alladjacentfoes" ||
@@ -212,19 +214,20 @@ export function inferMemberRoles(input: {
   ability?: AbilityEntry;
   abilityName?: string;
   item?: ItemEntry;
-  moves: Array<{ name: string; entry: MoveEntry }>;
+  moves: { name: string; entry: MoveEntry }[];
   megaForm?: MegaEntry | null;
 }): MemberRole[] {
   const roles: MemberRole[] = [];
   const moveNames = input.moves.map((move) => move.name);
   const add = (role: string, evidence: string[], hypothesis = true, conditional = false) => {
-    if (evidence.length > 0)
+    if (evidence.length > 0) {
       roles.push({
         role,
         evidence,
         hypothesis,
         ...(conditional ? { conditional: true as const } : {}),
       });
+    }
   };
   add("speed_control", matchingMoves(moveNames, speedControlMoves));
   if (input.ability?.speedModifier !== undefined && input.abilityName) {
@@ -308,26 +311,32 @@ export function inferMemberRoles(input: {
   const damaging = input.moves.filter((move) => move.entry.category !== "Status");
   const physical = damaging.filter((move) => move.entry.category === "Physical");
   const special = damaging.filter((move) => move.entry.category === "Special");
-  if (physical.length > 0 && physical.length >= special.length)
+  if (physical.length > 0 && physical.length >= special.length) {
     add(
       "physical_attacker",
       physical.map((move) => move.name),
     );
-  if (special.length > 0 && special.length > physical.length)
+  }
+  if (special.length > 0 && special.length > physical.length) {
     add(
       "special_attacker",
       special.map((move) => move.name),
     );
+  }
   const stats = input.species.baseStats;
-  if (stats.atk >= 100 || stats.spa >= 100)
+  if (stats.atk >= 100 || stats.spa >= 100) {
     add("offensive_pressure", [`base Atk ${stats.atk}`, `base SpA ${stats.spa}`]);
-  if (defensiveScore(stats) >= 270) add("bulky", [`base HP+Def+SpD ${defensiveScore(stats)}`]);
+  }
+  if (defensiveScore(stats) >= 270) {
+    add("bulky", [`base HP+Def+SpD ${defensiveScore(stats)}`]);
+  }
   const priority = damaging.filter((move) => (move.entry.priority ?? 0) > 0);
-  if (priority.length > 0)
+  if (priority.length > 0) {
     add(
       "priority",
       priority.map((move) => `${move.name} priority ${move.entry.priority ?? 0}`),
     );
+  }
   return roles;
 }
 export function defensiveScore(stats: BaseStats): number {
@@ -341,7 +350,7 @@ export type RoleRequestResult = {
   description: string;
 };
 
-const roleKeywords: Array<{ keys: string[]; description: string }> = [
+const roleKeywords: { keys: string[]; description: string }[] = [
   {
     keys: ["speed control", "speed-control", "speed"],
     description:
@@ -419,19 +428,26 @@ const roleKeywords: Array<{ keys: string[]; description: string }> = [
 
 export function isKnownRoleRequest(roleText: string): boolean {
   const text = roleText.trim().toLowerCase();
-  if (text === "") return false;
-  if (roleKeywords.some((entry) => entry.keys.includes(text))) return true;
+  if (text === "") {
+    return false;
+  }
+  if (roleKeywords.some((entry) => entry.keys.includes(text))) {
+    return true;
+  }
   const normalizedText = normalizeName(roleText);
   for (const name of [...Object.keys(movesByKey), ...Object.keys(abilitiesByKey)]) {
-    if (normalizeName(name) === normalizedText) return true;
+    if (normalizeName(name) === normalizedText) {
+      return true;
+    }
   }
   return false;
 }
 
 export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleRequestResult {
   const text = roleText.trim().toLowerCase();
-  if (text === "")
+  if (text === "") {
     return { recognized: false, matched: false, evidence: [], description: "Empty role request." };
+  }
   const cap = getCapabilities(entry);
   const conditionalIntimidate = cap.conditionalMegaAbilities.filter(
     (mega) => mega.name === "Intimidate",
@@ -442,12 +458,12 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
   const conditionalTerrain = cap.conditionalMegaAbilities.filter((mega) =>
     terrainSetterAbilities.has(mega.name),
   );
-  const sets: Array<{
+  const sets: {
     keys: string[];
     evidence: string[];
     description: string;
     threshold?: (stats: BaseStats) => boolean;
-  }> = [
+  }[] = [
     {
       keys: ["speed control", "speed-control", "speed"],
       evidence: [
@@ -569,7 +585,9 @@ export function matchRoleRequest(roleText: string, entry: PokemonEntry): RoleReq
     },
   ];
   for (const candidate of sets) {
-    if (!candidate.keys.includes(text)) continue;
+    if (!candidate.keys.includes(text)) {
+      continue;
+    }
     if (candidate.threshold) {
       const matched = candidate.threshold(entry.baseStats);
       return {

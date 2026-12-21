@@ -36,10 +36,14 @@ async function userOwnsTeam(userId: string, teamId: string): Promise<boolean> {
 
 export function deriveTeamChatTitle(messages: readonly UIMessage[]): string {
   for (const message of messages) {
-    if (message.role !== "user") continue;
+    if (message.role !== "user") {
+      continue;
+    }
     for (const part of message.parts) {
-      if (part.type !== "text") continue;
-      const normalized = part.content.trim().replace(/\s+/g, " ");
+      if (part.type !== "text") {
+        continue;
+      }
+      const normalized = part.content.trim().replaceAll(/\s+/g, " ");
       if (normalized.length > 0) {
         return normalized.slice(0, MAX_TEAM_CHAT_TITLE_LENGTH).trim();
       }

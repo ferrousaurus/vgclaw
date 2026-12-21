@@ -130,11 +130,11 @@ function renderButtons(
       toolCallId: "suggest-1",
       group,
       classes: testClasses,
-      ...(overrides.teamAdvisor !== undefined ? { teamAdvisor: overrides.teamAdvisor } : {}),
-      ...(overrides.teamSuggestions !== undefined
-        ? { teamSuggestions: overrides.teamSuggestions }
-        : {}),
-      ...(overrides.lastApplied !== undefined ? { lastApplied: overrides.lastApplied } : {}),
+      ...(overrides.teamAdvisor === undefined ? {} : { teamAdvisor: overrides.teamAdvisor }),
+      ...(overrides.teamSuggestions === undefined
+        ? {}
+        : { teamSuggestions: overrides.teamSuggestions }),
+      ...(overrides.lastApplied === undefined ? {} : { lastApplied: overrides.lastApplied }),
       onAttemptApply: () => {},
     }),
   );

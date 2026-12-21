@@ -85,10 +85,16 @@ export default function Chat({
   }, [lastAppliedAttempt, messages, teamAdvisor, teamSuggestions]);
 
   function handleAttemptApply(toolCallId: string, group: SuggestionGroup, optionIndex: number) {
-    if (isLoading || error || !teamSuggestions) return;
-    if (getSuggestionState(group, optionIndex, teamAdvisor) !== "ready") return;
+    if (isLoading || error || !teamSuggestions) {
+      return;
+    }
+    if (getSuggestionState(group, optionIndex, teamAdvisor) !== "ready") {
+      return;
+    }
     const option = group.options[optionIndex];
-    if (!option) return;
+    if (!option) {
+      return;
+    }
 
     setLastAppliedAttempt({
       toolCallId,
@@ -255,9 +261,9 @@ export default function Chat({
 
       {error && (
         <div role="alert" className={classes.error}>
-          {teamChat !== undefined
-            ? "Could not get a reply or save this chat. Go Back and reopen it before trying again."
-            : "Could not get a reply right now. Please try again."}
+          {teamChat === undefined
+            ? "Could not get a reply right now. Please try again."
+            : "Could not get a reply or save this chat. Go Back and reopen it before trying again."}
         </div>
       )}
 
@@ -273,8 +279,8 @@ export default function Chat({
           const body =
             teamAdvisor !== undefined || teamChat !== undefined
               ? {
-                  ...(teamAdvisor !== undefined ? teamAdvisor : {}),
-                  ...(teamChat !== undefined ? { teamChat } : {}),
+                  ...(teamAdvisor === undefined ? {} : teamAdvisor),
+                  ...(teamChat === undefined ? {} : { teamChat }),
                 }
               : undefined;
           sendMessage(trimmed, body ? { body } : undefined);

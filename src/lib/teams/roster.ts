@@ -72,7 +72,9 @@ export const storedRosterSchema: z.ZodType<Roster> = z.tuple([
 /** All new state and writes must use named IDs; reference availability is checked separately. */
 export const rosterSchema: z.ZodType<Roster> = storedRosterSchema.superRefine((roster, context) => {
   roster.forEach((slot, index) => {
-    if (slot === null) return;
+    if (slot === null) {
+      return;
+    }
     const references = [
       { value: slot.id, path: [index, "id"] },
       { value: slot.nature, path: [index, "nature"] },

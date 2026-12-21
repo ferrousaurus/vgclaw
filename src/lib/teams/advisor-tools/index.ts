@@ -43,7 +43,9 @@ export type AdvisorToolDependencies = {
 };
 
 function canonicalize(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalize);
+  if (Array.isArray(value)) {
+    return value.map(canonicalize);
+  }
   if (typeof value === "object" && value !== null) {
     const record = value as Record<string, unknown>;
     return Object.fromEntries(
@@ -62,7 +64,7 @@ function hashTeamSnapshot(snapshot: { roster: Roster; battleFormat: BattleFormat
   let h4 = 0xc2b2ae35;
   for (let index = 0; index < text.length; index += 1) {
     const code = text.charCodeAt(index);
-    h1 = Math.imul(h1 ^ code, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ code, 0x01_00_01_93) >>> 0;
     h2 = Math.imul(h2 ^ code, 0x85ebca6b) >>> 0;
     h3 = Math.imul(h3 ^ code, 0xc2b2ae35) >>> 0;
     h4 = Math.imul(h4 ^ code, 0x27d4eb2f) >>> 0;
@@ -129,9 +131,9 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
   const configuredTimeoutMs = deps.resolutionTimeoutMs ?? deps.resolutionDeadlineMs;
   const configuredMaxConcurrent = deps.maxConcurrentResolutions ?? deps.resolutionConcurrency;
   const resolutionBudget: ResolutionBudgetOptions = {
-    ...(configuredTimeoutMs !== undefined ? { timeoutMs: configuredTimeoutMs } : {}),
-    ...(configuredMaxConcurrent !== undefined ? { maxConcurrent: configuredMaxConcurrent } : {}),
-    ...(deps.resolutionNow !== undefined ? { now: deps.resolutionNow } : {}),
+    ...(configuredTimeoutMs === undefined ? {} : { timeoutMs: configuredTimeoutMs }),
+    ...(configuredMaxConcurrent === undefined ? {} : { maxConcurrent: configuredMaxConcurrent }),
+    ...(deps.resolutionNow === undefined ? {} : { now: deps.resolutionNow }),
   };
   function withInvocationResolver<T>(
     run: (invocationResolver: ReferenceResolver) => Promise<T>,
@@ -141,8 +143,10 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
   }
 
   function attachTeamSnapshotId(result: Record<string, unknown>): Record<string, unknown> {
-    const meta = result.meta;
-    if (typeof meta !== "object" || meta === null) return result;
+    const { meta } = result;
+    if (typeof meta !== "object" || meta === null) {
+      return result;
+    }
     return { ...result, meta: { ...(meta as Record<string, unknown>), teamSnapshotId } };
   }
 
@@ -520,7 +524,7 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
       attachTeamSnapshotId(
         await getMetagameSnapshot({ battleFormat: boundContext.battleFormat }, input, {
           ...(deps.metagameFetch ? { fetchImpl: deps.metagameFetch } : {}),
-          ...(deps.metagameTimeoutMs !== undefined ? { timeoutMs: deps.metagameTimeoutMs } : {}),
+          ...(deps.metagameTimeoutMs === undefined ? {} : { timeoutMs: deps.metagameTimeoutMs }),
           ...(deps.now ? { now: deps.now } : {}),
         }),
       ),

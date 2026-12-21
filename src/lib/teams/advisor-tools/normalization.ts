@@ -77,15 +77,15 @@ export function normalizeName(value: string): string {
   return value
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+    .replaceAll(/[^a-z0-9]/g, "");
 }
 
 function derivePokeApiSlug(name: string): string {
   return name
     .toLowerCase()
-    .replace(/['.]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replaceAll(/['.]/g, "")
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "");
 }
 
 function resolveCanonicalEditorId(
@@ -110,12 +110,16 @@ const itemIndex = buildAssetIndex(itemsByKey);
 
 export function lookupDexSpecies(value: string) {
   const direct = dex.species.get(value);
-  if (direct.exists) return direct;
+  if (direct.exists) {
+    return direct;
+  }
   if (value.includes("-")) {
     const [base, suffix] = value.split("-");
     if (base !== undefined && suffix !== undefined && suffix.length > 0) {
       const shortened = dex.species.get(`${base}-${suffix.slice(0, 1)}`);
-      if (shortened.exists) return shortened;
+      if (shortened.exists) {
+        return shortened;
+      }
     }
   }
   return direct;
@@ -181,7 +185,9 @@ function safeInput(input: string): string {
 
 export function resolveSpecies(input: string): SpeciesResolution {
   const trimmed = input.trim();
-  if (trimmed === "") return { status: "unknown_reference", input: "", reason: "empty_reference" };
+  if (trimmed === "") {
+    return { status: "unknown_reference", input: "", reason: "empty_reference" };
+  }
 
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) || trimmed.startsWith("//")) {
     let url: URL;
@@ -322,10 +328,16 @@ function normalizePokeApiMoveType(type: string): string {
 }
 
 function normalizePokeApiItemCategory(category: string | null): string {
-  if (category === null || category.trim() === "") return "Unknown";
+  if (category === null || category.trim() === "") {
+    return "Unknown";
+  }
   const slug = category.trim().toLowerCase();
-  if (slug === "mega-stones") return "Mega Stone";
-  if (slug === "berries") return "Berry";
+  if (slug === "mega-stones") {
+    return "Mega Stone";
+  }
+  if (slug === "berries") {
+    return "Berry";
+  }
   if (
     slug === "held-items" ||
     slug === "choice" ||
@@ -345,7 +357,9 @@ function buildPokeApiBackupEntry<T>(
   details: PokeApiResourceDetails | undefined,
 ): T | null {
   if (kind === "move") {
-    if (!details || details.kind !== "move" || !details.type || !details.category) return null;
+    if (!details || details.kind !== "move" || !details.type || !details.category) {
+      return null;
+    }
     const entry: MoveEntry = {
       type: normalizePokeApiMoveType(details.type),
       category: details.category,
@@ -359,10 +373,14 @@ function buildPokeApiBackupEntry<T>(
     return entry as T;
   }
   if (kind === "ability") {
-    if (!details || details.kind !== "ability") return null;
+    if (!details || details.kind !== "ability") {
+      return null;
+    }
     return { effect: details.effect } as T;
   }
-  if (!details || details.kind !== "item") return null;
+  if (!details || details.kind !== "item") {
+    return null;
+  }
   const entry: ItemEntry = {
     category: normalizePokeApiItemCategory(details.category),
     effect: details.effect,
@@ -371,7 +389,9 @@ function buildPokeApiBackupEntry<T>(
 }
 
 function pokeApiDisplayName(lookup: Extract<PokeApiLookupResult, { status: "ok" }>): string {
-  if (lookup.displayName) return lookup.displayName;
+  if (lookup.displayName) {
+    return lookup.displayName;
+  }
   return lookup.name
     .split("-")
     .filter((part) => part !== "")
@@ -456,8 +476,9 @@ async function resolvePokeApiBackedResource<T>(
   canonicalEditorId: boolean,
 ): Promise<ResourceResolution<T>> {
   const trimmed = input.trim();
-  if (trimmed === "")
+  if (trimmed === "") {
     return { status: "unknown_reference", kind, input, reason: "empty_reference" };
+  }
 
   const localOk = (
     local: { assetKey: string; canonicalName: string; entry: T },
@@ -508,7 +529,9 @@ async function resolvePokeApiBackedResource<T>(
     }
     if (/^\d+$/.test(parsed.segment)) {
       const lookup = await resolver({ kind, locator: { type: "url", url: parsed.canonicalUrl } });
-      if (lookup.status !== "ok") return mapPokeApiFailure(kind, trimmed, lookup);
+      if (lookup.status !== "ok") {
+        return mapPokeApiFailure(kind, trimmed, lookup);
+      }
       const local = classifyLocalResource(
         kind,
         lookup.name,
@@ -516,8 +539,12 @@ async function resolvePokeApiBackedResource<T>(
         options.assetMap,
         options.dexLookup,
       );
-      if (local.status === "ok") return localOk(local, lookup.canonicalUrl);
-      if (local.status === "not_in_reference_snapshot") return localFailureResult(local);
+      if (local.status === "ok") {
+        return localOk(local, lookup.canonicalUrl);
+      }
+      if (local.status === "not_in_reference_snapshot") {
+        return localFailureResult(local);
+      }
       return resolvePokeApiFallback(kind, trimmed, lookup, options, local, true);
     }
     const local = classifyLocalResource(
@@ -532,7 +559,9 @@ async function resolvePokeApiBackedResource<T>(
         return localOk(local, canonicalPokeApiUrl(kind, parsed.segment));
       }
       const lookup = await resolver({ kind, locator: { type: "slug", slug: parsed.segment } });
-      if (lookup.status !== "ok") return mapPokeApiFailure(kind, trimmed, lookup);
+      if (lookup.status !== "ok") {
+        return mapPokeApiFailure(kind, trimmed, lookup);
+      }
       const verified = classifyLocalResource(
         kind,
         lookup.name,
@@ -550,9 +579,13 @@ async function resolvePokeApiBackedResource<T>(
       }
       return localOk(local, lookup.canonicalUrl);
     }
-    if (local.status === "not_in_reference_snapshot") return localFailureResult(local);
+    if (local.status === "not_in_reference_snapshot") {
+      return localFailureResult(local);
+    }
     const lookup = await resolver({ kind, locator: { type: "url", url: parsed.canonicalUrl } });
-    if (lookup.status !== "ok") return mapPokeApiFailure(kind, trimmed, lookup);
+    if (lookup.status !== "ok") {
+      return mapPokeApiFailure(kind, trimmed, lookup);
+    }
     const verifiedLocal = classifyLocalResource(
       kind,
       lookup.name,
@@ -560,7 +593,9 @@ async function resolvePokeApiBackedResource<T>(
       options.assetMap,
       options.dexLookup,
     );
-    if (verifiedLocal.status === "ok") return localOk(verifiedLocal, lookup.canonicalUrl);
+    if (verifiedLocal.status === "ok") {
+      return localOk(verifiedLocal, lookup.canonicalUrl);
+    }
     if (verifiedLocal.status === "not_in_reference_snapshot") {
       return localFailureResult(verifiedLocal);
     }
@@ -580,7 +615,9 @@ async function resolvePokeApiBackedResource<T>(
     }
     const slug = derivePokeApiSlug(local.canonicalName);
     const lookup = await resolver({ kind, locator: { type: "slug", slug } });
-    if (lookup.status !== "ok") return mapPokeApiFailure(kind, trimmed, lookup);
+    if (lookup.status !== "ok") {
+      return mapPokeApiFailure(kind, trimmed, lookup);
+    }
     const verified = classifyLocalResource(
       kind,
       lookup.name,
@@ -599,11 +636,17 @@ async function resolvePokeApiBackedResource<T>(
     return localOk(local, lookup.canonicalUrl);
   }
 
-  if (local.status === "not_in_reference_snapshot") return localFailureResult(local);
+  if (local.status === "not_in_reference_snapshot") {
+    return localFailureResult(local);
+  }
   const slug = derivePokeApiSlug(trimmed);
-  if (slug === "") return localFailureResult(local);
+  if (slug === "") {
+    return localFailureResult(local);
+  }
   const lookup = await resolver({ kind, locator: { type: "slug", slug } });
-  if (lookup.status !== "ok") return mapPokeApiFailure(kind, trimmed, lookup);
+  if (lookup.status !== "ok") {
+    return mapPokeApiFailure(kind, trimmed, lookup);
+  }
   const verifiedLocal = classifyLocalResource(
     kind,
     lookup.name,
@@ -611,7 +654,9 @@ async function resolvePokeApiBackedResource<T>(
     options.assetMap,
     options.dexLookup,
   );
-  if (verifiedLocal.status === "ok") return localOk(verifiedLocal, lookup.canonicalUrl);
+  if (verifiedLocal.status === "ok") {
+    return localOk(verifiedLocal, lookup.canonicalUrl);
+  }
   if (verifiedLocal.status === "not_in_reference_snapshot") {
     return localFailureResult(verifiedLocal);
   }
@@ -620,7 +665,9 @@ async function resolvePokeApiBackedResource<T>(
 
 export function resolveNature(input: string): NatureResolution {
   const trimmed = input.trim();
-  if (trimmed === "") return { status: "unknown_reference", input: "", reason: "empty_reference" };
+  if (trimmed === "") {
+    return { status: "unknown_reference", input: "", reason: "empty_reference" };
+  }
   const nature = dex.natures.get(trimmed);
   if (!nature.exists) {
     return {

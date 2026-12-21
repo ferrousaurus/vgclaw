@@ -37,7 +37,7 @@ function forbiddenStore(calls: string[]): AdminChatCapsStore {
   };
 }
 
-const forbiddenCallers: Array<[string, CallerAccess | null]> = [
+const forbiddenCallers: [string, CallerAccess | null][] = [
   ["an unauthenticated caller", null],
   ["an unapproved caller", { id: "pending", approved: false, isAdmin: false }],
   ["an unapproved admin", { id: "pending-admin", approved: false, isAdmin: true }],

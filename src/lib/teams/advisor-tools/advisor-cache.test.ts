@@ -11,7 +11,7 @@ import { sampleHtmlPage } from "#vgclaw/lib/teams/advisor-tools/test-helpers.ts"
 class FakeRedis implements HttpCacheRedis {
   status = "ready";
   entries = new Map<string, string>();
-  setCalls: Array<{ key: string; expiryMode: string; expirySeconds: number }> = [];
+  setCalls: { key: string; expiryMode: string; expirySeconds: number }[] = [];
 
   async get(key: string): Promise<string | null> {
     return this.entries.get(key) ?? null;
@@ -38,26 +38,30 @@ test("Pikalytics snapshot caches full HTML before per-call limit slicing and kee
   const deps = {
     fetchImpl,
     redis,
-    expirySeconds: 86400,
+    expirySeconds: 86_400,
     now: () => new Date(currentTime),
   };
 
   const first = await getMetagameSnapshot({ battleFormat: "doubles" }, { limit: 1 }, deps);
   assert.equal(first.status, "ok");
-  if (first.status !== "ok") return;
+  if (first.status !== "ok") {
+    return;
+  }
   assert.equal(first.entries.length, 1);
   assert.equal(first.retrievedAt, "2026-12-15T00:00:00.000Z");
   assert.equal(fetches, 1);
   assert.equal(redis.setCalls.length, 1);
   assert.equal(redis.setCalls[0]?.expiryMode, "EX");
-  assert.equal(redis.setCalls[0]?.expirySeconds, 86400);
+  assert.equal(redis.setCalls[0]?.expirySeconds, 86_400);
   assert.ok(redis.setCalls[0]?.key.includes(`:pikalytics:${pikalyticsChampionsUrl}`));
   assert.ok([...redis.entries.values()][0]?.includes("Heatran"));
 
   currentTime = "2026-12-15T01:00:00.000Z";
   const second = await getMetagameSnapshot({ battleFormat: "doubles" }, { limit: 3 }, deps);
   assert.equal(second.status, "ok");
-  if (second.status !== "ok") return;
+  if (second.status !== "ok") {
+    return;
+  }
   assert.equal(second.entries.length, 3);
   assert.equal(second.retrievedAt, "2026-12-15T00:00:00.000Z");
   assert.equal(fetches, 1);

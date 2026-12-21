@@ -41,13 +41,19 @@ test("normalization resolves local species/nature ids and flags absent/unknown/c
   }
   const alolan = resolveSpecies("ninetalesalola");
   assert.equal(alolan.status, "ok");
-  if (alolan.status === "ok") assert.equal(alolan.assetKey, "Ninetales-Alola");
+  if (alolan.status === "ok") {
+    assert.equal(alolan.assetKey, "Ninetales-Alola");
+  }
   const indeedee = resolveSpecies("indeedeef");
   assert.equal(indeedee.status, "ok");
-  if (indeedee.status === "ok") assert.equal(indeedee.assetKey, "Indeedee-F");
+  if (indeedee.status === "ok") {
+    assert.equal(indeedee.assetKey, "Indeedee-F");
+  }
   const mega = resolveSpecies("Mega Venusaur");
   assert.equal(mega.status, "ok");
-  if (mega.status === "ok") assert.equal(mega.isMegaForm, true);
+  if (mega.status === "ok") {
+    assert.equal(mega.isMegaForm, true);
+  }
   const absent = resolveSpecies("Mewtwo");
   assert.equal(absent.status, "not_in_reference_snapshot");
   assert.equal(resolveSpecies("Not A Pokemon").status, "unknown_reference");
@@ -88,11 +94,11 @@ test("type chart sparse neutral defaults, dual multipliers, and ability immunity
   assert.equal(matchups.status, "ok");
   const defensive = matchups.defensive as { byType: Record<string, number> };
   assert.equal(defensive.byType.Ground, 2);
-  const immunities = matchups.abilityImmunities as Array<{
+  const immunities = matchups.abilityImmunities as {
     ability: string;
     immuneTypes: string[];
     caveats: string[];
-  }>;
+  }[];
   assert.equal(immunities[0].ability, "Levitate");
   assert.deepEqual(immunities[0].immuneTypes, ["Ground"]);
   assert.ok(immunities[0].caveats.length > 0);
@@ -130,12 +136,12 @@ test("lookup_battle_data search mode filters Ice learners, special Ice moves, li
     resolver,
   );
   assert.equal(iceLearners.status, "search_results");
-  const learnerResults = iceLearners.results as Array<{
+  const learnerResults = iceLearners.results as {
     kind: string;
     canonicalName: string;
     regulationCheck: { membershipInReferenceSnapshotTags: string };
-  }>;
-  assert.ok(learnerResults.length >= 1 && learnerResults.length <= 5);
+  }[];
+  assert.ok(learnerResults.length > 0 && learnerResults.length <= 5);
   for (const result of learnerResults) {
     assert.equal(result.kind, "species");
     assert.ok(pokemonByKey[result.canonicalName].moves.includes("Ice Beam"));
@@ -147,13 +153,13 @@ test("lookup_battle_data search mode filters Ice learners, special Ice moves, li
     resolver,
   );
   assert.equal(specialIce.status, "search_results");
-  const iceMoves = specialIce.results as Array<{
+  const iceMoves = specialIce.results as {
     kind: string;
     canonicalName: string;
     type: string;
     category: string;
-  }>;
-  assert.ok(iceMoves.length >= 1 && iceMoves.length <= 5);
+  }[];
+  assert.ok(iceMoves.length > 0 && iceMoves.length <= 5);
   for (const result of iceMoves) {
     assert.equal(result.type, "Ice");
     assert.equal(result.category, "Special");
@@ -240,18 +246,18 @@ test("get_type_matchups team mode analyzes bound roster profiles and preserves u
   const team = await getTypeMatchups({}, resolver, roster);
   assert.equal(team.status, "ok");
   assert.equal(team.mode, "team_roster");
-  const members = team.members as Array<{
+  const members = team.members as {
     slot: number;
     defensive: { byType: Record<string, number> } | null;
     abilityImmunities: unknown[];
     confirmedDamagingMoves: unknown[];
     moveCoverage: { coverageStatus: string };
-  }>;
+  }[];
   assert.equal(members.length, 2);
   assert.equal(members[0].defensive?.byType.Fire, 2);
-  assert.ok(members[0].confirmedDamagingMoves.length >= 1);
+  assert.ok(members[0].confirmedDamagingMoves.length > 0);
   assert.equal(members[1].moveCoverage.coverageStatus, "unknown_no_resolved_damaging_moves");
-  const unknownReferences = team.unknownReferences as Array<{ slot: number; field: string }>;
+  const unknownReferences = team.unknownReferences as { slot: number; field: string }[];
   assert.ok(unknownReferences.some((ref) => ref.slot === 2 && ref.field === "moves[1]"));
 
   const emptyTeam = await getTypeMatchups({}, resolver, makeRoster([]));
@@ -277,7 +283,7 @@ test("get_type_matchups team mode analyzes bound roster profiles and preserves u
   };
   assert.equal(coverage.coverageStatus, "unknown_no_known_attack_types");
   assert.deepEqual(coverage.byType, {});
-  const unresolved = unresolvedMoves.unknownReferences as Array<{ reference: string }>;
+  const unresolved = unresolvedMoves.unknownReferences as { reference: string }[];
   assert.ok(unresolved.some((ref) => ref.reference === "Not A Move"));
 });
 
@@ -316,7 +322,7 @@ test("preview species replacement resets the slot then applies explicit patch fi
   assert.equal(slotAfter.hp, 0);
   assert.equal(slotAfter.atk, 0);
   assert.equal(slotAfter.def, 0);
-  const clearDiff = replaceOnly.diff as Array<{ field: string; after: unknown }>;
+  const clearDiff = replaceOnly.diff as { field: string; after: unknown }[];
   for (const field of [
     "ability",
     "item",
@@ -365,7 +371,7 @@ test("preview species replacement resets the slot then applies explicit patch fi
   assert.equal(patchedSlot.hp, 32);
   assert.equal(patchedSlot.spe, 32);
   assert.equal(patchedSlot.def, 2);
-  const explicitDiff = explicitAfterReset.diff as Array<{ field: string; after: unknown }>;
+  const explicitDiff = explicitAfterReset.diff as { field: string; after: unknown }[];
   assert.ok(explicitDiff.some((change) => change.field === "moves[2]" && change.after === null));
   assert.ok(
     explicitDiff.some((change) => change.field === "ability" && change.after === "prankster"),
@@ -393,7 +399,7 @@ test("preview species replacement resets the slot then applies explicit patch fi
   assert.equal(sameSlot.def, 2);
   assert.equal(sameSlot.nature, "bold");
   assert.deepEqual(
-    (sameSpecies.diff as Array<{ field: string }>).map((change) => change.field),
+    (sameSpecies.diff as { field: string }[]).map((change) => change.field),
     ["nature"],
   );
   assert.equal(JSON.stringify(context.roster), originalJson);
@@ -444,7 +450,9 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
     locator: { type: "slug", slug: "sitrus-berry" },
   });
   assert.equal(nullBody.status, "unavailable");
-  if (nullBody.status === "unavailable") assert.equal(nullBody.reason, "unexpected_response_shape");
+  if (nullBody.status === "unavailable") {
+    assert.equal(nullBody.reason, "unexpected_response_shape");
+  }
 
   const arrayResolver = createDefaultPokeApiResolver({
     fetchImpl: (async () =>
@@ -458,8 +466,9 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
     locator: { type: "slug", slug: "protect" },
   });
   assert.equal(arrayBody.status, "unavailable");
-  if (arrayBody.status === "unavailable")
+  if (arrayBody.status === "unavailable") {
     assert.equal(arrayBody.reason, "unexpected_response_shape");
+  }
 
   const wrongShapeResolver = createDefaultPokeApiResolver({
     fetchImpl: (async () =>
@@ -472,8 +481,9 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
     locator: { type: "slug", slug: "sitrus-berry" },
   });
   assert.equal(wrongShape.status, "unavailable");
-  if (wrongShape.status === "unavailable")
+  if (wrongShape.status === "unavailable") {
     assert.equal(wrongShape.reason, "unexpected_response_shape");
+  }
 
   const invalidJsonResolver = createDefaultPokeApiResolver({
     fetchImpl: (async () => new Response("{bad", { status: 200 })) as typeof fetch,
@@ -483,7 +493,9 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
     locator: { type: "slug", slug: "sitrus-berry" },
   });
   assert.equal(invalidJson.status, "unavailable");
-  if (invalidJson.status === "unavailable") assert.equal(invalidJson.reason, "invalid_json");
+  if (invalidJson.status === "unavailable") {
+    assert.equal(invalidJson.reason, "invalid_json");
+  }
 
   const oversizedResolver = createDefaultPokeApiResolver({
     fetchImpl: (async () => {
@@ -502,7 +514,9 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
     locator: { type: "slug", slug: "protect" },
   });
   assert.equal(oversized.status, "unavailable");
-  if (oversized.status === "unavailable") assert.equal(oversized.reason, "response_too_large");
+  if (oversized.status === "unavailable") {
+    assert.equal(oversized.reason, "response_too_large");
+  }
 
   let invalidFetched = false;
   const credentialResolver = createDefaultPokeApiResolver({
@@ -574,7 +588,7 @@ test("advisor tool registry attaches distinct teamSnapshotId, uses injected poke
     index: number,
     input: unknown,
   ): Promise<Record<string, unknown>> => {
-    const execute = tools[index].execute;
+    const { execute } = tools[index];
     assert.ok(execute !== undefined);
     return (await execute(input as never)) as Record<string, unknown>;
   };

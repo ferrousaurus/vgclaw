@@ -63,7 +63,9 @@ export async function lookupBattleData(
   budgetOptions: ResolutionBudgetOptions = {},
 ): Promise<Record<string, unknown>> {
   const resolver = ensureBoundedReferenceResolver(providedResolver, budgetOptions);
-  if (isSearchRequest(input)) return searchBattleData(input, resolver);
+  if (isSearchRequest(input)) {
+    return searchBattleData(input, resolver);
+  }
 
   const query = (input.query ?? "").trim();
   const baseMeta = createResultMeta(
@@ -75,49 +77,56 @@ export async function lookupBattleData(
       "Package references are not live game data; absence from the reference dataset is reported as not in the reference dataset, not universal current-game illegality.",
     ],
   );
-  if (query === "")
+  if (query === "") {
     return { status: "unknown_reference", query: "", reason: "empty_query", meta: baseMeta };
+  }
 
   let kinds: LookupKind[];
-  if (input.kind) kinds = [input.kind];
-  else if (/^https?:\/\//i.test(query) || query.startsWith("//")) {
+  if (input.kind) {
+    kinds = [input.kind];
+  } else if (/^https?:\/\//i.test(query) || query.startsWith("//")) {
     const parsed = parsePokeApiResourceUrl(query);
-    if (parsed) kinds = [parsed.kind];
-    else if (/\/api\/v2\/(?:pokemon-species|pokemon)\//.test(query)) kinds = ["species"];
-    else
+    if (parsed) {
+      kinds = [parsed.kind];
+    } else if (/\/api\/v2\/(?:pokemon-species|pokemon)\//.test(query)) {
+      kinds = ["species"];
+    } else {
       return {
         status: "unknown_reference",
         query,
         reason: "unsupported_url_reference",
         meta: baseMeta,
       };
-  } else kinds = ["species", "move", "ability", "item"];
+    }
+  } else {
+    kinds = ["species", "move", "ability", "item"];
+  }
 
-  const matches: Array<{
+  const matches: {
     kind: LookupKind;
     canonicalName: string;
     editorId?: string;
     editorUrl?: string;
     entry: unknown;
     resolution: unknown;
-  }> = [];
-  const failures: Array<{
+  }[] = [];
+  const failures: {
     kind: LookupKind;
     status: Exclude<ResourceResolution<unknown>["status"], "ok">;
     canonicalName?: string;
     reason: string;
-  }> = [];
+  }[] = [];
   for (const kind of kinds) {
     if (kind === "species") {
       const resolution = resolveSpecies(query);
-      if (resolution.status === "ok")
+      if (resolution.status === "ok") {
         matches.push({
           kind,
           canonicalName: resolution.canonicalName,
           entry: resolution,
           resolution,
         });
-      else {
+      } else {
         failures.push({
           kind,
           status: resolution.status,
@@ -201,8 +210,9 @@ export async function lookupBattleData(
     failures.find((failure) => failure.status === "not_in_reference_snapshot") ??
     failures.find((failure) => failure.status === "unknown_reference") ??
     failures[0];
-  if (!prioritized)
+  if (!prioritized) {
     return { status: "unknown_reference", query, reason: "no_lookup_candidates", meta: baseMeta };
+  }
   if (prioritized.status === "not_in_reference_snapshot") {
     return {
       status: "not_in_reference_snapshot",
@@ -247,9 +257,9 @@ async function searchBattleData(
     ],
   );
   const query = (input.query ?? "").trim();
-  let kind = input.kind;
-  const types = input.types;
-  const category = input.category;
+  let { kind } = input;
+  const { types } = input;
+  const { category } = input;
   const learnsMoveInput = input.learnsMove?.trim() ?? "";
   const abilityInput = input.ability?.trim() ?? "";
   if (
@@ -267,9 +277,11 @@ async function searchBattleData(
     };
   }
   if (kind === undefined) {
-    if (category !== undefined) kind = "move";
-    else if (learnsMoveInput !== "" || abilityInput !== "") kind = "species";
-    else if (types !== undefined) {
+    if (category !== undefined) {
+      kind = "move";
+    } else if (learnsMoveInput !== "" || abilityInput !== "") {
+      kind = "species";
+    } else if (types !== undefined) {
       return {
         status: "invalid_input",
         reason: "kind_required_for_types",
@@ -279,7 +291,7 @@ async function searchBattleData(
     }
   }
   if (types !== undefined) {
-    if (types.length < 1 || types.length > 2 || types.some((type) => !isKnownType(type))) {
+    if (types.length === 0 || types.length > 2 || types.some((type) => !isKnownType(type))) {
       return {
         status: "unknown_reference",
         reason: "unknown_type_filter",
@@ -387,17 +399,26 @@ async function searchBattleData(
     (queryNormalized !== "" && normalizeName(name).includes(queryNormalized));
 
   type Summary = Record<string, unknown>;
-  const matched: Array<{ kind: LookupKind; canonicalName: string; summary: Summary }> = [];
+  const matched: { kind: LookupKind; canonicalName: string; summary: Summary }[] = [];
   const includesKind = (candidate: LookupKind) => kind === undefined || kind === candidate;
 
   if (includesKind("species")) {
     for (const [assetKey, entry] of Object.entries(pokemonByKey)) {
-      if (!nameMatches(assetKey)) continue;
-      if (types !== undefined && !types.every((type) => entry.types.includes(type))) continue;
-      if (learnsMove !== null && !entry.moves.includes(learnsMove.canonicalName)) continue;
-      if (abilityFilter !== null && !entry.abilities.includes(abilityFilter.canonicalName))
+      if (!nameMatches(assetKey)) {
         continue;
-      if (requestedTag !== null && !(entry.regulations ?? []).includes(requestedTag)) continue;
+      }
+      if (types !== undefined && !types.every((type) => entry.types.includes(type))) {
+        continue;
+      }
+      if (learnsMove !== null && !entry.moves.includes(learnsMove.canonicalName)) {
+        continue;
+      }
+      if (abilityFilter !== null && !entry.abilities.includes(abilityFilter.canonicalName)) {
+        continue;
+      }
+      if (requestedTag !== null && !(entry.regulations ?? []).includes(requestedTag)) {
+        continue;
+      }
       const dexId =
         resolveSpecies(assetKey).status === "ok"
           ? (resolveSpecies(assetKey) as { dexId: string }).dexId
@@ -421,9 +442,15 @@ async function searchBattleData(
   }
   if (includesKind("move")) {
     for (const [name, entry] of Object.entries(movesByKey)) {
-      if (!nameMatches(name)) continue;
-      if (types !== undefined && !types.includes(entry.type)) continue;
-      if (category !== undefined && entry.category !== category) continue;
+      if (!nameMatches(name)) {
+        continue;
+      }
+      if (types !== undefined && !types.includes(entry.type)) {
+        continue;
+      }
+      if (category !== undefined && entry.category !== category) {
+        continue;
+      }
       matched.push({
         kind: "move",
         canonicalName: name,
@@ -444,7 +471,9 @@ async function searchBattleData(
   }
   if (includesKind("ability")) {
     for (const [name, entry] of Object.entries(abilitiesByKey)) {
-      if (!nameMatches(name)) continue;
+      if (!nameMatches(name)) {
+        continue;
+      }
       matched.push({
         kind: "ability",
         canonicalName: name,
@@ -461,8 +490,12 @@ async function searchBattleData(
   }
   if (includesKind("item")) {
     for (const [name, entry] of Object.entries(itemsByKey)) {
-      if (!nameMatches(name)) continue;
-      if (requestedTag !== null && !(entry.regulations ?? []).includes(requestedTag)) continue;
+      if (!nameMatches(name)) {
+        continue;
+      }
+      if (requestedTag !== null && !(entry.regulations ?? []).includes(requestedTag)) {
+        continue;
+      }
       matched.push({
         kind: "item",
         canonicalName: name,
@@ -664,11 +697,13 @@ async function getRosterTypeMatchups(
 ): Promise<Record<string, unknown>> {
   const inspection = await inspectRoster(roster, resolver);
   const allMoveTypes = new Set<string>();
-  const unknownReferences: Array<Record<string, unknown>> = [];
-  const members: Array<Record<string, unknown>> = [];
+  const unknownReferences: Record<string, unknown>[] = [];
+  const members: Record<string, unknown>[] = [];
 
   for (const slot of inspection.slots) {
-    if (slot.empty) continue;
+    if (slot.empty) {
+      continue;
+    }
     const speciesResolved = slot.species?.status === "ok" ? slot.species : null;
     const types = speciesResolved?.entry.types ?? [];
     let defensive: Record<string, unknown> | null = null;
@@ -698,13 +733,14 @@ async function getRosterTypeMatchups(
               unknownTypes: raw.unknownTypes,
             };
           })(),
-          abilityImmunities: describeAbilityImmunity(slot.megaForm.ability).immuneTypes.length
-            ? [describeAbilityImmunity(slot.megaForm.ability)]
-            : [],
+          abilityImmunities:
+            describeAbilityImmunity(slot.megaForm.ability).immuneTypes.length > 0
+              ? [describeAbilityImmunity(slot.megaForm.ability)]
+              : [],
           note: "Conditional on holding the matching Mega Stone and Mega Evolving; not mixed into the base member defensive profile.",
         }
       : null;
-    const abilityImmunities: Array<ReturnType<typeof describeAbilityImmunity>> = [];
+    const abilityImmunities: ReturnType<typeof describeAbilityImmunity>[] = [];
     if (slot.ability?.status === "resolved" && slot.ability.canonicalName) {
       abilityImmunities.push(describeAbilityImmunity(slot.ability.canonicalName));
     } else if (slot.ability === null) {
@@ -723,7 +759,7 @@ async function getRosterTypeMatchups(
       });
     }
 
-    const damagingMoves: Array<Record<string, unknown>> = [];
+    const damagingMoves: Record<string, unknown>[] = [];
     const memberMoveTypes = new Set<string>();
     for (const move of slot.moves) {
       if (move.status !== "resolved" || !move.entry || !move.canonicalName) {
@@ -737,7 +773,9 @@ async function getRosterTypeMatchups(
         }
         continue;
       }
-      if (move.entry.category === "Status") continue;
+      if (move.entry.category === "Status") {
+        continue;
+      }
       if (!isKnownType(move.entry.type)) {
         unknownReferences.push({
           slot: slot.slot,
@@ -825,8 +863,10 @@ async function getRosterTypeMatchups(
 
   const weaknessCounts = new Map<string, number[]>();
   for (const member of members) {
-    const types = (member.species as { types: string[] }).types;
-    if (types.length === 0) continue;
+    const { types } = member.species as { types: string[] };
+    if (types.length === 0) {
+      continue;
+    }
     const { byType } = getDefensiveMultipliers(types);
     for (const attacking of Object.keys(byType)) {
       if ((byType[attacking] ?? 1) > 1) {
@@ -968,18 +1008,18 @@ export async function getTypeMatchups(
   const defensiveGroups = groupExtended(defensiveRaw.byType);
   const stabRaw = getOffensiveMultipliers(defendingTypes);
   const stabGroups = groupOffensive(stabRaw.byType);
-  const unknownReferences: Array<{
+  const unknownReferences: {
     field: string;
     reference: string;
     status: string;
     reason?: string;
-  }> = [];
-  const abilityImmunities: Array<ReturnType<typeof describeAbilityImmunity>> = [];
+  }[] = [];
+  const abilityImmunities: ReturnType<typeof describeAbilityImmunity>[] = [];
   if (input.ability !== undefined && input.ability.trim() !== "") {
     const abilityRes = await resolver.resolveAbility(input.ability);
-    if (abilityRes.status === "ok")
+    if (abilityRes.status === "ok") {
       abilityImmunities.push(describeAbilityImmunity(abilityRes.canonicalName));
-    else {
+    } else {
       unknownReferences.push({
         field: "ability",
         reference: input.ability,
@@ -988,11 +1028,12 @@ export async function getTypeMatchups(
       });
     }
   } else if (hasSpecies) {
-    for (const abilityName of speciesAbilityNames)
+    for (const abilityName of speciesAbilityNames) {
       abilityImmunities.push(describeAbilityImmunity(abilityName));
+    }
   }
 
-  const moveProfiles: Array<Record<string, unknown>> = [];
+  const moveProfiles: Record<string, unknown>[] = [];
   const resolvedMoveTypes = new Set<string>();
   for (const [index, moveRef] of (input.moves ?? []).entries()) {
     const moveRes = await resolver.resolveMove(moveRef);
@@ -1080,7 +1121,7 @@ export async function getTypeMatchups(
       ...stabGroups,
       coverageStatus: stabRaw.coverageStatus,
     },
-    ...(input.moves !== undefined ? { moves: moveProfiles, combinedMoveCoverage } : {}),
+    ...(input.moves === undefined ? {} : { moves: moveProfiles, combinedMoveCoverage }),
     abilityImmunities,
     abilityImmunityCaveats,
     unknownReferences,

@@ -130,8 +130,10 @@ function ThemeAccountScope({
 
   // Apply data-theme to <html> after hydration so SSR HTML stays consistent
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    document.documentElement.setAttribute("data-theme", activeTheme);
+    if (typeof document === "undefined") {
+      return;
+    }
+    document.documentElement.dataset.theme = activeTheme;
   }, [activeTheme]);
 
   const clearSaveError = useCallback(() => {
@@ -139,7 +141,9 @@ function ThemeAccountScope({
   }, []);
 
   const retryLoad = useCallback(async () => {
-    if (!isSignedIn) return;
+    if (!isSignedIn) {
+      return;
+    }
     await themeQuery.refetch();
   }, [isSignedIn, themeQuery]);
 

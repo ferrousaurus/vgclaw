@@ -7,19 +7,19 @@ import { getRosterReference, type RosterReferenceKind } from "#vgclaw/lib/teams/
 import { maxNotesLength } from "#vgclaw/lib/teams/notes.ts";
 import { maxStatPoints, type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import {
-    ActionIcon,
-    Alert,
-    Button,
-    Combobox,
-    Menu,
-    Modal,
-    Select,
-    Slider,
-    Stack,
-    Text,
-    Textarea,
-    TextInput,
-    useCombobox,
+  ActionIcon,
+  Alert,
+  Button,
+  Combobox,
+  Menu,
+  Modal,
+  Select,
+  Slider,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  useCombobox,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { Dex } from "@pkmn/dex";
@@ -92,14 +92,20 @@ export function applySlotStatChange(
 }
 
 export function getUnavailableReferences(slot: PopulatedRosterSlot): string[] {
-  const references: Array<[RosterReferenceKind, string]> = [
+  const references: [RosterReferenceKind, string][] = [
     ["species", slot.id],
     ["nature", slot.nature],
   ];
-  if (slot.ability) references.push(["ability", slot.ability.id]);
-  if (slot.item) references.push(["item", slot.item.id]);
+  if (slot.ability) {
+    references.push(["ability", slot.ability.id]);
+  }
+  if (slot.item) {
+    references.push(["item", slot.item.id]);
+  }
   for (const move of slot.moves) {
-    if (move) references.push(["move", move.id]);
+    if (move) {
+      references.push(["move", move.id]);
+    }
   }
   return references.flatMap(([kind, id]) =>
     getRosterReference(kind, id) === null ? [`${kind} (${id})`] : [],
@@ -131,7 +137,9 @@ export function applySlotSpeciesChange(
   slotIndex: number,
   id: string | null,
 ): Roster {
-  if (roster[slotIndex]?.id === id) return roster;
+  if (roster[slotIndex]?.id === id) {
+    return roster;
+  }
   if (id !== null && getOtherSpecies(roster, slotIndex).includes(Dex.species.get(id).baseSpecies)) {
     return roster;
   }
@@ -259,7 +267,7 @@ function SpeciesSpriteSelect({
   return (
     <Combobox
       store={combobox}
-      withinPortal={true}
+      withinPortal
       width={280}
       position="bottom-start"
       middlewares={{ flip: true, shift: { padding: 12 } }}
@@ -361,7 +369,10 @@ export function PartySlotCard({
   onNotesOpenChange?: (open: boolean) => void;
 }>) {
   const [skillsExpanded, { toggle: toggleSkillsExpanded }] = useDisclosure();
-  const [uncontrolledNotesOpen, {open: openUncontrolledNotesOpen, close: closeUncontrolledNotesOpen}] = useDisclosure();
+  const [
+    uncontrolledNotesOpen,
+    { open: openUncontrolledNotesOpen, close: closeUncontrolledNotesOpen },
+  ] = useDisclosure();
 
   const skillsPanelId = useId();
   const natureSelectId = useId();
@@ -471,7 +482,7 @@ export function PartySlotCard({
         <div className={classes.slotHeaderRow}>
           <div className={classes.slotTraitsGroup}>
             {showGenderMenu && (
-              <Menu position="bottom-start" withinPortal={true}>
+              <Menu position="bottom-start" withinPortal>
                 <Menu.Target>
                   <ActionIcon
                     type="button"
@@ -511,7 +522,7 @@ export function PartySlotCard({
               </Menu>
             )}
 
-            <Menu position="bottom-start" withinPortal={true}>
+            <Menu position="bottom-start" withinPortal>
               <Menu.Target>
                 <ActionIcon
                   type="button"
@@ -604,8 +615,7 @@ export function PartySlotCard({
           aria-controls={skillsPanelId}
           aria-label={`Toggle ${display.displayName} nature and stat points (${pointsUsed}/${maxStatPoints} points allocated)`}
           className={classes.slotStatsBar}
-          onClick={
-            toggleSkillsExpanded}
+          onClick={toggleSkillsExpanded}
         >
           {display.statSegments.map((segment) => {
             const modifierClass =

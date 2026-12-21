@@ -257,10 +257,10 @@ test("analyze_team_structure uses actual moves and gates doubles bring-four vs s
   assert.equal(bringFourThree.status, "insufficient_members");
   assert.equal(bringFourThree.required, 4);
 
-  const roleSummary = doublesThree.roleSummary as Array<{
+  const roleSummary = doublesThree.roleSummary as {
     slot: number;
     roles: Array<{ role: string; evidence: string[] }>;
-  }>;
+  }[];
   assert.ok(
     roleSummary[1].roles.some(
       (role) => role.role === "speed_control" && role.evidence.includes("Tailwind"),
@@ -268,10 +268,10 @@ test("analyze_team_structure uses actual moves and gates doubles bring-four vs s
   );
   assert.ok(roleSummary[2].roles.some((role) => role.role === "fake_out"));
   assert.ok(roleSummary[2].roles.some((role) => role.role === "intimidate"));
-  const members = doublesThree.members as Array<{
+  const members = doublesThree.members as {
     slot: number;
     speed: { computedSpeed: number } | null;
-  }>;
+  }[];
   assert.equal(members[0].speed?.computedSpeed, 100);
 
   const fourMembers = makeRoster([
@@ -287,16 +287,14 @@ test("analyze_team_structure uses actual moves and gates doubles bring-four vs s
     { roster: fourMembers, battleFormat: "doubles" },
     { resolver },
   );
-  const bringFour = (
-    doublesFour.formatAnalysis as {
-      bringFour: {
-        status: string;
-        topModes: Array<{ slots: number[]; score: number; caveats: string[] }>;
-      };
-    }
-  ).bringFour;
+  const { bringFour } = doublesFour.formatAnalysis as {
+    bringFour: {
+      status: string;
+      topModes: Array<{ slots: number[]; score: number; caveats: string[] }>;
+    };
+  };
   assert.equal(bringFour.status, "available");
-  assert.ok(bringFour.topModes.length >= 1 && bringFour.topModes.length <= 3);
+  assert.ok(bringFour.topModes.length > 0 && bringFour.topModes.length <= 3);
   assert.equal(bringFour.topModes[0].slots.length, 4);
   assert.ok(bringFour.topModes[0].caveats.some((caveat) => /no battle simulation/i.test(caveat)));
   assert.ok((doublesFour.pairEvidence as unknown[]).length > 0);
@@ -338,7 +336,7 @@ test("analyze_team_structure uses actual moves and gates doubles bring-four vs s
     },
     { resolver },
   );
-  const unknownReferences = unresolved.unknownReferences as Array<{ slot: number; field: string }>;
+  const unknownReferences = unresolved.unknownReferences as { slot: number; field: string }[];
   assert.ok(
     unknownReferences.some((reference) => reference.slot === 1 && reference.field === "moves[1]"),
   );

@@ -13,15 +13,19 @@ class FakeRedis implements HttpCacheRedis {
   nowSeconds = 0;
   entries = new Map<string, { value: string; expiresAt: number }>();
   getCalls: string[] = [];
-  setCalls: Array<{ key: string; expiryMode: string; expirySeconds: number }> = [];
+  setCalls: { key: string; expiryMode: string; expirySeconds: number }[] = [];
   failGet = false;
   failSet = false;
 
   async get(key: string): Promise<string | null> {
     this.getCalls.push(key);
-    if (this.failGet) throw new Error("redis get failed");
+    if (this.failGet) {
+      throw new Error("redis get failed");
+    }
     const entry = this.entries.get(key);
-    if (entry === undefined) return null;
+    if (entry === undefined) {
+      return null;
+    }
     if (this.nowSeconds >= entry.expiresAt) {
       this.entries.delete(key);
       return null;
@@ -31,7 +35,9 @@ class FakeRedis implements HttpCacheRedis {
 
   async set(key: string, value: string, expiryMode: "EX", expirySeconds: number): Promise<unknown> {
     this.setCalls.push({ key, expiryMode, expirySeconds });
-    if (this.failSet) throw new Error("redis set failed");
+    if (this.failSet) {
+      throw new Error("redis set failed");
+    }
     this.entries.set(key, { value, expiresAt: this.nowSeconds + expirySeconds });
     return "OK";
   }
@@ -54,7 +60,7 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
   const redis = new FakeRedis();
   let fetches = 0;
   let nowMs = Date.parse("2026-12-15T00:00:00.000Z");
-  const capturedInits: Array<RequestInit | undefined> = [];
+  const capturedInits: (RequestInit | undefined)[] = [];
   const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
     fetches += 1;
     capturedInits.push(init);
@@ -67,7 +73,9 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
 
   const first = await fetchCachedHttpResponse(baseOptions, deps);
   assert.equal(first.ok, true);
-  if (!first.ok) return;
+  if (!first.ok) {
+    return;
+  }
   assert.equal(first.body, '{"fetch":1}');
   assert.equal(first.cacheHit, false);
   assert.equal(first.fetchedAt, "2026-12-15T00:00:00.000Z");
@@ -84,7 +92,9 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
   nowMs += 44_000;
   const cached = await fetchCachedHttpResponse(baseOptions, deps);
   assert.equal(cached.ok, true);
-  if (!cached.ok) return;
+  if (!cached.ok) {
+    return;
+  }
   assert.equal(cached.body, '{"fetch":1}');
   assert.equal(cached.cacheHit, true);
   assert.equal(cached.fetchedAt, "2026-12-15T00:00:00.000Z");
@@ -107,10 +117,12 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
   assert.equal(fetches, 3);
 
   redis.advance(2);
-  nowMs += 2_000;
+  nowMs += 2000;
   const refetched = await fetchCachedHttpResponse(baseOptions, deps);
   assert.equal(refetched.ok, true);
-  if (!refetched.ok) return;
+  if (!refetched.ok) {
+    return;
+  }
   assert.equal(refetched.cacheHit, false);
   assert.equal(refetched.fetchedAt, "2026-12-15T00:00:46.000Z");
   assert.equal(fetches, 4);
@@ -209,7 +221,9 @@ test("http response cache falls back safely on invalid cached JSON and Redis fai
   assert.equal(redis.setCalls.length, 1);
   const cachedAfterRepair = await fetchCachedHttpResponse(baseOptions, { redis, fetchImpl });
   assert.equal(cachedAfterRepair.ok, true);
-  if (cachedAfterRepair.ok) assert.equal(cachedAfterRepair.cacheHit, true);
+  if (cachedAfterRepair.ok) {
+    assert.equal(cachedAfterRepair.cacheHit, true);
+  }
   assert.equal(fetches, 1);
 
   const failingRedis = new FakeRedis();
@@ -261,7 +275,9 @@ test("http response cache enforces UTF-8 byte bounds and per-consumer validation
     },
   );
   assert.equal(boundResult.ok, true);
-  if (!boundResult.ok) return;
+  if (!boundResult.ok) {
+    return;
+  }
   assert.equal(boundResult.cacheHit, false);
   assert.equal(boundResult.body, "{}");
   assert.equal(boundFetches, 1);
@@ -280,7 +296,9 @@ test("http response cache enforces UTF-8 byte bounds and per-consumer validation
     },
   );
   assert.equal(htmlResult.ok, true);
-  if (!htmlResult.ok) return;
+  if (!htmlResult.ok) {
+    return;
+  }
   assert.equal(htmlResult.cacheHit, false);
   assert.equal(htmlResult.body, "<html></html>");
 
@@ -301,7 +319,9 @@ test("http response cache enforces UTF-8 byte bounds and per-consumer validation
     },
   );
   assert.equal(validatorResult.ok, true);
-  if (!validatorResult.ok) return;
+  if (!validatorResult.ok) {
+    return;
+  }
   assert.equal(validatorResult.cacheHit, false);
   assert.equal(validatorResult.body, '{"id":1}');
   assert.equal(validatorFetches, 1);

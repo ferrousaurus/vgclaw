@@ -32,33 +32,41 @@ export type MetagameParseResult =
   | { ok: false; reason: string; message: string };
 
 function safeCodePoint(codePoint: number): string {
-  if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 0x10ffff) return "\uFFFD";
-  if (codePoint >= 0xd800 && codePoint <= 0xdfff) return "\uFFFD";
+  if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 0x10ffff) {
+    return "\uFFFD";
+  }
+  if (codePoint >= 0xd8_00 && codePoint <= 0xdfff) {
+    return "\uFFFD";
+  }
   return String.fromCodePoint(codePoint);
 }
 function decodeHtmlEntities(value: string): string {
   return value
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => safeCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec: string) => safeCodePoint(parseInt(dec, 10)))
-    .replace(/&amp;/g, "&")
-    .replace(/&middot;/g, "·")
-    .replace(/&apos;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
+    .replaceAll(/&#x([0-9a-f]+);/gi, (_, hex: string) => safeCodePoint(parseInt(hex, 16)))
+    .replaceAll(/&#(\d+);/g, (_, dec: string) => safeCodePoint(parseInt(dec, 10)))
+    .replaceAll("&amp;", "&")
+    .replaceAll("&middot;", "·")
+    .replaceAll("&apos;", "'")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">");
 }
 function getAttribute(openTag: string, name: string): string | null {
   const match = new RegExp(`\\b${name}="([^"]*)"`, "i").exec(openTag);
   return match ? decodeHtmlEntities(match[1]) : null;
 }
 function parseOptionalNumber(value: string | null): number | null {
-  if (value === null || value.trim() === "") return null;
+  if (value === null || value.trim() === "") {
+    return null;
+  }
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
 function parsePercentage(value: string | null): number | null {
   const parsed = parseOptionalNumber(value);
-  if (parsed === null || parsed < 0 || parsed > 100) return null;
+  if (parsed === null || parsed < 0 || parsed > 100) {
+    return null;
+  }
   return parsed;
 }
 
@@ -83,12 +91,13 @@ export function parsePikalyticsChampionsHtml(html: string, limit: number): Metag
   }
   const kickerMatch = /<div class="home-kicker">([\s\S]*?)<\/div>/i.exec(html);
   const kicker = kickerMatch
-    ? decodeHtmlEntities(kickerMatch[1].replace(/<[^>]+>/g, " ")).trim()
+    ? decodeHtmlEntities(kickerMatch[1].replaceAll(/<[^>]+>/g, " ")).trim()
     : "";
-  const regulationLabel = /(Reg\s+[A-Za-z0-9-]+)/i.exec(kicker)?.[1]?.replace(/\s+/g, " ") ?? null;
+  const regulationLabel =
+    /(Reg\s+[A-Za-z0-9-]+)/i.exec(kicker)?.[1]?.replaceAll(/\s+/g, " ") ?? null;
   const updatedLabel = /Updated\s+([^·]+?)(?:\s*·|\s*$)/i.exec(kicker)?.[1]?.trim() ?? null;
   const gamesMatch = /([\d,]+)\s+games/i.exec(kicker);
-  const gamesCount = gamesMatch ? Number(gamesMatch[1].replace(/,/g, "")) : null;
+  const gamesCount = gamesMatch ? Number(gamesMatch[1].replaceAll(",", "")) : null;
 
   const entries: MetagameEntry[] = [];
   const cardPattern = /<a\b[^>]*class="[^"]*\bhome-card\b[^"]*"[^>]*>[\s\S]*?<\/a>/gi;
@@ -97,14 +106,18 @@ export function parsePikalyticsChampionsHtml(html: string, limit: number): Metag
     const cardHtml = cardMatch[0];
     const openTag = /^<a\b[^>]*>/i.exec(cardHtml)?.[0] ?? "";
     const usagePercent = parsePercentage(getAttribute(openTag, "data-usage"));
-    if (usagePercent === null) continue;
+    if (usagePercent === null) {
+      continue;
+    }
     const nameMatch = /<span class="home-card-name">([\s\S]*?)<\/span>/i.exec(cardHtml);
     const hrefMatch = /href="([^"]+)"/i.exec(openTag);
     const hrefName = hrefMatch ? hrefMatch[1].split("/").filter(Boolean).pop() : null;
     const speciesName = decodeHtmlEntities(
-      (nameMatch ? nameMatch[1].replace(/<[^>]+>/g, "") : (hrefName ?? "")).trim(),
+      (nameMatch ? nameMatch[1].replaceAll(/<[^>]+>/g, "") : (hrefName ?? "")).trim(),
     );
-    if (speciesName === "") continue;
+    if (speciesName === "") {
+      continue;
+    }
     const rankMatch = /<span class="home-row-rank">(\d+)<\/span>/i.exec(cardHtml);
     const tier = getAttribute(openTag, "data-tier");
     const typesRaw = getAttribute(openTag, "data-types") ?? "";
@@ -201,15 +214,23 @@ export async function getMetagameSnapshot(
         headers: { accept: "text/html" },
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (response.redirected) return { status: "redirect_blocked" };
-      if (!response.ok) return { status: "http_status", statusCode: response.status };
+      if (response.redirected) {
+        return { status: "redirect_blocked" };
+      }
+      if (!response.ok) {
+        return { status: "http_status", statusCode: response.status };
+      }
       const contentType = response.headers.get("content-type") ?? "";
       if (contentType !== "" && !contentType.toLowerCase().includes("text/html")) {
         return { status: "unexpected_content_type" };
       }
       const textResult = await readBoundedResponseText(response, maxMetagameResponseBytes);
-      if (textResult.status === "too_large") return { status: "response_too_large" };
-      if (textResult.status === "read_failed") return { status: "response_read_failed" };
+      if (textResult.status === "too_large") {
+        return { status: "response_too_large" };
+      }
+      if (textResult.status === "read_failed") {
+        return { status: "response_read_failed" };
+      }
       return { status: "ok", body: textResult.text };
     } catch (error) {
       const name = error instanceof Error ? error.name : "";
@@ -224,8 +245,8 @@ export async function getMetagameSnapshot(
   if (deps.redis === undefined && deps.fetchImpl !== undefined) {
     outcome = await fetchDirect();
   } else {
-    let redis = deps.redis;
-    let expirySeconds = deps.expirySeconds;
+    let { redis } = deps;
+    let { expirySeconds } = deps;
     let cache: typeof import("#vgclaw/lib/http-cache.ts") | undefined;
     try {
       cache = await import("#vgclaw/lib/http-cache.ts");
@@ -250,8 +271,8 @@ export async function getMetagameSnapshot(
         },
         {
           redis,
-          ...(deps.fetchImpl !== undefined ? { fetchImpl: deps.fetchImpl } : {}),
-          ...(deps.now !== undefined ? { now: deps.now } : {}),
+          ...(deps.fetchImpl === undefined ? {} : { fetchImpl: deps.fetchImpl }),
+          ...(deps.now === undefined ? {} : { now: deps.now }),
         },
       );
       if (result.ok) {
@@ -279,45 +300,51 @@ export async function getMetagameSnapshot(
     };
     switch (outcome.status) {
       case "timeout":
-      case "fetch_failed":
+      case "fetch_failed": {
         return {
           ...failureBase,
           reason: outcome.status,
           message:
             "Metagame source could not be fetched within the bounded allowlisted request (redirects are rejected). No static proxy data is returned.",
         };
-      case "redirect_blocked":
+      }
+      case "redirect_blocked": {
         return {
           ...failureBase,
           reason: "redirect_blocked",
           message:
             "Metagame source responded with a redirect, which is rejected by policy. No data is returned.",
         };
-      case "http_status":
+      }
+      case "http_status": {
         return {
           ...failureBase,
           reason: `http_status_${outcome.statusCode}`,
           message: "Metagame source returned a non-success status. No data is returned.",
         };
-      case "unexpected_content_type":
+      }
+      case "unexpected_content_type": {
         return {
           ...failureBase,
           reason: "unexpected_content_type",
           message: "Metagame source did not return HTML. No data is returned.",
         };
-      case "response_too_large":
+      }
+      case "response_too_large": {
         return {
           ...failureBase,
           reason: "response_too_large",
           message:
             "Metagame source response exceeded the bounded response size. No data is returned.",
         };
-      case "response_read_failed":
+      }
+      case "response_read_failed": {
         return {
           ...failureBase,
           reason: "response_read_failed",
           message: "Metagame source response could not be read. No data is returned.",
         };
+      }
     }
   }
 

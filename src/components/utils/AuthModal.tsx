@@ -27,13 +27,17 @@ export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>)
   const isSubmitting = discordSignIn.isPending || discordSignIn.isSuccess;
 
   function handleClose() {
-    if (isSubmitting) return;
+    if (isSubmitting) {
+      return;
+    }
     discordSignIn.reset();
     onClose();
   }
 
   function handleDiscordSignIn() {
-    if (isSubmitting) return;
+    if (isSubmitting) {
+      return;
+    }
     discordSignIn.mutate();
   }
 

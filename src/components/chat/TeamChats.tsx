@@ -20,7 +20,7 @@ export type TeamChatSummary = {
 };
 
 export type TeamChatDetail = TeamChatSummary & {
-  messages: Array<UIMessage>;
+  messages: UIMessage[];
 };
 
 type SerializedTeamChat = TeamChatSummary & {
@@ -32,7 +32,7 @@ function toTeamChatDetail(chat: SerializedTeamChat): TeamChatDetail {
     id: chat.id,
     title: chat.title,
     updatedAt: chat.updatedAt,
-    messages: JSON.parse(chat.messagesJson) as Array<UIMessage>,
+    messages: JSON.parse(chat.messagesJson) as UIMessage[],
   };
 }
 
@@ -195,7 +195,9 @@ export default function TeamChats({
   useEffect(() => {
     const wasListMode = isListModeRef.current;
     isListModeRef.current = activeChatId === null;
-    if (wasListMode || activeChatId !== null) return;
+    if (wasListMode || activeChatId !== null) {
+      return;
+    }
 
     const frameId = requestAnimationFrame(() => {
       const lastId = lastChatIdRef.current;
@@ -211,14 +213,18 @@ export default function TeamChats({
   }, [activeChatId]);
 
   function handleCreateNew() {
-    if (isCreating) return;
+    if (isCreating) {
+      return;
+    }
     // Clear any failed-open state so the list shows a single clear error at a time.
     setActiveChatId(null);
     createChatMutation.mutate();
   }
 
   function handleOpenChat(chatId: string) {
-    if (isCreating || openingChatId !== null) return;
+    if (isCreating || openingChatId !== null) {
+      return;
+    }
     // Match the old behavior of clearing a stale create error when opening a chat.
     createChatMutation.reset();
     setActiveChatId(chatId);

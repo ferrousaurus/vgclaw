@@ -149,7 +149,7 @@ test("unauthenticated writes are rejected without changing storage", async () =>
 });
 
 test("authenticated writes update only the session user, including pending accounts", async () => {
-  const saved: Array<{ userId: string; theme: string }> = [];
+  const saved: { userId: string; theme: string }[] = [];
   const service = createThemePreferenceService({
     getSession: async (): Promise<ThemeSession> => ({
       user: { id: "session-user", approved: false, isAdmin: false },

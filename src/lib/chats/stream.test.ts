@@ -66,11 +66,11 @@ test("delivered text and completed replies are saved by the final flush and relo
 
 test("saves at most once per 500 ms window with a final flush before RUN_FINISHED", async () => {
   let time = 0;
-  const writes: Array<{ at: number; stored: string }> = [];
+  const writes: { at: number; stored: string }[] = [];
   let stored: UIMessage[] = [];
   const content = (delta: string): StreamChunk =>
     ({ type: "TEXT_MESSAGE_CONTENT", messageId: "answer", delta }) as StreamChunk;
-  const timeline: Array<{ at: number; chunk: StreamChunk }> = [
+  const timeline: { at: number; chunk: StreamChunk }[] = [
     { at: 0, chunk: { type: "RUN_STARTED", threadId: "chat", runId: "run" } as StreamChunk },
     {
       at: 0,
@@ -89,7 +89,7 @@ test("saves at most once per 500 ms window with a final flush before RUN_FINISHE
     { at: 1100, chunk: content("J") },
     { at: 1200, chunk: { type: "RUN_FINISHED", threadId: "chat", runId: "run" } as StreamChunk },
   ];
-  const timedStream = (async function* () {
+  const timedStream = (async function* timedStream() {
     for (const { at, chunk } of timeline) {
       time = at;
       yield chunk;
@@ -146,7 +146,9 @@ test("Stop preserves all text already delivered without needing a terminal event
   for await (const chunk of persistChatStream(events(reply), [userMessage], async (messages) => {
     stored = structuredClone(messages);
   })) {
-    if (chunk.type === "TEXT_MESSAGE_CONTENT") break;
+    if (chunk.type === "TEXT_MESSAGE_CONTENT") {
+      break;
+    }
   }
   assert.ok(JSON.stringify(stored).includes("Try "));
   assert.ok(!JSON.stringify(stored).includes("Pikachu."));
@@ -183,8 +185,9 @@ test("failed storage never delivers unsaved content as a successful reply", asyn
   await assert.rejects(async () => {
     for await (const chunk of persistChatStream(events(reply), [userMessage], async () => {
       throw new Error("Storage unavailable");
-    }))
+    })) {
       delivered.push(chunk);
+    }
   }, /Storage unavailable/);
   assert.ok(
     !delivered.some(({ type }) => type === "TEXT_MESSAGE_CONTENT" || type === "RUN_FINISHED"),
@@ -252,6 +255,8 @@ test("suggestion buttons are persisted before delivery and survive reload and wi
     .flatMap((message) => message.parts)
     .find((part) => part.type === "tool-call" && part.id === "suggestion");
   assert.equal(call?.type, "tool-call");
-  if (call?.type !== "tool-call") return;
+  if (call?.type !== "tool-call") {
+    return;
+  }
   assert.deepEqual(suggestionGroupSchema.parse(call.output), suggestion);
 });

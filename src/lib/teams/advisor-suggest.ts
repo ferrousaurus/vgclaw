@@ -85,14 +85,26 @@ export type SuggestionEffectField = SuggestionEffect["field"];
 
 /** Reads the live value at one effect field; unknown fields read as null. */
 export function readSlotFieldValue(slot: RosterSlot, field: string): unknown {
-  if (slot === null) return null;
-  if (field === "species") return slot.id;
-  if (field === "ability") return slot.ability;
-  if (field === "item") return slot.item;
-  if (field === "nature") return slot.nature;
+  if (slot === null) {
+    return null;
+  }
+  if (field === "species") {
+    return slot.id;
+  }
+  if (field === "ability") {
+    return slot.ability;
+  }
+  if (field === "item") {
+    return slot.item;
+  }
+  if (field === "nature") {
+    return slot.nature;
+  }
   if (field.startsWith("moves[")) {
     const moveNumber = moveNumberFromField(field);
-    if (!Number.isInteger(moveNumber) || moveNumber < 1 || moveNumber > 4) return null;
+    if (!Number.isInteger(moveNumber) || moveNumber < 1 || moveNumber > 4) {
+      return null;
+    }
     return slot.moves[moveNumber - 1] ?? null;
   }
   if (field.startsWith("points.")) {
@@ -126,7 +138,9 @@ export function writeSlotFieldValue(
   }
   if (field.startsWith("moves[")) {
     const moveNumber = moveNumberFromField(field);
-    if (!Number.isInteger(moveNumber) || moveNumber < 1 || moveNumber > 4) return;
+    if (!Number.isInteger(moveNumber) || moveNumber < 1 || moveNumber > 4) {
+      return;
+    }
     const moves = [
       slot.moves[0],
       slot.moves[1],
@@ -139,20 +153,28 @@ export function writeSlotFieldValue(
   }
   if (field.startsWith("points.")) {
     const stat = field.slice("points.".length);
-    if (stat in statLabels) slot[stat as StatKey] = value as number;
+    if (stat in statLabels) {
+      slot[stat as StatKey] = value as number;
+    }
   }
 }
 
 /** Value a freshly reset slot holds before explicit patch fields are applied. */
 export function resetSlotFieldValue(field: string): unknown {
-  if (field === "nature") return "hardy";
-  if (field.startsWith("points.")) return 0;
+  if (field === "nature") {
+    return "hardy";
+  }
+  if (field.startsWith("points.")) {
+    return 0;
+  }
   return null;
 }
 
 /** Deep value equality for plain JSON roster data: no object identity, no key order. */
 export function sameValue(left: unknown, right: unknown): boolean {
-  if (left === right) return true;
+  if (left === right) {
+    return true;
+  }
   if (Array.isArray(left) && Array.isArray(right)) {
     return (
       left.length === right.length && left.every((value, index) => sameValue(value, right[index]))
@@ -340,8 +362,12 @@ function classifyEffect(
   liveSlot: NonNullable<RosterSlot>,
 ): "applied" | "pending" | "broken" {
   const live = readSlotFieldValue(liveSlot, effect.field);
-  if (sameValue(live, effect.after)) return "applied";
-  if (sameValue(live, effect.before)) return "pending";
+  if (sameValue(live, effect.after)) {
+    return "applied";
+  }
+  if (sameValue(live, effect.before)) {
+    return "pending";
+  }
   return "broken";
 }
 
@@ -355,14 +381,16 @@ function isDuplicateMove(
 
 function brokenEffectReason(effect: SuggestionEffect): string {
   switch (effect.field) {
-    case "ability":
+    case "ability": {
       return effect.before === null
         ? "The ability is no longer empty."
         : `${formatReferenceId(effect.before.id)} is no longer the ability.`;
-    case "item":
+    }
+    case "item": {
       return effect.before === null
         ? "The item is no longer empty."
         : `${formatReferenceId(effect.before.id)} is no longer the item.`;
+    }
     case "moves[1]":
     case "moves[2]":
     case "moves[3]":
@@ -372,11 +400,13 @@ function brokenEffectReason(effect: SuggestionEffect): string {
         ? `Move ${moveNumber} is no longer empty.`
         : `No longer has ${formatReferenceId(effect.before.id)} in Move ${moveNumber}.`;
     }
-    case "nature":
+    case "nature": {
       return `Nature is no longer ${formatReferenceId(effect.before)}.`;
-    case "species":
+    }
+    case "species": {
       // Species reasons are produced where targeting is checked, never here.
       return "Team changed since this suggestion.";
+    }
     default: {
       const stat = effect.field.slice("points.".length) as StatKey;
       return `${statLabels[stat]} points are no longer ${effect.before}.`;
@@ -392,9 +422,13 @@ function evaluateFieldEffects(
 ): SuggestionEvaluation {
   let sawPending = false;
   for (const effect of option.effects) {
-    if (skipSpecies && effect.field === "species") continue;
+    if (skipSpecies && effect.field === "species") {
+      continue;
+    }
     const status = classifyEffect(effect, liveSlot);
-    if (status === "applied") continue;
+    if (status === "applied") {
+      continue;
+    }
     if (status === "broken") {
       return { state: "stale", reason: brokenEffectReason(effect) };
     }
@@ -425,12 +459,16 @@ export function evaluateSuggestion(
   optionIndex: number,
   current: AdvisorContext | undefined,
 ): SuggestionEvaluation {
-  if (!current) return { state: "unavailable", reason: null };
+  if (!current) {
+    return { state: "unavailable", reason: null };
+  }
   if (group.version === 1) {
     return { state: "unavailable", reason: legacySuggestionReason };
   }
   const option = group.options[optionIndex];
-  if (!option) return { state: "unavailable", reason: null };
+  if (!option) {
+    return { state: "unavailable", reason: null };
+  }
   if (current.battleFormat !== group.base.battleFormat) {
     return { state: "stale", reason: "The battle format changed since this suggestion." };
   }
@@ -495,14 +533,22 @@ export function applySuggestion(
   optionIndex: number,
 ): { status: "applied"; roster: Roster } | { status: SuggestionState | "invalid" } {
   const parsed = suggestionGroupSchema.safeParse(rawGroup);
-  if (!parsed.success) return { status: "invalid" };
+  if (!parsed.success) {
+    return { status: "invalid" };
+  }
   const group = parsed.data;
-  if (group.version !== 2) return { status: "unavailable" };
+  if (group.version !== 2) {
+    return { status: "unavailable" };
+  }
   const option = group.options[optionIndex];
-  if (!option) return { status: "unavailable" };
+  if (!option) {
+    return { status: "unavailable" };
+  }
 
   const evaluation = evaluateSuggestion(group, optionIndex, current);
-  if (evaluation.state !== "ready") return { status: evaluation.state };
+  if (evaluation.state !== "ready") {
+    return { status: evaluation.state };
+  }
 
   const roster: Roster = [...current.roster];
   const liveSlot = roster[group.slot - 1] ?? null;
@@ -520,8 +566,12 @@ export function applySuggestion(
     // Apply the remaining effects onto the live slot, preserving unrelated edits.
     nextSlot = structuredClone(liveSlot!);
     for (const effect of option.effects) {
-      if (effect.field === "species") continue;
-      if (sameValue(readSlotFieldValue(nextSlot, effect.field), effect.after)) continue;
+      if (effect.field === "species") {
+        continue;
+      }
+      if (sameValue(readSlotFieldValue(nextSlot, effect.field), effect.after)) {
+        continue;
+      }
       writeSlotFieldValue(nextSlot, effect.field, effect.after);
     }
   }

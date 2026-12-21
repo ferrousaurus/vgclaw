@@ -54,7 +54,7 @@ function createAdvisorTools() {
 
 export type ChatSessionProviderProps = PropsWithChildren<{
   threadId: string;
-  initialMessages?: Array<UIMessage>;
+  initialMessages?: UIMessage[];
   teamAdvisor?: TeamAdvisorContext;
   teamChat?: TeamChatRef;
   /**
@@ -62,7 +62,7 @@ export type ChatSessionProviderProps = PropsWithChildren<{
    * owner can sync its cache. The server persists every delivered chunk before
    * the browser sees it, so the final local transcript equals the stored one.
    */
-  onSessionEnd?: (messages: ReadonlyArray<UIMessage>) => void;
+  onSessionEnd?: (messages: readonly UIMessage[]) => void;
 }>;
 
 export function ChatSessionProvider({
@@ -102,11 +102,11 @@ export function ChatSessionProvider({
   // can therefore analyze unsaved edits without loading a persisted team.
   const forwardedProps = useMemo(() => {
     if (teamAdvisor === undefined && teamChat === undefined) {
-      return undefined;
+      return;
     }
     return {
-      ...(teamAdvisor !== undefined ? teamAdvisor : {}),
-      ...(teamChat !== undefined ? { teamChat } : {}),
+      ...(teamAdvisor === undefined ? {} : teamAdvisor),
+      ...(teamChat === undefined ? {} : { teamChat }),
     };
   }, [teamAdvisor, teamChat]);
 
@@ -117,13 +117,13 @@ export function ChatSessionProvider({
       },
     }),
     threadId,
-    ...(initialMessages !== undefined ? { initialMessages } : {}),
-    ...(advisorTools !== undefined ? { tools: advisorTools } : {}),
-    ...(forwardedProps !== undefined ? { forwardedProps } : {}),
+    ...(initialMessages === undefined ? {} : { initialMessages }),
+    ...(advisorTools === undefined ? {} : { tools: advisorTools }),
+    ...(forwardedProps === undefined ? {} : { forwardedProps }),
   });
 
   // Track the latest transcript so the unmount callback sees the final state.
-  const messagesRef = useRef<ReadonlyArray<UIMessage>>(chat.messages);
+  const messagesRef = useRef<readonly UIMessage[]>(chat.messages);
   useEffect(() => {
     messagesRef.current = chat.messages;
   }, [chat.messages]);
@@ -134,11 +134,12 @@ export function ChatSessionProvider({
   useEffect(() => {
     onSessionEndRef.current = onSessionEnd;
   });
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       onSessionEndRef.current?.(messagesRef.current);
-    };
-  }, []);
+    },
+    [],
+  );
 
   const session = useMemo<ChatSession>(() => ({ ...chat, threadId }), [chat, threadId]);
 

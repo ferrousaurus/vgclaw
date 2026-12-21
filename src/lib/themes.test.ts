@@ -12,7 +12,7 @@ import {
   themes,
 } from "#vgclaw/lib/themes.ts";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repoRoot = path.resolve(import.meta.dirname, "../..");
 
 test("themes registry keeps emerald as default and includes only emerald and red-blue", () => {
   assert.equal(DEFAULT_THEME_ID, "emerald");
@@ -116,7 +116,9 @@ test("no legacy --em- tokens or EmeraldCommon imports remain in src/", () => {
   walk(srcDir);
 
   for (const file of files) {
-    if (file.endsWith("themes.test.ts")) continue;
+    if (file.endsWith("themes.test.ts")) {
+      continue;
+    }
     const content = fs.readFileSync(file, "utf8");
     assert.equal(content.includes("--em-"), false, `Legacy --em- token found in ${file}`);
     assert.equal(

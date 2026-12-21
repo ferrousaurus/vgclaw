@@ -109,7 +109,7 @@ function failedMessage(
 type PreResolvedSlot = {
   ability: Promise<ResourceResolution<AbilityEntry>> | null;
   item: Promise<ResourceResolution<ItemEntry>> | null;
-  moves: Array<Promise<ResourceResolution<MoveEntry>> | null>;
+  moves: (Promise<ResourceResolution<MoveEntry>> | null)[];
 };
 
 export async function inspectRoster(
@@ -122,8 +122,10 @@ export async function inspectRoster(
   const allIssues: LegalityIssue[] = [];
   // Start all async reference lookups up front so a bounded resolver can
   // schedule them concurrently while per-slot result ordering stays intact.
-  const preResolved: Array<PreResolvedSlot | null> = roster.map((rawSlot) => {
-    if (rawSlot === null) return null;
+  const preResolved: (PreResolvedSlot | null)[] = roster.map((rawSlot) => {
+    if (rawSlot === null) {
+      return null;
+    }
     return {
       ability: rawSlot.ability === null ? null : resolver.resolveAbility(rawSlot.ability.id),
       item: rawSlot.item === null ? null : resolver.resolveItem(rawSlot.item.id),
@@ -335,7 +337,9 @@ export async function inspectRoster(
         inspected.editorId = resolution.editorId;
         inspected.editorUrl = resolution.editorUrl;
         const firstIndex = seenMoves.get(resolution.canonicalName);
-        if (firstIndex !== undefined) {
+        if (firstIndex === undefined) {
+          seenMoves.set(resolution.canonicalName, moveIndex + 1);
+        } else {
           inspected.issueCodes.push("duplicate_move_in_slot");
           push(
             "duplicate_move_in_slot",
@@ -343,8 +347,6 @@ export async function inspectRoster(
             `moves[${moveIndex + 1}]`,
             `Move "${resolution.canonicalName}" already appears in move slot ${firstIndex}; duplicate moves in one set are invalid.`,
           );
-        } else {
-          seenMoves.set(resolution.canonicalName, moveIndex + 1);
         }
         if (resolution.packageAvailability === "not_in_reference_dataset") {
           inspected.issueCodes.push("move_package_availability_unknown");
@@ -445,7 +447,9 @@ export async function inspectRoster(
   const speciesSlots = new Map<string, number[]>();
   const itemSlots = new Map<string, number[]>();
   for (const slot of slots) {
-    if (slot.empty) continue;
+    if (slot.empty) {
+      continue;
+    }
     if (slot.baseSpecies) {
       const list = speciesSlots.get(slot.baseSpecies) ?? [];
       list.push(slot.slot);
@@ -458,7 +462,9 @@ export async function inspectRoster(
     }
   }
   for (const [baseSpecies, slotNumbers] of speciesSlots) {
-    if (slotNumbers.length <= 1) continue;
+    if (slotNumbers.length <= 1) {
+      continue;
+    }
     for (const slotNumber of slotNumbers) {
       const issue: LegalityIssue = {
         code: "duplicate_base_species",
@@ -472,7 +478,9 @@ export async function inspectRoster(
     }
   }
   for (const [itemName, slotNumbers] of itemSlots) {
-    if (slotNumbers.length <= 1) continue;
+    if (slotNumbers.length <= 1) {
+      continue;
+    }
     for (const slotNumber of slotNumbers) {
       const issue: LegalityIssue = {
         code: "duplicate_held_item",

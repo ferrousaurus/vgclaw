@@ -25,7 +25,9 @@ export async function normalizeStoredRoster(
   const lookups = new Map<string, Promise<string>>();
   const slots = await Promise.all(
     parsed.data.map(async (slot, index) => {
-      if (slot === null) return null;
+      if (slot === null) {
+        return null;
+      }
       const resolve = async (kind: RosterReferenceKind, value: string, field: string) => {
         const key = `${kind}:${value}`;
         let lookup = lookups.get(key);
@@ -74,12 +76,16 @@ async function normalizeReference(
   resolver: PokeApiResourceResolver,
 ): Promise<string> {
   // Availability can change independently of saved state. Keep canonical IDs editable.
-  if (isRosterId(value)) return value;
+  if (isRosterId(value)) {
+    return value;
+  }
 
   const parsedUrl = parsePokeApiResourceUrl(value);
   let name = value;
   if (parsedUrl !== null) {
-    if (parsedUrl.kind !== kind) throw new Error("Reference kind mismatch.");
+    if (parsedUrl.kind !== kind) {
+      throw new Error("Reference kind mismatch.");
+    }
     if (/^\d+$/.test(parsedUrl.segment)) {
       const result = await resolver({
         kind: parsedUrl.kind,
@@ -97,7 +103,9 @@ async function normalizeReference(
   }
 
   const reference = getRosterReference(kind, name);
-  if (reference === null) throw new Error("Unknown saved reference.");
+  if (reference === null) {
+    throw new Error("Unknown saved reference.");
+  }
   return reference.id;
 }
 

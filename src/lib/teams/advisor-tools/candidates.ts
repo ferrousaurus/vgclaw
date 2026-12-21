@@ -41,7 +41,9 @@ export type FindSlotCandidatesInput = {
 type Candidate = { assetKey: string; canonicalName: string; entry: PokemonEntry; dexId: string };
 
 function findTypesInText(text: string | undefined): string[] {
-  if (!text) return [];
+  if (!text) {
+    return [];
+  }
   const lower = text.toLowerCase();
   return typeNames.filter((type) => new RegExp(`\\b${type.toLowerCase()}\\b`, "i").test(lower));
 }
@@ -49,18 +51,26 @@ function learnsetDamagingMoveTypes(entry: PokemonEntry): string[] {
   const types = new Set<string>();
   for (const moveName of entry.moves) {
     const move = movesByKey[moveName];
-    if (move && move.category !== "Status" && isKnownType(move.type)) types.add(move.type);
+    if (move && move.category !== "Status" && isKnownType(move.type)) {
+      types.add(move.type);
+    }
   }
   return [...types];
 }
 function movesCoveringDefendingType(entry: PokemonEntry, defendingType: string): string[] {
   const evidence: string[] = [];
-  if (!isKnownType(defendingType)) return evidence;
+  if (!isKnownType(defendingType)) {
+    return evidence;
+  }
   for (const moveName of entry.moves) {
     const move = movesByKey[moveName];
-    if (!move || move.category === "Status") continue;
+    if (!move || move.category === "Status") {
+      continue;
+    }
     const multiplier = getTypeMultiplier(move.type, defendingType);
-    if (multiplier !== null && multiplier > 1) evidence.push(moveName);
+    if (multiplier !== null && multiplier > 1) {
+      evidence.push(moveName);
+    }
   }
   return evidence;
 }
@@ -78,19 +88,19 @@ export async function findSlotCandidates(
   } = {},
 ): Promise<Record<string, unknown>> {
   const budget: ResolutionBudgetOptions = {
-    ...(options.resolutionTimeoutMs !== undefined
-      ? { timeoutMs: options.resolutionTimeoutMs }
-      : {}),
-    ...(options.resolutionDeadlineMs !== undefined
-      ? { timeoutMs: options.resolutionDeadlineMs }
-      : {}),
-    ...(options.maxConcurrentResolutions !== undefined
-      ? { maxConcurrent: options.maxConcurrentResolutions }
-      : {}),
-    ...(options.resolutionConcurrency !== undefined
-      ? { maxConcurrent: options.resolutionConcurrency }
-      : {}),
-    ...(options.resolutionNow !== undefined ? { now: options.resolutionNow } : {}),
+    ...(options.resolutionTimeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.resolutionTimeoutMs }),
+    ...(options.resolutionDeadlineMs === undefined
+      ? {}
+      : { timeoutMs: options.resolutionDeadlineMs }),
+    ...(options.maxConcurrentResolutions === undefined
+      ? {}
+      : { maxConcurrent: options.maxConcurrentResolutions }),
+    ...(options.resolutionConcurrency === undefined
+      ? {}
+      : { maxConcurrent: options.resolutionConcurrency }),
+    ...(options.resolutionNow === undefined ? {} : { now: options.resolutionNow }),
   };
   const resolver = ensureBoundedReferenceResolver(
     options.resolver ?? getSharedReferenceResolver(),
@@ -125,8 +135,9 @@ export async function findSlotCandidates(
       meta,
     };
   }
-  if (wantedTypes.length > 2)
+  if (wantedTypes.length > 2) {
     return { status: "invalid_input", message: "Provide at most 2 wanted types.", meta };
+  }
   const limit = Math.max(1, Math.min(Math.trunc(input.limit ?? 3), 3));
   const gapTypes = findTypesInText(gapText);
   let effectiveRole = roleText;
@@ -140,7 +151,9 @@ export async function findSlotCandidates(
   }
   if (effectiveRole !== "") {
     const probe = matchRoleRequest(effectiveRole, Object.values(pokemonByKey)[0]);
-    if (!probe.recognized) return { status: "invalid_input", message: probe.description, meta };
+    if (!probe.recognized) {
+      return { status: "invalid_input", message: probe.description, meta };
+    }
   }
   if (effectiveRole === "" && wantedTypes.length === 0 && gapTypes.length === 0 && gapText === "") {
     return {
@@ -188,22 +201,34 @@ export async function findSlotCandidates(
   const existingTypes: string[][] = [];
   const existingMoveTypes = new Set<string>();
   for (const slot of inspection.slots) {
-    if (slot.empty || slot.slot === input.slot) continue;
-    if (slot.baseSpecies) existingBaseSpecies.add(slot.baseSpecies);
-    if (slot.species?.status === "ok") existingTypes.push(slot.species.entry.types);
+    if (slot.empty || slot.slot === input.slot) {
+      continue;
+    }
+    if (slot.baseSpecies) {
+      existingBaseSpecies.add(slot.baseSpecies);
+    }
+    if (slot.species?.status === "ok") {
+      existingTypes.push(slot.species.entry.types);
+    }
     for (const move of slot.moves) {
-      if (move.status === "resolved" && move.entry && move.entry.category !== "Status")
+      if (move.status === "resolved" && move.entry && move.entry.category !== "Status") {
         existingMoveTypes.add(move.entry.type);
+      }
     }
   }
   const weaknessCounts = new Map<string, number>();
-  for (const type of typeNames) weaknessCounts.set(type, 0);
+  for (const type of typeNames) {
+    weaknessCounts.set(type, 0);
+  }
   for (const types of existingTypes) {
-    if (types.length === 0) continue;
+    if (types.length === 0) {
+      continue;
+    }
     const { byType } = getDefensiveMultipliers(types);
-    for (const attacking of typeNames)
+    for (const attacking of typeNames) {
       if ((byType[attacking] ?? 1) > 1)
         weaknessCounts.set(attacking, (weaknessCounts.get(attacking) ?? 0) + 1);
+    }
   }
   const clusteredWeaknesses = [...weaknessCounts.entries()]
     .filter(([, count]) => count >= 2)
@@ -220,14 +245,12 @@ export async function findSlotCandidates(
   }
   const primaryGapTypes = gapTypes.filter((type) => isKnownType(type));
   const defensiveGapTypes = [
-    ...new Set([
-      ...(primaryGapTypes.length > 0
-        ? primaryGapTypes
-        : clusteredWeaknesses.map((entry) => entry.type)),
-    ]),
+    ...new Set(
+      primaryGapTypes.length > 0 ? primaryGapTypes : clusteredWeaknesses.map((entry) => entry.type),
+    ),
   ].filter((type) => isKnownType(type));
   const offensiveGapTypes = [
-    ...new Set([...(primaryGapTypes.length > 0 ? primaryGapTypes : missingOffensiveTypes)]),
+    ...new Set(primaryGapTypes.length > 0 ? primaryGapTypes : missingOffensiveTypes),
   ].filter((type) => isKnownType(type));
 
   const targetSlot = inspection.slots[input.slot - 1];
@@ -256,13 +279,15 @@ export async function findSlotCandidates(
     });
   }
 
-  const scored: Array<Record<string, unknown> & { score: number; canonicalName: string }> = [];
+  const scored: (Record<string, unknown> & { score: number; canonicalName: string })[] = [];
   for (const candidate of candidates) {
     let roleReview = null;
     let roleBonus = 0;
     if (effectiveRole !== "") {
       const roleResult = matchRoleRequest(effectiveRole, candidate.entry);
-      if (!roleResult.matched) continue;
+      if (!roleResult.matched) {
+        continue;
+      }
       roleReview = roleResult;
       roleBonus = 3;
     }
@@ -270,7 +295,9 @@ export async function findSlotCandidates(
       wantedTypes.length > 0
         ? wantedTypes.filter((wanted) => candidate.entry.types.includes(wanted))
         : [];
-    if (wantedTypes.length > 0 && typeOverlap.length === 0) continue;
+    if (wantedTypes.length > 0 && typeOverlap.length === 0) {
+      continue;
+    }
     const typeBonus =
       wantedTypes.length === 0
         ? 0
@@ -297,7 +324,7 @@ export async function findSlotCandidates(
     }
     const candidateMoveTypes = learnsetDamagingMoveTypes(candidate.entry);
     let offensiveGapBonus = 0;
-    const offensiveEvidence: Array<{ defendingType: string; moves: string[] }> = [];
+    const offensiveEvidence: { defendingType: string; moves: string[] }[] = [];
     if (candidateMoveTypes.length > 0) {
       const candidateOffense = getOffensiveMultipliers(candidateMoveTypes).byType;
       for (const gapType of offensiveGapTypes) {
@@ -324,15 +351,20 @@ export async function findSlotCandidates(
     const tradeoffs: string[] = [
       "Species shortlist only; no moves, ability, item, or SP spread is chosen here.",
     ];
-    for (const weakness of tradeoffWeaknesses) tradeoffs.push(weakness);
-    if (roleReview && roleReview.evidence.length === 0)
+    for (const weakness of tradeoffWeaknesses) {
+      tradeoffs.push(weakness);
+    }
+    if (roleReview && roleReview.evidence.length === 0) {
       tradeoffs.push("Role matched by heuristic with little learnset evidence.");
-    if (defensiveEvidence.length === 0 && offensiveEvidence.length === 0)
+    }
+    if (defensiveEvidence.length === 0 && offensiveEvidence.length === 0) {
       tradeoffs.push("Does not address the tracked current gaps.");
-    if (candidate.entry.types.length > 0)
+    }
+    if (candidate.entry.types.length > 0) {
       tradeoffs.push(
         `Its types ${candidate.entry.types.join("/")} add their own matchup profile to the team.`,
       );
+    }
     scored.push({
       canonicalName: candidate.canonicalName,
       score,

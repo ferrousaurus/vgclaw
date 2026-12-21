@@ -179,7 +179,7 @@ test("move selection stays visible on error", async () => {
       queryKey: options.queryKey,
       queryFn: () => Promise.reject(new Error("offline")),
     })
-    .catch(() => undefined);
+    .catch(() => {});
 
   const html = render(client, <PokemonMoveSelect pokemon="pikachu" value="tackle" />);
   assert.ok(html.includes("Error: Error: offline"));

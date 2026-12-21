@@ -81,19 +81,19 @@ export async function suggestTeamChange(
   }
   const input = parsed.data;
   const budget: ResolutionBudgetOptions = {
-    ...(options.resolutionTimeoutMs !== undefined
-      ? { timeoutMs: options.resolutionTimeoutMs }
-      : {}),
-    ...(options.resolutionDeadlineMs !== undefined
-      ? { timeoutMs: options.resolutionDeadlineMs }
-      : {}),
-    ...(options.maxConcurrentResolutions !== undefined
-      ? { maxConcurrent: options.maxConcurrentResolutions }
-      : {}),
-    ...(options.resolutionConcurrency !== undefined
-      ? { maxConcurrent: options.resolutionConcurrency }
-      : {}),
-    ...(options.resolutionNow !== undefined ? { now: options.resolutionNow } : {}),
+    ...(options.resolutionTimeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.resolutionTimeoutMs }),
+    ...(options.resolutionDeadlineMs === undefined
+      ? {}
+      : { timeoutMs: options.resolutionDeadlineMs }),
+    ...(options.maxConcurrentResolutions === undefined
+      ? {}
+      : { maxConcurrent: options.maxConcurrentResolutions }),
+    ...(options.resolutionConcurrency === undefined
+      ? {}
+      : { maxConcurrent: options.resolutionConcurrency }),
+    ...(options.resolutionNow === undefined ? {} : { now: options.resolutionNow }),
   };
   const resolver = ensureBoundedReferenceResolver(
     options.resolver ?? getSharedReferenceResolver(),
@@ -201,11 +201,21 @@ function buildOptionEffects(
   proposed: Extract<SlotPatchResult, { status: "applied" }>,
 ): SuggestionEffect[] {
   const explicit = new Set<string>();
-  if (patch.species !== undefined) explicit.add("species");
-  if (patch.ability !== undefined) explicit.add("ability");
-  if (patch.item !== undefined) explicit.add("item");
-  if (patch.nature !== undefined) explicit.add("nature");
-  if (patch.move !== undefined) explicit.add(`moves[${patch.move.index}]`);
+  if (patch.species !== undefined) {
+    explicit.add("species");
+  }
+  if (patch.ability !== undefined) {
+    explicit.add("ability");
+  }
+  if (patch.item !== undefined) {
+    explicit.add("item");
+  }
+  if (patch.nature !== undefined) {
+    explicit.add("nature");
+  }
+  if (patch.move !== undefined) {
+    explicit.add(`moves[${patch.move.index}]`);
+  }
   if (patch.moves !== undefined) {
     for (let moveNumber = 1; moveNumber <= 4; moveNumber += 1) {
       explicit.add(`moves[${moveNumber}]`);
@@ -213,7 +223,9 @@ function buildOptionEffects(
   }
   if (patch.points !== undefined) {
     for (const key of statKeys) {
-      if (patch.points[key] !== undefined) explicit.add(`points.${key}`);
+      if (patch.points[key] !== undefined) {
+        explicit.add(`points.${key}`);
+      }
     }
   }
 
@@ -228,17 +240,23 @@ function buildOptionEffects(
       });
     }
     for (const field of RESET_EFFECT_FIELDS) {
-      if (!explicit.has(field)) continue;
+      if (!explicit.has(field)) {
+        continue;
+      }
       const before = resetSlotFieldValue(field);
       const after = readSlotFieldValue(proposed.afterSlot, field);
-      if (sameValue(before, after)) continue;
+      if (sameValue(before, after)) {
+        continue;
+      }
       effects.push({ field, before, after } as SuggestionEffect);
     }
     return effects;
   }
 
   for (const entry of proposed.diff) {
-    if (!explicit.has(entry.field)) continue;
+    if (!explicit.has(entry.field)) {
+      continue;
+    }
     // The diff records bare ids for reference fields; the effect contract
     // carries the slot values themselves ({ id } objects, natures, numbers).
     effects.push({
@@ -271,19 +289,27 @@ function findUnverifiableIssues(
 }
 
 function isBlockingInspectionIssue(issue: LegalityIssue): boolean {
-  if (issue.severity !== "unknown") return false;
+  if (issue.severity !== "unknown") {
+    return false;
+  }
   return (
     issue.code.endsWith("_resolution_unavailable") || issue.code.endsWith("_unknown_reference")
   );
 }
 
 function isAffectedField(issue: LegalityIssue, context: ChangedLegalityContext): boolean {
-  if (context.speciesChanged && issue.field === "species") return true;
-  if (issue.slot !== context.slot) return false;
+  if (context.speciesChanged && issue.field === "species") {
+    return true;
+  }
+  if (issue.slot !== context.slot) {
+    return false;
+  }
   const changedMoves = [...context.changedFields].some((field) => field.startsWith("moves["));
   const patchTouchesMoves =
     context.patch.move !== undefined || context.patch.moves !== undefined || changedMoves;
-  if (context.speciesChanged) return true;
+  if (context.speciesChanged) {
+    return true;
+  }
   if (issue.field === "species") {
     return (
       context.patch.species !== undefined ||
@@ -303,6 +329,8 @@ function isAffectedField(issue: LegalityIssue, context: ChangedLegalityContext):
   if (issue.field === "nature") {
     return context.patch.nature !== undefined || context.changedFields.has("nature");
   }
-  if (issue.field.startsWith("moves[")) return patchTouchesMoves;
+  if (issue.field.startsWith("moves[")) {
+    return patchTouchesMoves;
+  }
   return context.changedFields.has(issue.field);
 }

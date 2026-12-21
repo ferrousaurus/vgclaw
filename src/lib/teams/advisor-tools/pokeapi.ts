@@ -74,9 +74,13 @@ export function parsePokeApiResourceUrl(value: string): {
   ) {
     return null;
   }
-  if (url.search !== "" || url.hash !== "") return null;
+  if (url.search !== "" || url.hash !== "") {
+    return null;
+  }
   const match = resourcePathPattern.exec(url.pathname);
-  if (match === null) return null;
+  if (match === null) {
+    return null;
+  }
   const kind = match[1] as PokeApiResourceKind;
   const segment = match[2];
   return { kind, segment, canonicalUrl: `${pokeApiOrigin}/${kind}/${segment}/` };
@@ -86,7 +90,9 @@ export function canonicalPokeApiUrl(kind: PokeApiResourceKind, idOrSlug: string 
 }
 
 function stringField(value: unknown, key: string): string | null {
-  if (typeof value !== "object" || value === null) return null;
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
   const field = (value as Record<string, unknown>)[key];
   return typeof field === "string" && field.trim() !== "" ? field.trim() : null;
 }
@@ -95,8 +101,10 @@ function numberField(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function englishEntries(value: unknown): Array<Record<string, unknown>> {
-  if (!Array.isArray(value)) return [];
+function englishEntries(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
   return value.filter(
     (entry): entry is Record<string, unknown> =>
       typeof entry === "object" && entry !== null && !Array.isArray(entry),
@@ -106,20 +114,28 @@ function englishEntries(value: unknown): Array<Record<string, unknown>> {
 function englishEffect(record: Record<string, unknown>): string {
   for (const entry of englishEntries(record.effect_entries)) {
     const language = entry.language as { name?: unknown } | undefined;
-    if (language?.name !== "en") continue;
+    if (language?.name !== "en") {
+      continue;
+    }
     const effect =
       typeof entry.short_effect === "string"
         ? entry.short_effect
         : typeof entry.effect === "string"
           ? entry.effect
           : null;
-    if (effect && effect.trim() !== "") return effect.trim();
+    if (effect && effect.trim() !== "") {
+      return effect.trim();
+    }
   }
   for (const entry of englishEntries(record.flavor_text_entries)) {
     const language = entry.language as { name?: unknown } | undefined;
-    if (language?.name !== "en") continue;
+    if (language?.name !== "en") {
+      continue;
+    }
     const text = typeof entry.flavor_text === "string" ? entry.flavor_text : null;
-    if (text && text.trim() !== "") return text.replace(/\s+/g, " ").trim();
+    if (text && text.trim() !== "") {
+      return text.replace(/\s+/g, " ").trim();
+    }
   }
   return "";
 }
@@ -127,8 +143,12 @@ function englishEffect(record: Record<string, unknown>): string {
 function englishDisplayName(record: Record<string, unknown>): string | undefined {
   for (const entry of englishEntries(record.names)) {
     const language = entry.language as { name?: unknown } | undefined;
-    if (language?.name !== "en") continue;
-    if (typeof entry.name === "string" && entry.name.trim() !== "") return entry.name.trim();
+    if (language?.name !== "en") {
+      continue;
+    }
+    if (typeof entry.name === "string" && entry.name.trim() !== "") {
+      return entry.name.trim();
+    }
   }
   return undefined;
 }
@@ -145,7 +165,9 @@ function isValidPokeApiResourceBody(text: string): boolean {
   } catch {
     return false;
   }
-  if (typeof body !== "object" || body === null || Array.isArray(body)) return false;
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return false;
+  }
   const record = body as Record<string, unknown>;
   return (
     typeof record.id === "number" &&
@@ -225,9 +247,15 @@ export function createDefaultPokeApiResolver(
         reason: name === "TimeoutError" || name === "AbortError" ? "timeout" : "network_error",
       };
     }
-    if (response.redirected) return { status: "unavailable", reason: "redirect_blocked" };
-    if (response.status === 404) return { status: "not_found" };
-    if (!response.ok) return { status: "unavailable", reason: `http_status_${response.status}` };
+    if (response.redirected) {
+      return { status: "unavailable", reason: "redirect_blocked" };
+    }
+    if (response.status === 404) {
+      return { status: "not_found" };
+    }
+    if (!response.ok) {
+      return { status: "unavailable", reason: `http_status_${response.status}` };
+    }
 
     const textResult = await readBoundedResponseText(response, maxPokeApiResponseBytes);
     if (textResult.status === "too_large") {
@@ -240,8 +268,8 @@ export function createDefaultPokeApiResolver(
   }
 
   async function fetchThroughCache(url: string): Promise<PokeApiFetchOutcome> {
-    let redis = options.redis;
-    let expirySeconds = options.expirySeconds;
+    let { redis } = options;
+    let { expirySeconds } = options;
     let fetchCachedHttpResponse: typeof import("#vgclaw/lib/http-cache.ts").fetchCachedHttpResponse;
     try {
       const cache = await import("#vgclaw/lib/http-cache.ts");
@@ -251,7 +279,9 @@ export function createDefaultPokeApiResolver(
     } catch {
       return fetchDirect(url);
     }
-    if (redis === undefined || expirySeconds === undefined) return fetchDirect(url);
+    if (redis === undefined || expirySeconds === undefined) {
+      return fetchDirect(url);
+    }
     const result = await fetchCachedHttpResponse(
       {
         provider: "pokeapi",
@@ -264,11 +294,13 @@ export function createDefaultPokeApiResolver(
       },
       {
         redis,
-        ...(options.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : {}),
-        ...(options.now !== undefined ? { now: options.now } : {}),
+        ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
+        ...(options.now === undefined ? {} : { now: options.now }),
       },
     );
-    if (result.ok) return { status: "ok", body: result.body };
+    if (result.ok) {
+      return { status: "ok", body: result.body };
+    }
     if (result.reason === "http_error") {
       return result.statusCode === 404
         ? { status: "not_found" }
@@ -286,9 +318,12 @@ export function createDefaultPokeApiResolver(
     let url: string;
     if (request.locator.type === "url") {
       const parsed = parsePokeApiResourceUrl(request.locator.url);
-      if (parsed === null) return { status: "invalid", reason: "unsupported_pokeapi_url" };
-      if (parsed.kind !== request.kind)
+      if (parsed === null) {
+        return { status: "invalid", reason: "unsupported_pokeapi_url" };
+      }
+      if (parsed.kind !== request.kind) {
         return { status: "invalid", reason: "resource_kind_mismatch" };
+      }
       url = parsed.canonicalUrl;
     } else {
       if (!slugPattern.test(request.locator.slug)) {
@@ -303,7 +338,9 @@ export function createDefaultPokeApiResolver(
       options.redis === undefined && options.fetchImpl !== undefined
         ? await fetchDirect(url)
         : await fetchThroughCache(url);
-    if (outcome.status === "not_found") return { status: "not_found" };
+    if (outcome.status === "not_found") {
+      return { status: "not_found" };
+    }
     if (outcome.status === "unavailable") {
       return { status: "unavailable", reason: outcome.reason };
     }

@@ -13,7 +13,7 @@ export const Route = createRootRouteWithContext<{
     links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
     meta: [
       {
-        charSet: "utf-8",
+        charSet: "utf8",
       },
       {
         name: "viewport",

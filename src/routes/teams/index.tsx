@@ -42,7 +42,7 @@ function TrashIcon() {
 
 function TeamsIndexPage() {
   const teamsQuery = useQuery(teamsListOptions());
-  const data = teamsQuery.data;
+  const { data } = teamsQuery;
   const queryClient = useQueryClient();
   const createTeamFn = useServerFn(createTeam);
   const deleteTeamFn = useServerFn(deleteTeam);
@@ -123,25 +123,33 @@ function TeamsIndexPage() {
     : null;
 
   function openDeleteModal(target: DeleteTarget) {
-    if (isDeleting) return;
+    if (isDeleting) {
+      return;
+    }
     deleteTeamMutation.reset();
     setTeamToDelete(target);
   }
 
   function closeDeleteModal() {
-    if (isDeleting) return;
+    if (isDeleting) {
+      return;
+    }
     deleteTeamMutation.reset();
     setTeamToDelete(null);
   }
 
   function handleConfirmDelete() {
-    if (isDeleting || teamToDelete === null) return;
+    if (isDeleting || teamToDelete === null) {
+      return;
+    }
 
     deleteTeamMutation.mutate(teamToDelete.id);
   }
 
   function handleCreateTeam() {
-    if (isCreating) return;
+    if (isCreating) {
+      return;
+    }
 
     createTeamMutation.mutate();
   }

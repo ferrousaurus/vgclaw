@@ -83,8 +83,11 @@ test("export rejects resource URLs instead of guessing provider number mappings"
     const invalid = structuredClone(roster);
     assert.ok(invalid[0]);
     const reference = { id: `https://pokeapi.co/api/v2/${field}/1/` };
-    if (field === "move") invalid[0].moves[0] = reference;
-    else invalid[0][field] = reference;
+    if (field === "move") {
+      invalid[0].moves[0] = reference;
+    } else {
+      invalid[0][field] = reference;
+    }
     assert.throws(() => exportRoster(invalid), /canonical named roster ID/);
   }
 });
@@ -183,7 +186,7 @@ test("export and import round-trip optional fields, gender, shiny, and CRLF", ()
   assert.match(text, /^Blaze \(Charizard-Mega-Y\) \(F\) @ Charizardite Y/);
   assert.match(text, /\nShiny: Yes/);
   assert.match(text, /\nEVs: 4 Def \/ 252 SpA \/ 4 SpD \/ 252 Spe/);
-  assert.deepEqual(importRoster(text.replace(/\n/g, "\r\n")), roster);
+  assert.deepEqual(importRoster(text.replaceAll("\n", "\r\n")), roster);
 });
 
 test("Showdown parses exported text and its exported text imports into our model", () => {

@@ -229,7 +229,7 @@ test("held item selection stays visible on error", async () => {
       queryKey: options.queryKey,
       queryFn: () => Promise.reject(new Error("offline")),
     })
-    .catch(() => undefined);
+    .catch(() => {});
 
   const html = render(client, <HeldItemSelect value="leftovers" searchable clearable />);
   assert.ok(html.includes("Error: Error: offline"));

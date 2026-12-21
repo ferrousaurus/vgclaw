@@ -12,7 +12,9 @@ export type PokemonMoveSelectProps = Omit<SelectProps, "data"> & {
 type MoveOption = { value: string; label: string; disabled?: boolean };
 
 function getSelectedMove(value: SelectProps["value"] | SelectProps["defaultValue"]) {
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string") {
+    return null;
+  }
   const reference = getRosterReference("move", value);
   if (reference && reference.id === value) {
     return { value, label: reference.name };
@@ -24,7 +26,9 @@ function getSelectedMove(value: SelectProps["value"] | SelectProps["defaultValue
 }
 
 function withSelectedMove(options: MoveOption[], selected: MoveOption | null) {
-  if (!selected || options.some(({ value }) => value === selected.value)) return options;
+  if (!selected || options.some(({ value }) => value === selected.value)) {
+    return options;
+  }
   return [...options, selected];
 }
 
@@ -39,14 +43,16 @@ export default function PokemonMoveSelect({
       const options = new Map<string, MoveOption>();
       for (const { move } of d.moves) {
         const reference = getRosterReference("move", move.name);
-        if (!reference) continue;
+        if (!reference) {
+          continue;
+        }
         options.set(reference.id, { value: reference.id, label: reference.name });
       }
       return [...options.values()];
     },
   });
 
-  const selectedValue = props.value !== undefined ? props.value : props.defaultValue;
+  const selectedValue = props.value === undefined ? props.defaultValue : props.value;
   const selected = getSelectedMove(selectedValue);
 
   if (isPending) {

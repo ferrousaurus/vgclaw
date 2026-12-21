@@ -11,7 +11,9 @@ export type HeldItemSelectProps = Omit<SelectProps, "data">;
 type HeldItemOption = { value: string; label: string; disabled?: boolean };
 
 function getSelectedItem(value: SelectProps["value"] | SelectProps["defaultValue"]) {
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string") {
+    return null;
+  }
   const reference = getRosterReference("item", value);
   if (reference && reference.id === value) {
     return { value, label: reference.name };
@@ -23,7 +25,9 @@ function getSelectedItem(value: SelectProps["value"] | SelectProps["defaultValue
 }
 
 function withSelectedItem(options: HeldItemOption[], selected: HeldItemOption | null) {
-  if (!selected || options.some(({ value }) => value === selected.value)) return options;
+  if (!selected || options.some(({ value }) => value === selected.value)) {
+    return options;
+  }
   return [...options, selected];
 }
 
@@ -43,7 +47,7 @@ export default function HeldItemSelect(props: HeldItemSelectProps) {
     select: (data) => data.items,
   });
 
-  const selectedValue = props.value !== undefined ? props.value : props.defaultValue;
+  const selectedValue = props.value === undefined ? props.defaultValue : props.value;
   const selected = getSelectedItem(selectedValue);
 
   if (heldItems.isError || activeHeldItems.isError || megaStones.isError) {
@@ -60,7 +64,9 @@ export default function HeldItemSelect(props: HeldItemSelectProps) {
   const items = new Map<string, HeldItemOption>();
   for (const item of [...heldItems.data, ...activeHeldItems.data, ...megaStones.data]) {
     const reference = getRosterReference("item", item.name);
-    if (!reference) continue;
+    if (!reference) {
+      continue;
+    }
     items.set(reference.id, { value: reference.id, label: reference.name });
   }
   const data = [...items.values()];

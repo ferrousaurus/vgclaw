@@ -7,7 +7,7 @@ import { getTableConfig, PgDialect } from "drizzle-orm/pg-core";
 import { user, userChatCaps } from "#vgclaw/lib/db/schema.ts";
 import { THEME_IDS } from "#vgclaw/lib/themes.ts";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const drizzleDir = path.join(repoRoot, "drizzle");
 
 function parseThemeIds(list: string): string[] {
@@ -45,7 +45,7 @@ function latestThemeMigration(): { dir: string; sql: string } {
   );
   assert.ok(themeMigrations.length > 0, "Expected a migration for user_theme_check");
 
-  return themeMigrations[themeMigrations.length - 1];
+  return themeMigrations.at(-1);
 }
 
 test("latest user_theme_check migration matches the registered theme ids", () => {
@@ -74,7 +74,7 @@ test("latest theme migration resets every existing user theme to emerald before 
 
   const updateIndex = update.index ?? -1;
   const addConstraintIndex = latest.sql.indexOf('ADD CONSTRAINT "user_theme_check"');
-  assert.ok(addConstraintIndex > -1, `Migration ${latest.dir} must enforce user_theme_check`);
+  assert.ok(addConstraintIndex !== -1, `Migration ${latest.dir} must enforce user_theme_check`);
   assert.ok(
     updateIndex > -1 && updateIndex < addConstraintIndex,
     `Migration ${latest.dir} must reset themes before enforcing the new constraint`,

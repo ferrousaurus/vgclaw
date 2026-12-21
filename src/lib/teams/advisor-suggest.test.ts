@@ -15,7 +15,7 @@ import { proposeSlotPatch } from "#vgclaw/lib/teams/advisor-tools/roster-patch.t
 import { getSharedReferenceResolver } from "#vgclaw/lib/teams/advisor-tools/normalization.ts";
 
 type SlotOverrides = {
-  moves?: Array<string | null>;
+  moves?: (string | null)[];
   ability?: string | null;
   item?: string | null;
   nature?: string;
@@ -39,14 +39,14 @@ function makeSlot(id: string, overrides: SlotOverrides = {}): NonNullable<Roster
     item: overrides.item == null ? null : { id: overrides.item },
     nature: overrides.nature ?? "hardy",
     nickname: overrides.nickname ?? "",
-    ...(overrides.notes !== undefined ? { notes: overrides.notes } : {}),
+    ...(overrides.notes === undefined ? {} : { notes: overrides.notes }),
     gender: "M",
     shiny: false,
     ...points,
   };
 }
 
-function makeRoster(slots: Array<NonNullable<RosterSlot> | null>): Roster {
+function makeRoster(slots: (NonNullable<RosterSlot> | null)[]): Roster {
   return [
     slots[0] ?? null,
     slots[1] ?? null,
@@ -269,7 +269,9 @@ test("a move replacement applies on the live slot and stays valid through unrela
   assert.equal(getSuggestionState(group, 0, current), "ready");
   const result = applySuggestion(current, group, 0);
   assert.equal(result.status, "applied");
-  if (result.status !== "applied") return;
+  if (result.status !== "applied") {
+    return;
+  }
   assert.deepEqual(result.roster[0]!.moves, [
     { id: "encore" },
     { id: "knockoff" },
@@ -337,7 +339,9 @@ test("a species replacement pastes the canonical reset slot while the species is
 
   const result = applySuggestion(current, group, 0);
   assert.equal(result.status, "applied");
-  if (result.status !== "applied") return;
+  if (result.status !== "applied") {
+    return;
+  }
   assert.deepEqual(result.roster[0], group.options[0]!.afterSlot);
   assert.equal(result.roster[0]!.id, "mousehold");
   // A reset discards the replaced Pokémon's data, like the editor's change.
@@ -375,7 +379,9 @@ test("a species the trainer already set by hand finishes the remaining effects o
   assert.equal(getSuggestionState(group, 0, partiallyApplied), "ready");
   const result = applySuggestion(partiallyApplied, group, 0);
   assert.equal(result.status, "applied");
-  if (result.status !== "applied") return;
+  if (result.status !== "applied") {
+    return;
+  }
   assert.deepEqual(result.roster[0]!.moves, [{ id: "encore" }, { id: "protect" }, null, null]);
   assert.equal(result.roster[0]!.nickname, "New");
   assert.equal(getSuggestionState(group, 0, contextOf(result.roster)), "already-matches");
@@ -407,7 +413,9 @@ test("a stat-point change follows the recorded baseline and preserves other live
   assert.equal(getSuggestionState(group, 0, current), "ready");
   const result = applySuggestion(current, group, 0);
   assert.equal(result.status, "applied");
-  if (result.status !== "applied") return;
+  if (result.status !== "applied") {
+    return;
+  }
   assert.equal(result.roster[1]!.atk, 26);
   assert.equal(result.roster[1]!.def, 12);
 
@@ -448,7 +456,9 @@ test("applying one alternative breaks the preconditions of its siblings", () => 
 
   const result = applySuggestion(current, group, 0);
   assert.equal(result.status, "applied");
-  if (result.status !== "applied") return;
+  if (result.status !== "applied") {
+    return;
+  }
   const afterApply = contextOf(result.roster);
   assert.equal(getSuggestionState(group, 0, afterApply), "already-matches");
   assert.deepEqual(evaluateSuggestion(group, 1, afterApply), {
@@ -524,7 +534,9 @@ test("a species replacement applies the validated reset slot without retaining o
   const group = volcaronaToMouseholdGroup();
   const result = applySuggestion(group.base, group, 0);
   assert.equal(result.status, "applied");
-  if (result.status !== "applied") return;
+  if (result.status !== "applied") {
+    return;
+  }
   assert.deepEqual(result.roster[0], group.options[0]!.afterSlot);
   assert.equal(result.roster[0]!.item, null);
   assert.equal(result.roster[0]!.nature, "hardy");

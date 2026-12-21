@@ -34,7 +34,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useId, useRef, useState } from "react";
 
-const battleFormatOptions: Array<{ value: BattleFormat; label: string }> = [
+const battleFormatOptions: { value: BattleFormat; label: string }[] = [
   { value: "doubles", label: "4v4 Doubles" },
   { value: "singles", label: "6v6 Singles" },
 ];
@@ -66,7 +66,7 @@ function isSameSnapshot(a: TeamSnapshot, b: TeamSnapshot): boolean {
 function TeamPage() {
   const { teamId } = Route.useParams();
   const teamQuery = useQuery(teamDetailOptions(teamId));
-  const data = teamQuery.data;
+  const { data } = teamQuery;
 
   if (teamQuery.isPending) {
     return (
@@ -259,8 +259,12 @@ function TeamEditor({
       saveTimerRef.current = null;
     }
 
-    if (isFlushingRef.current) return;
-    if (isSameSnapshot(latestSnapshotRef.current, lastPersistedSnapshotRef.current)) return;
+    if (isFlushingRef.current) {
+      return;
+    }
+    if (isSameSnapshot(latestSnapshotRef.current, lastPersistedSnapshotRef.current)) {
+      return;
+    }
 
     if (isMountedRef.current) {
       setSaveStatus("saving");
@@ -346,7 +350,9 @@ function TeamEditor({
   ) {
     setRoster((current) => {
       const slot = current[index];
-      if (!slot) return current;
+      if (!slot) {
+        return current;
+      }
 
       const next: Roster = [...current];
       next[index] = update(slot);
@@ -420,7 +426,9 @@ function TeamEditor({
       copyResetTimerRef.current = null;
     }
 
-    if (!exportText) return;
+    if (!exportText) {
+      return;
+    }
 
     if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
       setCopyState("error");
@@ -432,7 +440,9 @@ function TeamEditor({
 
     try {
       await navigator.clipboard.writeText(exportText);
-      if (!isMountedRef.current) return;
+      if (!isMountedRef.current) {
+        return;
+      }
       setCopyState("copied");
       setCopyError(null);
       copyResetTimerRef.current = setTimeout(() => {
@@ -442,7 +452,9 @@ function TeamEditor({
         }
       }, 2000);
     } catch {
-      if (!isMountedRef.current) return;
+      if (!isMountedRef.current) {
+        return;
+      }
       setCopyState("error");
       setCopyError("Could not copy to clipboard. Select the text above and copy it manually.");
       exportTextareaRef.current?.focus();
@@ -829,7 +841,9 @@ function TeamEditor({
             value={importText}
             onChange={(event) => {
               setImportText(event.currentTarget.value);
-              if (importError) setImportError(null);
+              if (importError) {
+                setImportError(null);
+              }
             }}
             rows={12}
             classNames={{ input: classes.showdownTextarea, label: classes.fieldLabel }}

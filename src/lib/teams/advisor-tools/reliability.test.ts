@@ -25,7 +25,7 @@ function gatedResolver() {
   let started = 0;
   let active = 0;
   let maxActive = 0;
-  const releases: Array<() => void> = [];
+  const releases: (() => void)[] = [];
   function gate<T>(run: () => Promise<T>): Promise<T> {
     started += 1;
     active += 1;
@@ -51,7 +51,9 @@ function gatedResolver() {
   return {
     resolver,
     releaseAll() {
-      for (const release of releases.splice(0)) release();
+      for (const release of releases.splice(0)) {
+        release();
+      }
     },
     unblock() {
       block = false;
@@ -78,19 +80,19 @@ test("tool resolution respects deadline and concurrency cap, reports unknowns, n
   assert.ok(legalityExecute);
   const result = await legalityExecute({});
   const elapsed = Date.now() - startedAt;
-  assert.ok(elapsed < 1_000, `deadline should settle quickly, took ${elapsed}ms`);
+  assert.ok(elapsed < 1000, `deadline should settle quickly, took ${elapsed}ms`);
   const countsAtReturn = gated.counts();
   assert.equal(countsAtReturn.maxActive, 2);
   assert.equal(countsAtReturn.started, 2);
   assert.equal(result.teamStatus, "unknown");
-  const issues = result.issues as Array<{ code: string; severity: string }>;
+  const issues = result.issues as { code: string; severity: string }[];
   assert.ok(issues.some((issue) => issue.severity === "unknown"));
-  const slots = result.slots as Array<{
+  const slots = result.slots as {
     status: string;
     ability: { status: string } | null;
     item: { status: string } | null;
     moves: Array<{ status: string }>;
-  }>;
+  }[];
   assert.equal(slots[0].ability?.status, "resolution_unavailable");
   assert.equal(slots[0].item?.status, "resolution_unavailable");
   assert.ok(slots[0].moves.every((move) => move.status === "resolution_unavailable"));
@@ -149,7 +151,9 @@ test("preview shares one resolution budget and memoizes references across repeat
   const counting: ReferenceResolver = {
     ...base,
     resolveMove: (input, options) => {
-      if (input === "protect") protectMoveCalls += 1;
+      if (input === "protect") {
+        protectMoveCalls += 1;
+      }
       return base.resolveMove(input, options);
     },
   };
@@ -187,7 +191,7 @@ test("preview shares one resolution budget and memoizes references across repeat
   });
   fetches = gated.counts().started;
   const elapsed = Date.now() - startedAt;
-  assert.ok(elapsed < 1_000, `shared preview deadline should settle quickly, took ${elapsed}ms`);
+  assert.ok(elapsed < 1000, `shared preview deadline should settle quickly, took ${elapsed}ms`);
   assert.ok(fetches <= 2, `preview inspections must share concurrency budget, started ${fetches}`);
   assert.equal(previewSlow.status, "preview");
   assert.equal((previewSlow.legality as { teamStatus: string }).teamStatus, "unknown");
@@ -209,19 +213,19 @@ test("conditional Mega weather and speed stay out of base pair conflicts and bri
     { roster: makeRoster([charizardY, pelipper]), battleFormat: "doubles" },
     { resolver },
   );
-  const weatherMembers = weatherAnalysis.members as Array<{
+  const weatherMembers = weatherAnalysis.members as {
     species: string | null;
     weatherTypes: string[];
     conditionalMegaWeatherTypes: string[];
-  }>;
+  }[];
   const charizardMember = weatherMembers.find((member) => member.species === "Charizard");
   assert.ok(charizardMember);
   assert.deepEqual(charizardMember.weatherTypes, []);
   assert.deepEqual(charizardMember.conditionalMegaWeatherTypes, ["Sun"]);
-  const roles = weatherAnalysis.roleSummary as Array<{
+  const roles = weatherAnalysis.roleSummary as {
     species: string | null;
     roles: Array<{ role: string; evidence: string[]; conditional?: true }>;
-  }>;
+  }[];
   const charizardRoles = roles.find((row) => row.species === "Charizard")?.roles ?? [];
   assert.ok(
     charizardRoles.some(
@@ -232,11 +236,11 @@ test("conditional Mega weather and speed stay out of base pair conflicts and bri
     ),
   );
   const pair = (
-    weatherAnalysis.pairEvidence as Array<{
+    weatherAnalysis.pairEvidence as {
       kinds: string[];
       antiSynergyEvidence: string[];
       conditionalMegaWeatherNotes: string[];
-    }>
+    }[]
   ).find((entry) => entry.kinds.length > 0 || entry.conditionalMegaWeatherNotes.length > 0);
   assert.ok(pair);
   assert.ok(!pair.kinds.includes("weather_conflict"));
@@ -262,10 +266,10 @@ test("conditional Mega weather and speed stay out of base pair conflicts and bri
   );
   const swampertRoles =
     (
-      bringFourAnalysis.roleSummary as Array<{
+      bringFourAnalysis.roleSummary as {
         species: string | null;
         roles: Array<{ role: string; evidence: string[]; conditional?: true }>;
-      }>
+      }[]
     ).find((row) => row.species === "Swampert")?.roles ?? [];
   assert.ok(
     swampertRoles.some(
@@ -275,13 +279,11 @@ test("conditional Mega weather and speed stay out of base pair conflicts and bri
         role.evidence.some((line) => /Swift Swim.*conditional/i.test(line)),
     ),
   );
-  const bringFour = (
-    bringFourAnalysis.formatAnalysis as {
-      bringFour: {
-        topModes: Array<{ breakdown: { speedControlBonus: number }; caveats: string[] }>;
-      };
-    }
-  ).bringFour;
+  const { bringFour } = bringFourAnalysis.formatAnalysis as {
+    bringFour: {
+      topModes: Array<{ breakdown: { speedControlBonus: number }; caveats: string[] }>;
+    };
+  };
   assert.equal(bringFour.topModes[0].breakdown.speedControlBonus, 0);
   assert.ok(
     bringFour.topModes[0].caveats.some((line) => /Conditional Mega speed\/weather/i.test(line)),
@@ -309,7 +311,7 @@ test("metagame limitation is explicit in tool description and returned metadata"
 
 test("deadline crossing inside pump settles every queued resolution as unavailable without hanging", async () => {
   const base = createFakeResolver();
-  const pending: Array<(result: ResourceResolution<MoveEntry>) => void> = [];
+  const pending: ((result: ResourceResolution<MoveEntry>) => void)[] = [];
   const controlled: ReferenceResolver = {
     ...base,
     resolveMove: () =>
@@ -359,11 +361,15 @@ test("deadline crossing inside pump settles every queued resolution as unavailab
     assert.equal(results[0]?.status, "ok");
     assert.equal(results[1]?.status, "resolution_unavailable");
     assert.equal(results[2]?.status, "resolution_unavailable");
-    if (results[1]?.status === "resolution_unavailable")
+    if (results[1]?.status === "resolution_unavailable") {
       assert.equal(results[1].reason, "resolution_deadline_exceeded");
-    if (results[2]?.status === "resolution_unavailable")
+    }
+    if (results[2]?.status === "resolution_unavailable") {
       assert.equal(results[2].reason, "resolution_deadline_exceeded");
+    }
   } finally {
-    if (guard !== undefined) clearTimeout(guard);
+    if (guard !== undefined) {
+      clearTimeout(guard);
+    }
   }
 });

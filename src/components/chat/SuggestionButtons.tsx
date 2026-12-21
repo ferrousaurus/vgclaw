@@ -52,7 +52,7 @@ export function parseSuggestionOutput(raw: unknown): ParsedSuggestionOutput {
 }
 
 export type MessageDisplayItem =
-  | { kind: "text"; parts: Array<string> }
+  | { kind: "text"; parts: string[] }
   | { kind: "suggest-pending"; toolCallId: string }
   | { kind: "suggest-error"; toolCallId: string }
   | {
@@ -72,7 +72,7 @@ function extractToolResultRaw(content: ToolResultPart["content"]): unknown {
   return content;
 }
 
-export function extractMessageDisplayItems(parts: UIMessage["parts"]): Array<MessageDisplayItem> {
+export function extractMessageDisplayItems(parts: UIMessage["parts"]): MessageDisplayItem[] {
   const resultByCallId = new Map<string, ToolResultPart>();
   const suggestCallById = new Map<string, ToolCallPart>();
 
@@ -86,26 +86,30 @@ export function extractMessageDisplayItems(parts: UIMessage["parts"]): Array<Mes
 
   // Suggestion buttons always render after the advisor's message text, even
   // when the model emitted the tool call before writing its explanation.
-  const textItems: Array<Extract<MessageDisplayItem, { kind: "text" }>> = [];
-  const suggestItems: Array<MessageDisplayItem> = [];
+  const textItems: Extract<MessageDisplayItem, { kind: "text" }>[] = [];
+  const suggestItems: MessageDisplayItem[] = [];
   let lastTextItem: Extract<MessageDisplayItem, { kind: "text" }> | null = null;
   const seenCallIds = new Set<string>();
 
   for (const part of parts) {
     if (part.type === "text") {
-      if (part.content.length === 0) continue;
-      if (lastTextItem !== null) {
-        lastTextItem.parts.push(part.content);
-      } else {
+      if (part.content.length === 0) {
+        continue;
+      }
+      if (lastTextItem === null) {
         lastTextItem = { kind: "text", parts: [part.content] };
         textItems.push(lastTextItem);
+      } else {
+        lastTextItem.parts.push(part.content);
       }
       continue;
     }
     lastTextItem = null;
 
     if (part.type === "tool-call" && part.name === suggestToolName) {
-      if (seenCallIds.has(part.id)) continue;
+      if (seenCallIds.has(part.id)) {
+        continue;
+      }
       seenCallIds.add(part.id);
 
       const resultPart = resultByCallId.get(part.id);
@@ -134,7 +138,9 @@ export function extractMessageDisplayItems(parts: UIMessage["parts"]): Array<Mes
 
     if (part.type === "tool-result") {
       const isSuggestResult = part.name === suggestToolName || suggestCallById.has(part.toolCallId);
-      if (!isSuggestResult || seenCallIds.has(part.toolCallId)) continue;
+      if (!isSuggestResult || seenCallIds.has(part.toolCallId)) {
+        continue;
+      }
       seenCallIds.add(part.toolCallId);
 
       if (part.state === "error") {
@@ -246,7 +252,9 @@ export default function SuggestionButtons({
             disabled={!isActionable}
             className={`${classes.suggestionButton} ${stateClass}`}
             onClick={() => {
-              if (!isActionable) return;
+              if (!isActionable) {
+                return;
+              }
               onAttemptApply(group, optionIndex);
             }}
           >

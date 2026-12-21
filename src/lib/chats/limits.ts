@@ -108,7 +108,9 @@ export async function acquireChatStream(
     allowed: true,
     lease: {
       release: async () => {
-        if (released) return;
+        if (released) {
+          return;
+        }
         released = true;
         await runCommand(() => client.decr(key));
       },

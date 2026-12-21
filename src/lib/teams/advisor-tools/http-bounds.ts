@@ -22,7 +22,9 @@ export async function readBoundedResponseText(
   if (reader === undefined) {
     try {
       const buffer = await response.arrayBuffer();
-      if (buffer.byteLength > maxBytes) return { status: "too_large", limitBytes: maxBytes };
+      if (buffer.byteLength > maxBytes) {
+        return { status: "too_large", limitBytes: maxBytes };
+      }
       return {
         status: "ok",
         text: new TextDecoder().decode(buffer),
@@ -39,11 +41,15 @@ export async function readBoundedResponseText(
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
-      if (value === undefined) continue;
+      if (done) {
+        break;
+      }
+      if (value === undefined) {
+        continue;
+      }
       totalBytes += value.byteLength;
       if (totalBytes > maxBytes) {
-        await reader.cancel().catch(() => undefined);
+        await reader.cancel().catch(() => {});
         return { status: "too_large", limitBytes: maxBytes };
       }
       text += decoder.decode(value, { stream: true });
@@ -51,7 +57,7 @@ export async function readBoundedResponseText(
     text += decoder.decode();
     return { status: "ok", text, bytes: totalBytes };
   } catch {
-    await reader.cancel().catch(() => undefined);
+    await reader.cancel().catch(() => {});
     return { status: "read_failed" };
   } finally {
     reader.releaseLock();

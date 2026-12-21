@@ -30,7 +30,9 @@ export function isKnownType(value: string): value is PokemonType {
 }
 
 export function getTypeMultiplier(attackingType: string, defendingType: string): number | null {
-  if (!isKnownType(attackingType) || !isKnownType(defendingType)) return null;
+  if (!isKnownType(attackingType) || !isKnownType(defendingType)) {
+    return null;
+  }
   return typeChart[attackingType]?.[defendingType] ?? 1;
 }
 
@@ -45,11 +47,15 @@ export function getDefensiveMultipliers(defendingTypes: string[]): {
     let knownDefenders = 0;
     for (const defending of defendingTypes) {
       const value = getTypeMultiplier(attacking, defending);
-      if (value === null) continue;
+      if (value === null) {
+        continue;
+      }
       knownDefenders += 1;
       multiplier *= value;
     }
-    if (knownDefenders > 0) byType[attacking] = multiplier;
+    if (knownDefenders > 0) {
+      byType[attacking] = multiplier;
+    }
   }
   return { byType, unknownTypes };
 }
@@ -71,7 +77,9 @@ export function getOffensiveMultipliers(attackingTypes: string[]): {
     let best = 0;
     for (const attacking of knownAttackers) {
       const value = getTypeMultiplier(attacking, defending) ?? 1;
-      if (value > best) best = value;
+      if (value > best) {
+        best = value;
+      }
     }
     byType[defending] = best;
   }
@@ -90,11 +98,18 @@ export function groupExtended(byType: Record<string, number>): {
   const neutral: PokemonType[] = [];
   for (const type of typeNames) {
     const value = byType[type];
-    if (value === undefined) continue;
-    if (value > 1) weaknesses.push(type);
-    else if (value === 0) immunities.push(type);
-    else if (value < 1) resistances.push(type);
-    else neutral.push(type);
+    if (value === undefined) {
+      continue;
+    }
+    if (value > 1) {
+      weaknesses.push(type);
+    } else if (value === 0) {
+      immunities.push(type);
+    } else if (value < 1) {
+      resistances.push(type);
+    } else {
+      neutral.push(type);
+    }
   }
   return { weaknesses, resistances, immunities, neutral };
 }
@@ -111,22 +126,41 @@ export function groupOffensive(byType: Record<string, number>): {
   const neutral: PokemonType[] = [];
   for (const type of typeNames) {
     const value = byType[type];
-    if (value === undefined) continue;
-    if (value > 1) superEffective.push(type);
-    else if (value === 0) immune.push(type);
-    else if (value < 1) resisted.push(type);
-    else neutral.push(type);
+    if (value === undefined) {
+      continue;
+    }
+    if (value > 1) {
+      superEffective.push(type);
+    } else if (value === 0) {
+      immune.push(type);
+    } else if (value < 1) {
+      resisted.push(type);
+    } else {
+      neutral.push(type);
+    }
   }
   return { superEffective, resisted, immune, neutral };
 }
 
 export function formatMultiplier(value: number): string {
-  if (value === 0) return "0x";
-  if (value === 0.25) return "1/4x";
-  if (value === 0.5) return "1/2x";
-  if (value === 1) return "1x";
-  if (value === 2) return "2x";
-  if (value === 4) return "4x";
+  if (value === 0) {
+    return "0x";
+  }
+  if (value === 0.25) {
+    return "1/4x";
+  }
+  if (value === 0.5) {
+    return "1/2x";
+  }
+  if (value === 1) {
+    return "1x";
+  }
+  if (value === 2) {
+    return "2x";
+  }
+  if (value === 4) {
+    return "4x";
+  }
   return `${value}x`;
 }
 

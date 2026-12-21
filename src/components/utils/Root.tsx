@@ -41,11 +41,15 @@ function ProtectedOutlet() {
   // just-started queries for the newly resolved user.
   const lastResolvedUserIdRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (isSessionPending) return;
+    if (isSessionPending) {
+      return;
+    }
 
     const previous = lastResolvedUserIdRef.current;
     lastResolvedUserIdRef.current = userId;
-    if (previous === undefined || previous === userId) return;
+    if (previous === undefined || previous === userId) {
+      return;
+    }
 
     queryClient.removeQueries({ queryKey: queryKeyRoots.accountStatus });
     queryClient.removeQueries({ queryKey: queryKeyRoots.admin });

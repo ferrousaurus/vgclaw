@@ -15,23 +15,31 @@ function failureResponse(result: Awaited<ReturnType<typeof fetchPokeApiFromServe
       headers: { "content-type": result.contentType },
     });
   }
-  if (result.status === "invalid") return jsonError(400, "invalid_pokeapi_path");
+  if (result.status === "invalid") {
+    return jsonError(400, "invalid_pokeapi_path");
+  }
   if (result.status === "http_error") {
     return jsonError(result.statusCode, `http_status_${result.statusCode}`);
   }
   switch (result.reason) {
-    case "timeout":
+    case "timeout": {
       return jsonError(504, "timeout");
-    case "redirect_blocked":
+    }
+    case "redirect_blocked": {
       return jsonError(502, "redirect_blocked");
-    case "response_too_large":
+    }
+    case "response_too_large": {
       return jsonError(502, "response_too_large");
-    case "response_read_failed":
+    }
+    case "response_read_failed": {
       return jsonError(502, "response_read_failed");
-    case "unexpected_content_type":
+    }
+    case "unexpected_content_type": {
       return jsonError(502, "unexpected_content_type");
-    case "network_error":
+    }
+    case "network_error": {
       return jsonError(502, "network_error");
+    }
   }
 }
 
@@ -45,7 +53,9 @@ async function fetchThroughPokeApiCache(
   } catch {
     return jsonError(400, "invalid_pokeapi_request");
   }
-  if (request.method !== "GET") return jsonError(405, "method_not_allowed");
+  if (request.method !== "GET") {
+    return jsonError(405, "method_not_allowed");
+  }
 
   let url: URL;
   try {

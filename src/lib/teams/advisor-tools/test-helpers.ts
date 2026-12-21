@@ -17,9 +17,9 @@ import { getRosterReference } from "#vgclaw/lib/teams/identifiers.ts";
 export function slugifyName(name: string): string {
   return name
     .toLowerCase()
-    .replace(/['.]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replaceAll(/['.]/g, "")
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "");
 }
 export function pokeApiSlugUrl(kind: PokeApiResourceKind, name: string): string {
   return canonicalPokeApiUrl(kind, slugifyName(name));
@@ -98,19 +98,24 @@ const slugIds: Record<PokeApiResourceKind, Record<string, number>> = {
 };
 function stableHash(value: string): number {
   let hash = 0;
-  for (const char of value) hash = (hash * 31 + char.charCodeAt(0)) % 1_000_000;
+  for (const char of value) {
+    hash = (hash * 31 + char.charCodeAt(0)) % 1_000_000;
+  }
   return hash + 10_000;
 }
 export function createFakePokeApiResolver(): PokeApiResourceResolver {
   return async (request): Promise<PokeApiLookupResult> => {
     if (request.locator.type === "url") {
       const parsed = parsePokeApiResourceUrl(request.locator.url);
-      if (parsed === null || parsed.kind !== request.kind)
+      if (parsed === null || parsed.kind !== request.kind) {
         return { status: "invalid", reason: "unsupported_pokeapi_url" };
-      const segment = parsed.segment;
+      }
+      const { segment } = parsed;
       if (/^\d+$/.test(segment)) {
         const name = numericNames[request.kind][segment];
-        if (name === undefined) return { status: "not_found" };
+        if (name === undefined) {
+          return { status: "not_found" };
+        }
         return {
           status: "ok",
           kind: request.kind,
@@ -128,7 +133,7 @@ export function createFakePokeApiResolver(): PokeApiResourceResolver {
         canonicalUrl: canonicalPokeApiUrl(request.kind, id),
       };
     }
-    const slug = request.locator.slug;
+    const { slug } = request.locator;
     const id = slugIds[request.kind][slug] ?? stableHash(`${request.kind}:${slug}`);
     return {
       status: "ok",
@@ -147,14 +152,15 @@ export function makeSlot(
   options: {
     ability?: string | null;
     item?: string | null;
-    moves?: Array<string | null>;
+    moves?: (string | null)[];
     nature?: string;
     points?: Partial<Record<"hp" | "atk" | "def" | "spa" | "spd" | "spe", number>>;
   } = {},
 ): NonNullable<RosterSlot> {
   const species = resolveSpecies(speciesName);
-  if (species.status !== "ok")
+  if (species.status !== "ok") {
     throw new Error(`Test helper species not in snapshot: ${speciesName}`);
+  }
   const entry = pokemonByKey[species.assetKey];
   const ability = options.ability === undefined ? entry.abilities[0] : options.ability;
   const item =
@@ -164,9 +170,11 @@ export function makeSlot(
         : null
       : options.item;
   const moveNames = options.moves ?? entry.moves.slice(0, 4);
-  const padded: Array<string | null> = [...moveNames];
-  while (padded.length < 4) padded.push(null);
-  const points = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, ...(options.points ?? {}) };
+  const padded: (string | null)[] = [...moveNames];
+  while (padded.length < 4) {
+    padded.push(null);
+  }
+  const points = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, ...options.points };
   return {
     id: species.dexId,
     ability: ability === null ? null : { id: pokeApiSlugUrl("ability", ability) },
@@ -184,9 +192,11 @@ export function makeSlot(
     ...points,
   };
 }
-export function makeRoster(slots: Array<NonNullable<RosterSlot> | null>): Roster {
+export function makeRoster(slots: (NonNullable<RosterSlot> | null)[]): Roster {
   const filled = [...slots];
-  while (filled.length < 6) filled.push(null);
+  while (filled.length < 6) {
+    filled.push(null);
+  }
   return [
     filled[0] ?? null,
     filled[1] ?? null,

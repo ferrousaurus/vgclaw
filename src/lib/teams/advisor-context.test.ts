@@ -24,7 +24,9 @@ test("advisor mode requires a complete validated snapshot; general chat stays to
   const roster = Array(6).fill(null);
   const result = parseAdvisorContext({ battleFormat: "doubles", roster });
   assert.equal(result.status, "advisor");
-  if (result.status !== "advisor") return;
+  if (result.status !== "advisor") {
+    return;
+  }
   assert.deepEqual(result.context.roster, roster);
   assert.notEqual(result.context.roster, roster);
   const withExtraFields = parseAdvisorContext({
@@ -77,7 +79,7 @@ test("advisor policy covers evidence tools, user decisions, and format boundarie
 });
 
 test("chat transport forwards updated unsaved snapshots and server parsing validates them", async () => {
-  const requests: Array<Record<string, unknown>> = [];
+  const requests: Record<string, unknown>[] = [];
   const connection = fetchServerSentEvents("/api/chat", {
     fetchClient: async (_input, init) => {
       const body = JSON.parse(String(init?.body));
@@ -100,7 +102,9 @@ test("chat transport forwards updated unsaved snapshots and server parsing valid
   await client.sendMessage("Review my party");
   const first = parseAdvisorContext(requests[0].forwardedProps);
   assert.equal(first.status, "advisor");
-  if (first.status === "advisor") assert.equal(first.context.battleFormat, "doubles");
+  if (first.status === "advisor") {
+    assert.equal(first.context.battleFormat, "doubles");
+  }
 
   const editedRoster = [
     {
@@ -151,7 +155,7 @@ test("client tool continuation carries the roster snapshot to server analysis to
     description: "Rain offense with a late-game cleaner.",
     roster,
   };
-  const requests: Array<Record<string, unknown>> = [];
+  const requests: Record<string, unknown>[] = [];
   const client = new ChatClient({
     threadId: "advisor-continuation-test",
     forwardedProps: context,
@@ -193,7 +197,9 @@ test("client tool continuation carries the roster snapshot to server analysis to
   for (const request of requests) {
     const parsed = parseAdvisorContext(request.forwardedProps);
     assert.equal(parsed.status, "advisor");
-    if (parsed.status === "advisor") assert.deepEqual(parsed.context, context);
+    if (parsed.status === "advisor") {
+      assert.deepEqual(parsed.context, context);
+    }
   }
 });
 

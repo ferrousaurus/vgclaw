@@ -123,13 +123,18 @@ function abilityNames(abilities: Species["abilities"]): string[] {
 function speciesFallbackNames(species: Species): string[] {
   const names: string[] = [];
   for (const value of [species.battleOnly, species.baseSpecies]) {
-    if (typeof value === "string" && value !== "") names.push(value);
+    if (typeof value === "string" && value !== "") {
+      names.push(value);
+    }
   }
   const changesFrom = species.changesFrom as unknown;
-  if (typeof changesFrom === "string" && changesFrom !== "") names.push(changesFrom);
-  else if (Array.isArray(changesFrom)) {
+  if (typeof changesFrom === "string" && changesFrom !== "") {
+    names.push(changesFrom);
+  } else if (Array.isArray(changesFrom)) {
     for (const value of changesFrom) {
-      if (typeof value === "string" && value !== "") names.push(value);
+      if (typeof value === "string" && value !== "") {
+        names.push(value);
+      }
     }
   }
   return names;
@@ -152,23 +157,31 @@ function isReferenceSpecies(species: Species): boolean {
 
 function findLearnset(species: Species): LearnsetData | undefined {
   const direct = learnsetData[species.id];
-  if (direct?.learnset && Object.keys(direct.learnset).length > 0) return direct;
+  if (direct?.learnset && Object.keys(direct.learnset).length > 0) {
+    return direct;
+  }
   for (const fallback of speciesFallbackNames(species)) {
     const fallbackSpecies = championsDex.species.get(fallback);
     const id = fallbackSpecies.exists ? fallbackSpecies.id : toID(fallback);
     const inherited = learnsetData[id];
-    if (inherited?.learnset && Object.keys(inherited.learnset).length > 0) return inherited;
+    if (inherited?.learnset && Object.keys(inherited.learnset).length > 0) {
+      return inherited;
+    }
   }
   return undefined;
 }
 
 function learnsetMoveNames(species: Species): string[] {
   const learnset = findLearnset(species);
-  if (!learnset?.learnset) return [];
+  if (!learnset?.learnset) {
+    return [];
+  }
   const names = new Set<string>();
   for (const moveId of Object.keys(learnset.learnset)) {
     const move = championsDex.moves.get(moveId);
-    if (move.exists && move.isNonstandard === null) names.add(move.name);
+    if (move.exists && move.isNonstandard === null) {
+      names.add(move.name);
+    }
   }
   return [...names].sort((a, b) => a.localeCompare(b));
 }
@@ -176,7 +189,9 @@ function learnsetMoveNames(species: Species): string[] {
 function megaDisplayName(species: Species): string {
   const canonical = species.name;
   const match = /^(.*)-Mega(?:-(.+))?$/.exec(canonical);
-  if (!match) return canonical;
+  if (!match) {
+    return canonical;
+  }
   const base = match[1]?.replaceAll("-", " ").trim() ?? "";
   const qualifier = match[2] ? ` ${match[2]}` : "";
   const display = `Mega ${base}${qualifier}`;
@@ -189,7 +204,9 @@ const allChampionSpecies = championsDex.species
   .all()
   .filter((species) => species.isNonstandard === null);
 const referenceSpeciesList = allChampionSpecies.filter((species) => {
-  if (!isReferenceSpecies(species)) return false;
+  if (!isReferenceSpecies(species)) {
+    return false;
+  }
   return learnsetMoveNames(species).length > 0;
 });
 const referenceSpeciesByDexId = new Map(
@@ -197,13 +214,19 @@ const referenceSpeciesByDexId = new Map(
 );
 
 for (const species of allChampionSpecies) {
-  if (!isMegaSpecies(species)) continue;
+  if (!isMegaSpecies(species)) {
+    continue;
+  }
   const baseCandidateName = speciesFallbackNames(species)[0] ?? "";
   const baseCandidate = championsDex.species.get(baseCandidateName);
   const base = baseCandidate.exists ? referenceSpeciesByDexId.get(baseCandidate.id) : undefined;
-  if (!base || !species.requiredItem) continue;
+  if (!base || !species.requiredItem) {
+    continue;
+  }
   const ability = abilityNames(species.abilities)[0];
-  if (!ability) continue;
+  if (!ability) {
+    continue;
+  }
   const mega: MegaEntry = {
     name: megaDisplayName(species),
     item: species.requiredItem,
@@ -240,18 +263,24 @@ function parseNumberModifier(description: string, patterns: RegExp[]): number | 
     const match = pattern.exec(description);
     if (match?.[1]) {
       const value = Number(match[1]);
-      if (Number.isFinite(value)) return value;
+      if (Number.isFinite(value)) {
+        return value;
+      }
     }
   }
   return undefined;
 }
 
 function abilitySpeedModifier(description: string): number | undefined {
-  if (/\bSpeed is doubled\b/i.test(description)) return 2;
+  if (/\bSpeed is doubled\b/i.test(description)) {
+    return 2;
+  }
   const match = /\bSpeed is (\d+(?:\.\d+)?)×/.exec(description);
   if (match?.[1]) {
     const value = Number(match[1]);
-    if (Number.isFinite(value) && value > 1) return value;
+    if (Number.isFinite(value) && value > 1) {
+      return value;
+    }
   }
   return undefined;
 }
@@ -266,9 +295,9 @@ function abilityEntry(ability: Ability): AbilityEntry {
   const damageModifier = parseNumberModifier(effect, [/\bpower multiplied by (\d+(?:\.\d+)?)/i]);
   return {
     effect,
-    ...(stabModifier !== undefined ? { stabModifier } : {}),
-    ...(damageModifier !== undefined ? { damageModifier } : {}),
-    ...(speedModifier !== undefined ? { speedModifier } : {}),
+    ...(stabModifier === undefined ? {} : { stabModifier }),
+    ...(damageModifier === undefined ? {} : { damageModifier }),
+    ...(speedModifier === undefined ? {} : { speedModifier }),
   };
 }
 
@@ -276,21 +305,19 @@ export const movesByKey: Record<string, MoveEntry> = Object.fromEntries(
   championsDex.moves
     .all()
     .filter((move) => move.isNonstandard === null)
-    .map((move): [string, MoveEntry] => {
-      return [
-        move.name,
-        {
-          type: move.type,
-          category: move.category as MoveCategory,
-          power: move.basePower === 0 ? null : move.basePower,
-          accuracy: typeof move.accuracy === "number" ? move.accuracy : null,
-          pp: move.pp ?? null,
-          priority: move.priority ?? 0,
-          target: move.target,
-          effect: move.shortDesc || move.desc || "",
-        },
-      ];
-    })
+    .map((move): [string, MoveEntry] => [
+      move.name,
+      {
+        type: move.type,
+        category: move.category as MoveCategory,
+        power: move.basePower === 0 ? null : move.basePower,
+        accuracy: typeof move.accuracy === "number" ? move.accuracy : null,
+        pp: move.pp ?? null,
+        priority: move.priority ?? 0,
+        target: move.target,
+        effect: move.shortDesc || move.desc || "",
+      },
+    ])
     .sort(([a], [b]) => a.localeCompare(b)),
 );
 
@@ -303,27 +330,37 @@ export const abilitiesByKey: Record<string, AbilityEntry> = Object.fromEntries(
 );
 
 function itemCategory(item: Item): string {
-  if (item.megaStone) return "Mega Stone";
-  if (item.isBerry) return "Berry";
+  if (item.megaStone) {
+    return "Mega Stone";
+  }
+  if (item.isBerry) {
+    return "Berry";
+  }
   return "Hold Item";
 }
 
 function itemSpeedModifier(description: string): number | undefined {
   const match = /Holder's Speed is (\d+(?:\.\d+)?)×/i.exec(description);
-  if (!match?.[1]) return undefined;
+  if (!match?.[1]) {
+    return undefined;
+  }
   const value = Number(match[1]);
   return Number.isFinite(value) && value > 1 ? value : undefined;
 }
 
 function itemHpRestore(description: string): number | undefined {
   const match = /restores (1\/\d+|[0-9.]+%)(?: of its)? (?:max )?HP/i.exec(description);
-  if (!match?.[1]) return undefined;
+  if (!match?.[1]) {
+    return undefined;
+  }
   if (match[1].endsWith("%")) {
     const percent = Number(match[1].slice(0, -1));
     return Number.isFinite(percent) ? percent / 100 : undefined;
   }
   const [numerator, denominator] = match[1].split("/").map(Number);
-  if (!numerator || !denominator) return undefined;
+  if (!numerator || !denominator) {
+    return undefined;
+  }
   return numerator / denominator;
 }
 
@@ -338,9 +375,9 @@ function itemEntry(item: Item): ItemEntry {
   return {
     category: itemCategory(item),
     effect,
-    ...(speedModifier !== undefined ? { speedModifier } : {}),
-    ...(hpRestore !== undefined ? { hpRestore } : {}),
-    ...(damageModifier !== undefined ? { damageModifier } : {}),
+    ...(speedModifier === undefined ? {} : { speedModifier }),
+    ...(hpRestore === undefined ? {} : { hpRestore }),
+    ...(damageModifier === undefined ? {} : { damageModifier }),
   };
 }
 
@@ -354,13 +391,19 @@ export const itemsByKey: Record<string, ItemEntry> = Object.fromEntries(
 
 function buildTypeChart(): TypeChart {
   const chart: TypeChart = {};
-  for (const attacking of typeNames) chart[attacking] = {};
+  for (const attacking of typeNames) {
+    chart[attacking] = {};
+  }
   for (const defending of typeNames) {
     const type = championsDex.types.get(defending);
-    if (!type.exists) continue;
+    if (!type.exists) {
+      continue;
+    }
     for (const attacking of typeNames) {
       const code = type.damageTaken[attacking];
-      if (code === undefined) continue;
+      if (code === undefined) {
+        continue;
+      }
       const multiplier = code === 0 ? 1 : code === 1 ? 2 : code === 2 ? 0.5 : code === 3 ? 0 : 1;
       chart[attacking]![defending] = multiplier;
     }

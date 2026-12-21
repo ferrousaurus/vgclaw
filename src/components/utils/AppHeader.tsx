@@ -81,7 +81,9 @@ export default function AppHeader() {
       : null;
 
   function handleSignOut() {
-    if (isSigningOut) return;
+    if (isSigningOut) {
+      return;
+    }
 
     signOutMutation.reset();
     signOutMutation.mutate();

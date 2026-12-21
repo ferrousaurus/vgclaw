@@ -58,28 +58,33 @@ function coverageSnapshot(inspection: Awaited<ReturnType<typeof inspectRoster>>)
     typeNames.map((type) => [type, 0]),
   );
   const moveTypes = new Set<string>();
-  const abilityImmunities: Array<{ slot: number; ability: string; immuneTypes: string[] }> = [];
+  const abilityImmunities: { slot: number; ability: string; immuneTypes: string[] }[] = [];
   for (const slot of inspection.slots) {
-    if (slot.empty) continue;
+    if (slot.empty) {
+      continue;
+    }
     const types = slot.species?.status === "ok" ? slot.species.entry.types : [];
     if (types.length > 0) {
       const { byType } = getDefensiveMultipliers(types);
-      for (const attacking of typeNames)
+      for (const attacking of typeNames) {
         if ((byType[attacking] ?? 1) > 1)
           weaknessCounts[attacking] = (weaknessCounts[attacking] ?? 0) + 1;
+      }
     }
     for (const move of slot.moves) {
-      if (move.status === "resolved" && move.entry && move.entry.category !== "Status")
+      if (move.status === "resolved" && move.entry && move.entry.category !== "Status") {
         moveTypes.add(move.entry.type);
+      }
     }
     if (slot.ability?.status === "resolved" && slot.ability.canonicalName) {
       const immunity = describeAbilityImmunity(slot.ability.canonicalName);
-      if (immunity.immuneTypes.length > 0)
+      if (immunity.immuneTypes.length > 0) {
         abilityImmunities.push({
           slot: slot.slot,
           ability: immunity.ability,
           immuneTypes: immunity.immuneTypes,
         });
+      }
     }
   }
   if (moveTypes.size === 0) {
@@ -158,19 +163,19 @@ export async function previewTeamChange(
   } = {},
 ): Promise<Record<string, unknown>> {
   const budget: ResolutionBudgetOptions = {
-    ...(options.resolutionTimeoutMs !== undefined
-      ? { timeoutMs: options.resolutionTimeoutMs }
-      : {}),
-    ...(options.resolutionDeadlineMs !== undefined
-      ? { timeoutMs: options.resolutionDeadlineMs }
-      : {}),
-    ...(options.maxConcurrentResolutions !== undefined
-      ? { maxConcurrent: options.maxConcurrentResolutions }
-      : {}),
-    ...(options.resolutionConcurrency !== undefined
-      ? { maxConcurrent: options.resolutionConcurrency }
-      : {}),
-    ...(options.resolutionNow !== undefined ? { now: options.resolutionNow } : {}),
+    ...(options.resolutionTimeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.resolutionTimeoutMs }),
+    ...(options.resolutionDeadlineMs === undefined
+      ? {}
+      : { timeoutMs: options.resolutionDeadlineMs }),
+    ...(options.maxConcurrentResolutions === undefined
+      ? {}
+      : { maxConcurrent: options.maxConcurrentResolutions }),
+    ...(options.resolutionConcurrency === undefined
+      ? {}
+      : { maxConcurrent: options.resolutionConcurrency }),
+    ...(options.resolutionNow === undefined ? {} : { now: options.resolutionNow }),
   };
   const resolver = ensureBoundedReferenceResolver(
     options.resolver ?? getSharedReferenceResolver(),

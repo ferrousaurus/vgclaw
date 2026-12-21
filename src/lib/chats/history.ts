@@ -8,10 +8,14 @@ export function reconcileChatHistory(
 ): UIMessage[] | null {
   const history = stored.filter(hasContent);
   const submitted = incoming.filter(hasContent);
-  if (!history.every((message, index) => submitted[index]?.id === message.id)) return null;
+  if (!history.every((message, index) => submitted[index]?.id === message.id)) {
+    return null;
+  }
 
   const additions = submitted.slice(history.length);
-  if (additions.some((message) => message.role !== "user")) return null;
+  if (additions.some((message) => message.role !== "user")) {
+    return null;
+  }
 
   const merged = history.map((message, index) => {
     const updates = submitted[index];
@@ -24,8 +28,9 @@ export function reconcileChatHistory(
         message.parts.some(
           (result) => result.type === "tool-result" && result.toolCallId === part.id,
         )
-      )
+      ) {
         return part;
+      }
 
       const update = updates.parts.find(
         (candidate) => candidate.type === "tool-call" && candidate.id === part.id,
@@ -35,8 +40,9 @@ export function reconcileChatHistory(
         update.name !== part.name ||
         update.arguments !== part.arguments ||
         update.output === undefined
-      )
+      ) {
         return part;
+      }
 
       results.push(
         ...updates.parts.filter(

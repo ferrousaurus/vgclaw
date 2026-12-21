@@ -9,7 +9,7 @@ import {
 class FakeRedis implements HttpCacheRedis {
   status = "ready";
   entries = new Map<string, string>();
-  setCalls: Array<{ key: string; expiryMode: string; expirySeconds: number }> = [];
+  setCalls: { key: string; expiryMode: string; expirySeconds: number }[] = [];
 
   async get(key: string): Promise<string | null> {
     return this.entries.get(key) ?? null;

@@ -24,13 +24,17 @@ export default function ThemeModal({ opened, onClose }: Readonly<ThemeModalProps
   const selectionDisabled = !isPreferenceReady || isSaving;
 
   function handleClose() {
-    if (isSaving) return;
+    if (isSaving) {
+      return;
+    }
     clearSaveError();
     onClose();
   }
 
   async function handleSelect(nextTheme: ThemeId) {
-    if (selectionDisabled) return;
+    if (selectionDisabled) {
+      return;
+    }
     await selectTheme(nextTheme);
   }
 
@@ -99,7 +103,9 @@ export default function ThemeModal({ opened, onClose }: Readonly<ThemeModalProps
                   checked={isSelected}
                   aria-disabled={selectionDisabled || undefined}
                   onChange={() => {
-                    if (selectionDisabled) return;
+                    if (selectionDisabled) {
+                      return;
+                    }
                     void handleSelect(item.id);
                   }}
                   onClick={(event) => {

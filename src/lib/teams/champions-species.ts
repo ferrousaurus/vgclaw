@@ -22,7 +22,7 @@ export function getPokemonApiId(id: string) {
   const species = dex.species.get(id);
   const name = species.name
     .toLowerCase()
-    .replace(/[^a-z0-9 -]/g, "")
+    .replaceAll(/[^a-z0-9 -]/g, "")
     .replaceAll(" ", "-");
   // PokeAPI adds "breed" to each Paldean Tauros form name.
   return name.startsWith("tauros-paldea-") ? `${name}-breed` : name;
@@ -35,7 +35,7 @@ function isChampionsRegionalForm(species: Species) {
   return (
     /^(Alola|Galar|Hisui|Paldea)(-|$)/.test(species.forme) &&
     !species.battleOnly &&
-    !!format &&
+    Boolean(format) &&
     !format.isNonstandard
   );
 }

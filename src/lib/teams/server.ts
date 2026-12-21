@@ -142,7 +142,9 @@ export const getTeam = createServerFn({ method: "GET" })
         },
       } as const;
     } catch (error) {
-      if (!(error instanceof RosterNormalizationError)) throw error;
+      if (!(error instanceof RosterNormalizationError)) {
+        throw error;
+      }
       return { status: "invalid_roster", message: error.message } as const;
     }
   });

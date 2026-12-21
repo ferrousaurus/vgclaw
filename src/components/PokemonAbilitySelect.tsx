@@ -11,7 +11,9 @@ export type PokemonAbilitySelectProps = Omit<SelectProps, "data"> & {
 type AbilityOption = { value: string; label: string; disabled?: boolean };
 
 function getSelectedAbility(value: SelectProps["value"] | SelectProps["defaultValue"]) {
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string") {
+    return null;
+  }
   const reference = getRosterReference("ability", value);
   if (reference && reference.id === value) {
     return { value, label: reference.name };
@@ -23,7 +25,9 @@ function getSelectedAbility(value: SelectProps["value"] | SelectProps["defaultVa
 }
 
 function withSelectedAbility(options: AbilityOption[], selected: AbilityOption | null) {
-  if (!selected || options.some(({ value }) => value === selected.value)) return options;
+  if (!selected || options.some(({ value }) => value === selected.value)) {
+    return options;
+  }
   return [...options, selected];
 }
 
@@ -34,14 +38,16 @@ export default function PokemonAbilitySelect({ pokemon, ...props }: PokemonAbili
       const options = new Map<string, AbilityOption>();
       for (const { ability } of d.abilities) {
         const reference = getRosterReference("ability", ability.name);
-        if (!reference) continue;
+        if (!reference) {
+          continue;
+        }
         options.set(reference.id, { value: reference.id, label: reference.name });
       }
       return [...options.values()];
     },
   });
 
-  const selectedValue = props.value !== undefined ? props.value : props.defaultValue;
+  const selectedValue = props.value === undefined ? props.defaultValue : props.value;
   const selected = getSelectedAbility(selectedValue);
 
   if (isPending) {

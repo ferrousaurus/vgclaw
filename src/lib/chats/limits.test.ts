@@ -274,7 +274,7 @@ test("spend accumulates cost and rejects at the cap until UTC midnight", async (
     redis.calls.find((call) => call.command === "expire")?.argument,
     secondsUntilUtcMidnight(now),
   );
-  assert.equal(secondsUntilUtcMidnight(new Date("2026-12-21T00:00:00.000Z")), 86400);
+  assert.equal(secondsUntilUtcMidnight(new Date("2026-12-21T00:00:00.000Z")), 86_400);
 });
 
 test("unreported usage counts as $0 and adds no spend", async () => {

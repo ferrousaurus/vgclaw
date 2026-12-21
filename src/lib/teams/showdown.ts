@@ -30,7 +30,9 @@ export function exportRoster(roster: Roster): string {
   const seenBaseSpecies = new Set<string>();
   const sets: Partial<PokemonSet>[] = [];
   parsed.data.forEach((slot, index) => {
-    if (slot !== null) sets.push(exportSlot(slot, index + 1, seenBaseSpecies));
+    if (slot !== null) {
+      sets.push(exportSlot(slot, index + 1, seenBaseSpecies));
+    }
   });
   return new Team<Partial<PokemonSet>>(sets, dex).export(dex);
 }
@@ -56,7 +58,7 @@ export function importRoster(text: string): Roster {
   if (typeof text !== "string") {
     throw new TypeError(`Showdown text must be a string; got ${typeof text}.`);
   }
-  const normalized = text.replace(/\r\n?/g, "\n");
+  const normalized = text.replaceAll(/\r\n?/g, "\n");
   // @pkmn/sets treats a single line as packed team data; extra newlines force set text parsing.
   const teams = Teams.importTeams(`${normalized}\n\n`, dex);
   if (teams.length > 1) {
@@ -64,7 +66,9 @@ export function importRoster(text: string): Roster {
   }
   const team = teams[0];
   if (team === undefined) {
-    if (normalized.trim() === "") return [null, null, null, null, null, null];
+    if (normalized.trim() === "") {
+      return [null, null, null, null, null, null];
+    }
     throw new Error("Showdown text could not be parsed as a team.");
   }
   if (team.team.length > 6) {
@@ -150,7 +154,9 @@ function exportSlot(
   const seenMoveIds = new Set<string>();
   const moves: string[] = [];
   for (const moveSlot of slot.moves) {
-    if (moveSlot === null) continue;
+    if (moveSlot === null) {
+      continue;
+    }
     const move = dex.moves.get(moveSlot.id);
     if (!move.exists) {
       throw new Error(`Slot ${slotNumber}: unknown move ${quote(moveSlot.id)}.`);
@@ -240,7 +246,7 @@ function importSet(
     throw new Error(`Set ${setNumber} has ${rawMoves.length} moves; maximum is 4.`);
   }
   const seenMoveIds = new Set<string>();
-  const moves: Array<{ id: string }> = [];
+  const moves: { id: string }[] = [];
   for (const rawMove of rawMoves) {
     const moveName = typeof rawMove === "string" ? rawMove.trim() : "";
     const move = dex.moves.get(moveName);
@@ -289,7 +295,9 @@ function importStatPoints(set: Partial<PokemonSet>, setNumber: number): Record<S
   let totalPoints = 0;
   for (const key of statKeys) {
     const rawEv = set.evs?.[key];
-    if (rawEv === undefined) continue;
+    if (rawEv === undefined) {
+      continue;
+    }
     if (typeof rawEv !== "number" || !Number.isInteger(rawEv) || rawEv < 0 || rawEv > 252) {
       throw new Error(
         `Set ${setNumber}: EVs for ${statLabels[key]} must be an integer from 0 to 252; got ${String(rawEv)}.`,
@@ -311,7 +319,9 @@ function validateIgnoredMetadata(set: Partial<PokemonSet>, setNumber: number): v
   if (set.ivs !== undefined) {
     for (const key of statKeys) {
       const rawIv = set.ivs[key];
-      if (rawIv === undefined) continue;
+      if (rawIv === undefined) {
+        continue;
+      }
       if (typeof rawIv !== "number" || !Number.isInteger(rawIv) || rawIv < 0 || rawIv > 31) {
         throw new Error(
           `Set ${setNumber}: IVs for ${statLabels[key]} must be an integer from 0 to 31; got ${String(rawIv)}.`,

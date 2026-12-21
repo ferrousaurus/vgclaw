@@ -466,7 +466,7 @@ test("realistic lowercase PokeAPI move response drives lookup backup end to end"
 test("default PokeAPI resolver validates, parses bounded details, and caches backup lookups through Redis", async () => {
   let fetches = 0;
   const store = new Map<string, string>();
-  const setCalls: Array<{ key: string; expiryMode: string; expirySeconds: number }> = [];
+  const setCalls: { key: string; expiryMode: string; expirySeconds: number }[] = [];
   const redis: HttpCacheRedis = {
     status: "ready",
     get: async (key) => store.get(key) ?? null,
@@ -478,7 +478,7 @@ test("default PokeAPI resolver validates, parses bounded details, and caches bac
   };
   const resolver = createDefaultPokeApiResolver({
     redis,
-    expirySeconds: 604800,
+    expirySeconds: 604_800,
     fetchImpl: (async () => {
       fetches += 1;
       return new Response(
@@ -515,7 +515,7 @@ test("default PokeAPI resolver validates, parses bounded details, and caches bac
   assert.equal(fetches, 1);
   assert.equal(setCalls.length, 1);
   assert.equal(setCalls[0]?.expiryMode, "EX");
-  assert.equal(setCalls[0]?.expirySeconds, 604800);
+  assert.equal(setCalls[0]?.expirySeconds, 604_800);
   assert.ok(setCalls[0]?.key.includes(":pokeapi:https://pokeapi.co/api/v2/move/999/"));
   assert.equal(store.size, 1);
   if (first.status === "ok") {
