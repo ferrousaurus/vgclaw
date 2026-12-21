@@ -1,0 +1,73 @@
+---
+ticket: VG-002
+title: "Validate the X-Model header against a server-side allowlist"
+---
+
+## Goal
+
+The server validates `X-Model` against a server-side allowlist seeded with
+`ENV.OPENROUTER_DEFAULT_MODEL`; an unlisted value returns HTTP 400 with
+`invalid_model` before any database write; a missing header falls back to the
+default model. Mirrors the approved spec
+`docs/specs/VG-002-model-header-allowlist.md` and the ticket's verification
+at `docs/tickets/02-model-header-allowlist.md:30-32`.
+
+## Current behavior
+
+As spec'd and verified 2026-12-21 in
+`docs/specs/VG-002-model-header-allowlist.md`: the server casts the
+client-controlled header straight into the adapter at
+`src/routes/api/chat.ts:96-98` and passes it to `openRouterText` at :100-101;
+the shipped client only ever sends `ENV.OPENROUTER_DEFAULT_MODEL`
+(`src/components/chat/ChatSession.tsx:113-118`); those two sites are the
+whole `X-Model` surface (grep verified); the model is read after the initial
+transcript save at `src/routes/api/chat.ts:82-94`.
+
+## Implementation steps
+
+1. **Add the allowlist and validation** in `src/routes/api/chat.ts`: a
+   server-side allowlist containing exactly `ENV.OPENROUTER_DEFAULT_MODEL`
+   (spec §6, decision D3). Validate the header value against it with zod.
+   The exact zod mechanism is the implementer's choice — the allowlist is
+   seeded from a runtime env var, so `z.string().refine` over a
+   `Set<string>` (or equivalent) is expected; a literal `z.enum` cannot
+   reference env values.
+2. **Reject before the first write.** Hoist the model resolution and
+   validation above the initial transcript save
+   (`src/routes/api/chat.ts:82-94`), so a rejected model costs no database
+   write. An unlisted value returns `jsonError(400, "invalid_model")`,
+   following the helper at `src/routes/api/chat.ts:22-26` and the naming
+   style of `invalid_chat_request` at :48. A missing header keeps the
+   existing `?? ENV.OPENROUTER_DEFAULT_MODEL` fallback. The `as` cast at
+   :96-98 disappears — the value reaches `openRouterText` only after
+   passing validation.
+3. **Add the focused test.** A new test proves the three outcomes: unlisted
+   `X-Model` returns HTTP 400 with `invalid_model`; a missing header uses
+   the default; a listed header is accepted. The route handler is inline at
+   `src/routes/api/chat.ts:31` with no test seam — extract the validation
+   into a small module and test it directly, or test the handler following
+   the pattern of `src/routes/api/status.test.ts`. No client change:
+   `src/components/chat/ChatSession.tsx` is untouched (spec resolves the
+   open point: the server alone enforces).
+4. **No stream-shape change.** This adds a pre-stream JSON rejection like
+   the existing `jsonError` responses; no event frames, persistence
+   callbacks, or client parser change (vgclaw-chat-streaming invariants,
+   restated in the spec's Constraints).
+
+## Verification
+
+- `pnpm exec tsx --test --tsconfig tsconfig.app.json <the new test file>` —
+  the `--tsconfig` flag is mandatory.
+- `pnpm lint` — source changed.
+- `pnpm build` — the chat pipeline file changed; SSE generator types break
+  silently (vgclaw-chat-streaming).
+- `pnpm exec oxfmt <changed files>`.
+
+## Rollback and risks
+
+- **Revert** is restoring `src/routes/api/chat.ts` and deleting the new test
+  file. No schema, no migrations, no client code.
+- **Risk: allowlist drift.** The allowlist is one constant; extending it is a
+  one-line edit plus a test update.
+- **Follow-ups:** multi-model support or a model picker would be new tickets,
+  never additions here (one ticket, one problem).
