@@ -69,3 +69,48 @@ enforced by `src/lib/teams/roster.ts:73-95`).
 - **Follow-ups:** VG-024 (friendly placeholder copy for failed selects)
   runs after this ticket; VG-021 fixes the same slug class on the advisor's
   fallback path.
+
+## Completion log
+
+Date: 2026-12-21. Executed in the `VG-003-pokeapi-species-slug-mismatch`
+worktree.
+
+### What changed
+
+- `src/lib/teams/champions-species.ts`: `getPokemonApiId` now derives the
+  PokeAPI slug from `species.name` for every species, using the existing
+  lowercase, strip-punctuation, hyphenate-spaces rule. The early return for
+  non-regional species is gone. The Paldean Tauros `breed` suffix rule is
+  unchanged. `getChampionsSpeciesOptions`, both select components, and all
+  roster identifier code are untouched.
+- `src/lib/teams/champions-species.test.ts`: new regression test. It checks
+  the nine punctuation-named dex ids (Mr. Mime, Nidoran-F, Nidoran-M, Ho-Oh,
+  Zygarde-10%, Type: Null, Jangmo-o, Hakamo-o, Kommo-o), the plain controls
+  `pikachu` and `flabebe`, and the Paldean Tauros breed suffix
+  (`taurospaldeacombat` → `tauros-paldea-combat-breed`).
+- `docs/tickets/03-pokeapi-species-slug-mismatch.md`: status moved from
+  `defined` to `in-progress`, then to `completed`. Line references to
+  `champions-species.ts` were refreshed after the two removed lines shifted
+  the function to lines 21-29 and the derivation to lines 23-26.
+
+### Deviations
+
+None in behavior or scope. No exception table was added. All dex names in
+the known class derive the expected PokeAPI slug.
+
+### Verification evidence
+
+All commands ran in the worktree directory.
+
+| Command | Exit status |
+| --- | --- |
+| `pnpm install` | 0 |
+| `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/teams/champions-species.test.ts src/components/PokemonMoveSelect.test.tsx src/components/PokemonAbilitySelect.test.tsx src/lib/pokeapi/bridge.test.ts` | 0 (19 tests passed, 0 failed) |
+| `pnpm lint` | 0 |
+| `pnpm exec oxfmt src/lib/teams/champions-species.ts src/lib/teams/champions-species.test.ts` | 0 |
+
+### Pending manual check
+
+Not run by this lane. The developer should open the move select for
+Nidoran♀ in a running app and confirm the options load. This needs the
+Aspire stack or `pnpm vite:dev` (see `AGENTS.md`).

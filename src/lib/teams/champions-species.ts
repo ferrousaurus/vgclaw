@@ -20,8 +20,6 @@ export function getChampionsSpeciesOptions({ pokemon_entries }: PokedexDetail) {
 
 export function getPokemonApiId(id: string) {
   const species = dex.species.get(id);
-  if (!isChampionsRegionalForm(species)) return id;
-
   const name = species.name
     .toLowerCase()
     .replace(/[^a-z0-9 -]/g, "")
