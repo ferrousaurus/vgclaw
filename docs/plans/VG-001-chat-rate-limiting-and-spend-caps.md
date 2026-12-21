@@ -23,9 +23,11 @@ rate-limiting code exists in `src/`; no caps store exists
 promotion only (`src/lib/admin/server.ts:20-76`); the adapter normalizes
 per-request usage and cost into `TokenUsage`
 (`node_modules/@tanstack/ai-openrouter/dist/esm/usage.d.ts:25-27`,
-`adapters/cost.d.ts:12-16`) and the engine exposes an `addUsage` hook
-(`node_modules/@tanstack/ai/dist/esm/types.d.ts:1453`), but nothing in
-`src/` consumes usage.
+`adapters/cost.d.ts:12-16`) and the engine reports per-request usage to a
+middleware `onUsage` hook (corrected 2026-12-21: this plan first cited an
+`addUsage` option at `node_modules/@tanstack/ai/dist/esm/types.d.ts:1453`,
+which is `TextCompactOptions.addUsage`, a compaction option), but nothing
+in `src/` consumed usage.
 
 ## Implementation steps
 
@@ -58,8 +60,8 @@ per-request usage and cost into `TokenUsage`
    429 `{"error":"daily_spend_cap"}` plus `Retry-After` until reset; map
    `LimiterUnavailable` to 503 `{"error":"limiter_unavailable"}`. Wrap the
    stream so the concurrency `DECR` always runs. Hook the engine's
-   `addUsage` to accumulate each request's reported cost (unreported counts
-   as $0) into the daily counter.
+   middleware `onUsage` to accumulate each request's reported cost
+   (unreported counts as $0) into the daily counter.
 5. **Admin functions.** In `src/lib/admin/server.ts`, add
    `getUserChatCaps` and `setUserChatCaps` as `createServerFn` handlers
    gated by `requireAdmin` (:9-18), following the `approveUser` (:56) and
