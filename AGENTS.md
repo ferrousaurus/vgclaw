@@ -5,6 +5,7 @@
 ## Development
 
 - Use pnpm 12. `pnpm install` puts package skills in `.agents/skills/`; `skills-lock.json` tracks additional skills. Load the matching skill before working in its area.
+- Executing a plan from `docs/plans/` runs in a dedicated OpenCode worktree (`opencode.worktree_create` + `opencode.session.move`, one per ticket). Use the native worktree tools, not the oh-my-opencode-slim `.slim/worktrees` git protocol; `vgclaw-executing-plan` has the details.
 - `pnpm dev` needs a container runtime and the Aspire preview pinned in `mise.toml`. Aspire starts Postgres and Redis, runs `drizzle-kit generate` then `migrate`, and only then starts Vite on port `5173`. The CLI generates `.aspire/`, which `apphost.mts` imports.
 - `pnpm vite:dev` skips Aspire; supply Postgres, Redis, and the env vars Aspire normally injects (`DATABASE_URL`, `REDIS_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`). Even with `pnpm dev`, supply `@required` `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` (`.env.schema`, `README.md`), plus `OPENROUTER_API_KEY` for chat.
 - After changing `src/lib/db/schema.ts`, check for a new `drizzle/` folder on the next `pnpm dev` and commit `migration.sql` and `snapshot.json` together. Standalone `pnpm db:generate` still requires `DATABASE_URL` because `drizzle.config.ts` reads `process.env.DATABASE_URL` on load.
