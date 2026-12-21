@@ -9,7 +9,7 @@ urgency: 5
 effort: L
 status: defined
 files:
-  - src/routes/api/chat.ts:96-98
+  - src/routes/api/chat.ts:89-93
   - src/components/chat/ChatSession.tsx:113-118
   - src/lib/db/schema.ts:18-37
   - src/lib/admin/server.ts:9-18
@@ -22,7 +22,7 @@ dependencies: []
 
 ## Description
 
-Chat runs on one deployment-wide model today. The client always sends `ENV.OPENROUTER_DEFAULT_MODEL` in the `X-Model` header (`src/components/chat/ChatSession.tsx:113-118`), and the server passes that value to `openRouterText` after only an `as` cast (`src/routes/api/chat.ts:96-98`). No table stores models, and the `user` table has no model relation (`src/lib/db/schema.ts:18-37`). Users cannot choose a model, and admins cannot control which models a user bills to the shared OpenRouter key. VG-002 files the trust gap in that header; this ticket replaces the header with a per-user model stored in Postgres.
+Chat runs on one deployment-wide model today. The client always sends `ENV.OPENROUTER_DEFAULT_MODEL` in the `X-Model` header (`src/components/chat/ChatSession.tsx:113-118`), and the server passed that value to `openRouterText` after only an `as` cast, until VG-002 replaced the cast with allowlist validation (`src/routes/api/chat.ts:89-93`). No table stores models, and the `user` table has no model relation (`src/lib/db/schema.ts:18-37`). Users cannot choose a model, and admins cannot control which models a user bills to the shared OpenRouter key. VG-002 files the trust gap in that header; this ticket replaces the header with a per-user model stored in Postgres.
 
 The end state adds three pieces to the database: a model catalog table, per-user grants, and a per-user selection. The catalog stores the OpenRouter model identifier (the string `openRouterText` takes), a display name, and an availability flag. Grants record which models each user may use; the selection records which of those the user has chosen. On every request, `/api/chat` resolves the caller's model from these tables and never trusts client input for it, following the fresh-database-read principle of `getAccountAccess` (`src/lib/account-access.ts:28-38`). A user with no selection keeps today's behavior and chats on `ENV.OPENROUTER_DEFAULT_MODEL` (`.env.schema:10-11`).
 
@@ -55,7 +55,7 @@ This ticket closes the VG-002 hole by deleting the header path entirely: the per
 
 ## Evidence
 
-- `src/routes/api/chat.ts:96-98` — `const model = (request.headers.get("X-Model") ?? ENV.OPENROUTER_DEFAULT_MODEL) as ...` with no validation.
+- `src/routes/api/chat.ts:89-93` — VG-002 replaced the old `as` cast (at `:96-98` before that lane merged) with `resolveChatModel` allowlist validation returning HTTP 400 `invalid_model` for unlisted values; this ticket replaces the header path entirely.
 - `src/components/chat/ChatSession.tsx:113-118` — the only client sender of `X-Model` (grep-verified across `src/`).
 - `src/lib/db/schema.ts:18-37` — the `user` table has no model column or relation; the schema defines no model table (full-file read).
 - `src/lib/admin/server.ts:9-18` — the `requireAdmin` gate the new admin functions should reuse.
