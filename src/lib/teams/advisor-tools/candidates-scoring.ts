@@ -74,9 +74,10 @@ function scoreDefensiveGaps(
   let defensiveGapBonus = 0;
   const defensiveEvidence: string[] = [];
   const tradeoffWeaknesses: string[] = [];
+  const primaryGapTypeSet = new Set(primaryGapTypes);
   for (const gapType of defensiveGapTypes) {
     const multiplier = candidateDefense[gapType] ?? 1;
-    const isPrimary = primaryGapTypes.includes(gapType);
+    const isPrimary = primaryGapTypeSet.has(gapType);
     if (multiplier === 0) {
       defensiveGapBonus += isPrimary ? 3 : 2;
       defensiveEvidence.push(`Immune to ${gapType} by type chart.`);
@@ -99,11 +100,12 @@ function scoreOffensiveGaps(
 ) {
   let offensiveGapBonus = 0;
   const offensiveEvidence: { defendingType: string; moves: string[] }[] = [];
+  const primaryGapTypeSet = new Set(primaryGapTypes);
   if (candidateMoveTypes.length > 0) {
     const candidateOffense = getOffensiveMultipliers(candidateMoveTypes).byType;
     for (const gapType of offensiveGapTypes) {
       if ((candidateOffense[gapType] ?? 1) > 1) {
-        const isPrimary = primaryGapTypes.includes(gapType);
+        const isPrimary = primaryGapTypeSet.has(gapType);
         offensiveGapBonus += isPrimary ? 2 : 1;
         offensiveEvidence.push({
           defendingType: gapType,
@@ -224,9 +226,10 @@ function scoreCandidate(
     roleReview = roleResult;
     roleBonus = 3;
   }
+  const candidateTypeSet = new Set(candidate.entry.types);
   const typeOverlap =
     context.wantedTypes.length > 0
-      ? context.wantedTypes.filter((wanted) => candidate.entry.types.includes(wanted))
+      ? context.wantedTypes.filter((wanted) => candidateTypeSet.has(wanted))
       : [];
   if (context.wantedTypes.length > 0 && typeOverlap.length === 0) {
     return { kind: "excluded" };

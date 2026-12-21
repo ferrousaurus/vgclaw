@@ -30,6 +30,14 @@ type MatchCollectionContext = {
 
 function collectSpeciesMatches(context: MatchCollectionContext) {
   const { nameMatches, types, learnsMove, abilityFilter, requestedTag, matched } = context;
+  const regulationsByAssetKey =
+    requestedTag === null
+      ? null
+      : new Map(
+          Object.entries(pokemonByKey).map(
+            ([assetKey, entry]) => [assetKey, new Set(entry.regulations)] as const,
+          ),
+        );
   for (const [assetKey, entry] of Object.entries(pokemonByKey)) {
     if (!nameMatches(assetKey)) {
       continue;
@@ -43,7 +51,10 @@ function collectSpeciesMatches(context: MatchCollectionContext) {
     if (abilityFilter !== null && !entry.abilities.includes(abilityFilter.canonicalName)) {
       continue;
     }
-    if (requestedTag !== null && !(entry.regulations ?? []).includes(requestedTag)) {
+    if (
+      requestedTag !== null &&
+      !(regulationsByAssetKey?.get(assetKey)?.has(requestedTag) ?? false)
+    ) {
       continue;
     }
     const dexId =
@@ -70,11 +81,12 @@ function collectSpeciesMatches(context: MatchCollectionContext) {
 
 function collectMoveMatches(context: MatchCollectionContext) {
   const { nameMatches, types, category, requestedTag, matched } = context;
+  const typeSet = types === undefined ? null : new Set(types);
   for (const [name, entry] of Object.entries(movesByKey)) {
     if (!nameMatches(name)) {
       continue;
     }
-    if (types !== undefined && !types.includes(entry.type)) {
+    if (typeSet !== null && !typeSet.has(entry.type)) {
       continue;
     }
     if (category !== undefined && entry.category !== category) {
@@ -122,11 +134,19 @@ function collectAbilityMatches(context: MatchCollectionContext) {
 
 function collectItemMatches(context: MatchCollectionContext) {
   const { nameMatches, requestedTag, matched } = context;
+  const regulationsByName =
+    requestedTag === null
+      ? null
+      : new Map(
+          Object.entries(itemsByKey).map(
+            ([name, entry]) => [name, new Set(entry.regulations)] as const,
+          ),
+        );
   for (const [name, entry] of Object.entries(itemsByKey)) {
     if (!nameMatches(name)) {
       continue;
     }
-    if (requestedTag !== null && !(entry.regulations ?? []).includes(requestedTag)) {
+    if (requestedTag !== null && !(regulationsByName?.get(name)?.has(requestedTag) ?? false)) {
       continue;
     }
     matched.push({

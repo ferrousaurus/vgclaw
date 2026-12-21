@@ -21,10 +21,11 @@ export default function PokemonSelect({ excludedSpecies = [], ...props }: Pokemo
     return <Select {...props} data={[]} placeholder={`Error: ${error}`} />;
   }
 
+  const excludedSpeciesSet = new Set(excludedSpecies);
   return (
     <Select
       {...props}
-      data={data.filter(({ baseSpecies }) => !excludedSpecies.includes(baseSpecies))}
+      data={data.filter(({ baseSpecies }) => !excludedSpeciesSet.has(baseSpecies))}
     />
   );
 }

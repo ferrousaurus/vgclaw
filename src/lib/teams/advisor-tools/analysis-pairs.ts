@@ -163,8 +163,11 @@ export function buildArchetypeHypotheses(members: ResolvedMember[]) {
         "Speed estimates assume level 50 and fixed 31 IVs; verify set direction and opponent speed tiers.",
     });
   }
-  const tailwind = members.filter((member) =>
-    baseEvidence(member, "speed_control").includes("Tailwind"),
+  const speedControlEvidence = new Map(
+    members.map((member) => [member, new Set(baseEvidence(member, "speed_control"))] as const),
+  );
+  const tailwind = members.filter(
+    (member) => speedControlEvidence.get(member)?.has("Tailwind") ?? false,
   );
   if (tailwind.length > 0) {
     hypotheses.push({
@@ -247,8 +250,11 @@ export function buildWinConditions(members: ResolvedMember[]) {
       caveat: "Hypothesis from confirmed move only; speed interactions are not simulated.",
     });
   }
-  const tailwind = members.filter((member) =>
-    baseEvidence(member, "speed_control").includes("Tailwind"),
+  const speedControlEvidence = new Map(
+    members.map((member) => [member, new Set(baseEvidence(member, "speed_control"))] as const),
+  );
+  const tailwind = members.filter(
+    (member) => speedControlEvidence.get(member)?.has("Tailwind") ?? false,
   );
   if (tailwind.length > 0) {
     conditions.push({

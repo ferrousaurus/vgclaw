@@ -39,8 +39,9 @@ export default function SpeciesSpriteSelect({
     select: getChampionsSpeciesOptions,
   });
 
+  const excludedSpeciesSet = new Set(excludedSpecies);
   const availableSpecies = data
-    ? data.filter(({ baseSpecies }) => !excludedSpecies.includes(baseSpecies))
+    ? data.filter(({ baseSpecies }) => !excludedSpeciesSet.has(baseSpecies))
     : [];
   const normalizedQuery = speciesSearch.trim().toLowerCase();
   const filteredSpecies = normalizedQuery

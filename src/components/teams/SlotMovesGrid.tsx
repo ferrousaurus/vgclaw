@@ -39,8 +39,11 @@ export default function SlotMovesGrid({
           searchable
           onChange={(id) => {
             onUpdateSlot((current) => {
-              if (id !== null && getOtherMoveIds(current.moves, moveIndex).includes(id)) {
-                return current;
+              if (id !== null) {
+                const otherMoveIds = new Set(getOtherMoveIds(current.moves, moveIndex));
+                if (otherMoveIds.has(id)) {
+                  return current;
+                }
               }
               const moves: typeof current.moves = [...current.moves];
               moves[moveIndex] = id === null ? null : { id };

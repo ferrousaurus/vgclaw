@@ -293,8 +293,19 @@ function collectCandidatePool(requestedTag: string | null, existingBaseSpecies: 
     outsideRequestedRegulation: 0,
     gapMismatch: 0,
   };
+  const regulationsByAssetKey =
+    requestedTag === null
+      ? null
+      : new Map(
+          Object.entries(pokemonByKey).map(
+            ([assetKey, entry]) => [assetKey, new Set(entry.regulations)] as const,
+          ),
+        );
   for (const [assetKey, entry] of Object.entries(pokemonByKey)) {
-    if (requestedTag !== null && !(entry.regulations ?? []).includes(requestedTag)) {
+    if (
+      requestedTag !== null &&
+      !(regulationsByAssetKey?.get(assetKey)?.has(requestedTag) ?? false)
+    ) {
       filteredOut.outsideRequestedRegulation += 1;
       continue;
     }

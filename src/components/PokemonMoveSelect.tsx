@@ -65,6 +65,7 @@ export default function PokemonMoveSelect({
     );
   }
 
-  const available = data.filter(({ value }) => !excludedMoveIds.includes(value));
+  const excludedMoveIdSet = new Set(excludedMoveIds);
+  const available = data.filter(({ value }) => !excludedMoveIdSet.has(value));
   return <Select {...props} data={withSelectedMove(available, selected)} />;
 }
