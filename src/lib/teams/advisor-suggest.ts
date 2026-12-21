@@ -42,26 +42,23 @@ const warningListSchema = z.array(changeMessageSchema).max(16);
 
 /** Version 1 groups (commit 85706ee) stay parseable for saved chat history, read-only. */
 const suggestionGroupV1Schema = z
-  .object({
+  .strictObject({
     version: z.literal(1),
     status: z.literal("ready"),
     slot: z.number().int().min(1).max(6),
     base: advisorContextSchema,
     options: z
       .array(
-        z
-          .object({
-            label: z.string().trim().min(1).max(240),
-            afterSlot: rosterSlotSchema,
-            changes: changeListSchema,
-            warnings: warningListSchema,
-          })
-          .strict(),
+        z.strictObject({
+          label: z.string().trim().min(1).max(240),
+          afterSlot: rosterSlotSchema,
+          changes: changeListSchema,
+          warnings: warningListSchema,
+        }),
       )
       .min(1)
       .max(3),
   })
-  .strict()
   .superRefine((group, context) => {
     for (const [index, option] of group.options.entries()) {
       const roster: Roster = [...group.base.roster];
@@ -77,28 +74,25 @@ const suggestionGroupV1Schema = z
   });
 
 export const suggestionGroupV2Schema = z
-  .object({
+  .strictObject({
     version: z.literal(2),
     status: z.literal("ready"),
     slot: z.number().int().min(1).max(6),
     base: advisorContextSchema,
     options: z
       .array(
-        z
-          .object({
-            label: z.string().trim().min(1).max(240),
-            effects: z.array(suggestionEffectSchema).min(1).max(32),
-            slotReset: z.boolean(),
-            afterSlot: rosterSlotSchema,
-            changes: changeListSchema,
-            warnings: warningListSchema,
-          })
-          .strict(),
+        z.strictObject({
+          label: z.string().trim().min(1).max(240),
+          effects: z.array(suggestionEffectSchema).min(1).max(32),
+          slotReset: z.boolean(),
+          afterSlot: rosterSlotSchema,
+          changes: changeListSchema,
+          warnings: warningListSchema,
+        }),
       )
       .min(1)
       .max(3),
   })
-  .strict()
   .superRefine((group, context) => {
     for (const [optionIndex, option] of group.options.entries()) {
       const baseSlot = group.base.roster[group.slot - 1] ?? null;

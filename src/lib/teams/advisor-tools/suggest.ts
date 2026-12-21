@@ -30,31 +30,25 @@ import {
   type LegalityIssue,
 } from "#vgclaw/lib/teams/advisor-tools/roster-inspection.ts";
 
-export const suggestTeamChangeInputSchema = z
-  .object({
-    slot: z.number().int().min(1).max(6),
-    options: z
-      .array(
-        z
-          .object({
-            label: z.string().trim().min(1).max(240),
-            patch: rosterPatchSchema,
-          })
-          .strict(),
-      )
-      .min(1)
-      .max(3),
-  })
-  .strict();
+export const suggestTeamChangeInputSchema = z.strictObject({
+  slot: z.number().int().min(1).max(6),
+  options: z
+    .array(
+      z.strictObject({
+        label: z.string().trim().min(1).max(240),
+        patch: rosterPatchSchema,
+      }),
+    )
+    .min(1)
+    .max(3),
+});
 export type SuggestTeamChangeInput = z.infer<typeof suggestTeamChangeInputSchema>;
 
-export const suggestRejectedSchema = z
-  .object({
-    version: z.literal(1),
-    status: z.literal("rejected"),
-    message: z.string().trim().min(1),
-  })
-  .strict();
+export const suggestRejectedSchema = z.strictObject({
+  version: z.literal(1),
+  status: z.literal("rejected"),
+  message: z.string().trim().min(1),
+});
 export type SuggestRejected = z.infer<typeof suggestRejectedSchema>;
 export const suggestOutputSchema = z.union([suggestionGroupSchema, suggestRejectedSchema]);
 export type SuggestOutput = z.infer<typeof suggestOutputSchema>;

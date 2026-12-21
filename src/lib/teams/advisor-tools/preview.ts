@@ -25,12 +25,10 @@ import {
   groupOffensive,
 } from "#vgclaw/lib/teams/advisor-tools/type-matchups.ts";
 
-export const previewTeamChangeInputSchema = z
-  .object({
-    slot: z.number().int().min(1).max(6),
-    patch: rosterPatchSchema,
-  })
-  .strict();
+export const previewTeamChangeInputSchema = z.strictObject({
+  slot: z.number().int().min(1).max(6),
+  patch: rosterPatchSchema,
+});
 export type PreviewTeamChangeInput = z.infer<typeof previewTeamChangeInputSchema>;
 
 function reject(

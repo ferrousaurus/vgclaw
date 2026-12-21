@@ -15,13 +15,11 @@ type MessagePart = UIMessage["parts"][number];
 type ToolCallPart = Extract<MessagePart, { type: "tool-call" }>;
 type ToolResultPart = Extract<MessagePart, { type: "tool-result" }>;
 
-const rejectedSuggestionSchema = z
-  .object({
-    version: z.literal(1),
-    status: z.literal("rejected"),
-    message: z.string().trim().min(1),
-  })
-  .strict();
+const rejectedSuggestionSchema = z.strictObject({
+  version: z.literal(1),
+  status: z.literal("rejected"),
+  message: z.string().trim().min(1),
+});
 
 export type ParsedSuggestionOutput =
   | { kind: "ready"; group: SuggestionGroup }

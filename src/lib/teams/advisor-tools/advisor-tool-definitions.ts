@@ -93,48 +93,45 @@ export function createLookupToolDefinition(
       "Exact lookups accept local names/Dex ids or strict PokeAPI resource URLs; unknown move/ability/item references may use bounded PokeAPI backup details, while species stay package-only. Unknown references are reported as unknown or not in the reference dataset. " +
       "Search mode accepts optional query plus kind, known type filter (species/move), move category, species learnsMove/ability filters, and optional regulation tag; unknown filters are reported and never guessed. " +
       "Package data records no historical regulation tags; membership and current regulation validity are always unknown. Read-only.",
-    inputSchema: z
-      .object({
-        query: z.string().min(1).max(300).optional().meta({
-          description: "Exact name/Dex id/PokeAPI URL, or optional search text in search mode",
-        }),
-        kind: z
-          .enum(["species", "move", "ability", "item"])
-          .optional()
-          .meta({ description: "Resource kind; optional for exact ambiguity checks" }),
-        regulation: z.string().max(80).optional().meta({
-          description:
-            "Optional regulation tag; package data records no tags, so tags yield unknown",
-        }),
-        types: z
-          .array(z.string().max(30))
-          .min(1)
-          .max(2)
-          .optional()
-          .meta({ description: "Search filter: known type(s) for species (all) or moves (any)" }),
-        category: z
-          .enum(["Physical", "Special", "Status"])
-          .optional()
-          .meta({ description: "Search filter: move category (move kind only)" }),
-        learnsMove: z
-          .string()
-          .max(120)
-          .optional()
-          .meta({ description: "Search filter: species that can learn this reference move" }),
-        ability: z
-          .string()
-          .max(400)
-          .optional()
-          .meta({ description: "Search filter: species with this reference ability" }),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(20)
-          .optional()
-          .meta({ description: "Search result limit (1-20, default 10)" }),
-      })
-      .strict(),
+    inputSchema: z.strictObject({
+      query: z.string().min(1).max(300).optional().meta({
+        description: "Exact name/Dex id/PokeAPI URL, or optional search text in search mode",
+      }),
+      kind: z
+        .enum(["species", "move", "ability", "item"])
+        .optional()
+        .meta({ description: "Resource kind; optional for exact ambiguity checks" }),
+      regulation: z.string().max(80).optional().meta({
+        description: "Optional regulation tag; package data records no tags, so tags yield unknown",
+      }),
+      types: z
+        .array(z.string().max(30))
+        .min(1)
+        .max(2)
+        .optional()
+        .meta({ description: "Search filter: known type(s) for species (all) or moves (any)" }),
+      category: z
+        .enum(["Physical", "Special", "Status"])
+        .optional()
+        .meta({ description: "Search filter: move category (move kind only)" }),
+      learnsMove: z
+        .string()
+        .max(120)
+        .optional()
+        .meta({ description: "Search filter: species that can learn this reference move" }),
+      ability: z
+        .string()
+        .max(400)
+        .optional()
+        .meta({ description: "Search filter: species with this reference ability" }),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(20)
+        .optional()
+        .meta({ description: "Search result limit (1-20, default 10)" }),
+    }),
     outputSchema: lookupOutputSchema,
   });
   return { definition, outputSchema: lookupOutputSchema };
@@ -178,14 +175,12 @@ export function createLegalityToolDefinition(
       "Checks species/move/ability/item references, learnsets, abilities, Mega Stone compatibility, duplicate base species/items/moves, and the 32-per-stat / 66-total stat-point budget. " +
       "Partial sets are allowed and reported as incomplete; unresolved references are reported as unknown. " +
       "Does not write changes and does not establish current regulation legality; package data records no historical regulation tags.",
-    inputSchema: z
-      .object({
-        regulation: z.string().max(80).optional().meta({
-          description:
-            "Optional regulation tag; package data records no tags, so tags yield unknown membership",
-        }),
-      })
-      .strict(),
+    inputSchema: z.strictObject({
+      regulation: z.string().max(80).optional().meta({
+        description:
+          "Optional regulation tag; package data records no tags, so tags yield unknown membership",
+      }),
+    }),
     outputSchema: legalityOutputSchema,
   });
   return { definition, outputSchema: legalityOutputSchema };
@@ -220,18 +215,16 @@ export function createTypeMatchupsToolDefinition(metaSchema: MetaSchema) {
       "Compute deterministic Pokémon Champions type-chart matchups. With no arguments, analyze the server-bound current roster: per-member defensive profiles, ability immunities, confirmed damaging move coverage, and unknowns. " +
       "With species or 1-2 types (and optional up to 8 moves/ability), compute that specific matchup profile. Missing chart entries default to neutral 1x; no attacks/unknown types are reported as unknown coverage rather than neutral. " +
       "Type-chart and ability immunities are listed separately with caveats. Read-only.",
-    inputSchema: z
-      .object({
-        species: z.string().max(200).optional(),
-        types: z.array(z.string().max(30)).min(1).max(2).optional(),
-        moves: z
-          .array(z.string().max(400))
-          .max(8)
-          .optional()
-          .meta({ description: "Optional move names/URLs for per-move offensive profiles" }),
-        ability: z.string().max(400).optional(),
-      })
-      .strict(),
+    inputSchema: z.strictObject({
+      species: z.string().max(200).optional(),
+      types: z.array(z.string().max(30)).min(1).max(2).optional(),
+      moves: z
+        .array(z.string().max(400))
+        .max(8)
+        .optional()
+        .meta({ description: "Optional move names/URLs for per-move offensive profiles" }),
+      ability: z.string().max(400).optional(),
+    }),
     outputSchema: typeMatchupsOutputSchema,
   });
   return { definition, outputSchema: typeMatchupsOutputSchema };
@@ -272,17 +265,15 @@ export function createMetagameToolDefinition(metaSchema: MetaSchema) {
       "Returns structured unavailable when the source cannot be fetched or parsed; never fabricates a static proxy. " +
       "Singles returns unavailable instead of reusing doubles usage. Read-only. " +
       "This tool returns top-species usage rows only; it does not provide common sets, items, moves, teammates, or threat matchup calculations.",
-    inputSchema: z
-      .object({
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(20)
-          .optional()
-          .meta({ description: "Maximum usage rows (default 10, max 20)" }),
-      })
-      .strict(),
+    inputSchema: z.strictObject({
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(20)
+        .optional()
+        .meta({ description: "Maximum usage rows (default 10, max 20)" }),
+    }),
     outputSchema: metagameOutputSchema,
   });
   return { definition, outputSchema: metagameOutputSchema };
@@ -318,7 +309,7 @@ export function createAnalysisToolDefinition(metaSchema: MetaSchema) {
       "Returns role hypotheses, speed tiers, archetype hypotheses, pair evidence, win-condition hypotheses, and gaps. " +
       "Doubles runs guarded bring-four analysis only when at least 4 slots are populated; singles reports hazards/pivots/status instead. " +
       "No battle simulation or computed damage; unknown/partial references are reported explicitly. Read-only.",
-    inputSchema: z.object({}).strict(),
+    inputSchema: z.strictObject({}),
     outputSchema: analysisOutputSchema,
   });
   return { definition, outputSchema: analysisOutputSchema };
@@ -344,29 +335,27 @@ export function createCandidatesToolDefinition(metaSchema: MetaSchema) {
       "Return a shortlist of at most 3 species-only candidates from the package reference dataset matching a requested role, type, or gap for one roster slot. " +
       "Scoring is transparent and includes trade-offs; excludes duplicate base species and does not invent historical regulation membership (package data records no regulation tags). " +
       "Does not generate a full moveset, item, ability, or SP spread; the model explains the choices. Unknown regulation tags yield unknown, not valid. Read-only.",
-    inputSchema: z
-      .object({
-        slot: z
-          .number()
-          .int()
-          .min(1)
-          .max(6)
-          .meta({ description: "Roster slot 1-6 being filled or replaced" }),
-        role: z
-          .string()
-          .max(120)
-          .optional()
-          .meta({ description: "Role keyword or exact reference move/ability name" }),
-        types: z.array(z.string().max(30)).min(1).max(2).optional(),
-        gap: z
-          .string()
-          .max(200)
-          .optional()
-          .meta({ description: "Free-text gap such as Ground weakness; type names are parsed" }),
-        regulation: z.string().max(80).optional(),
-        limit: z.number().int().min(1).max(3).optional(),
-      })
-      .strict(),
+    inputSchema: z.strictObject({
+      slot: z
+        .number()
+        .int()
+        .min(1)
+        .max(6)
+        .meta({ description: "Roster slot 1-6 being filled or replaced" }),
+      role: z
+        .string()
+        .max(120)
+        .optional()
+        .meta({ description: "Role keyword or exact reference move/ability name" }),
+      types: z.array(z.string().max(30)).min(1).max(2).optional(),
+      gap: z
+        .string()
+        .max(200)
+        .optional()
+        .meta({ description: "Free-text gap such as Ground weakness; type names are parsed" }),
+      regulation: z.string().max(80).optional(),
+      limit: z.number().int().min(1).max(3).optional(),
+    }),
     outputSchema: candidatesOutputSchema,
   });
   return { definition, outputSchema: candidatesOutputSchema };

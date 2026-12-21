@@ -26,46 +26,38 @@ export function moveNumberFromField(field: string): number {
 
 // --- Machine-checkable change records ----------------------------------------
 
-const effectReferenceSchema = z.object({ id: z.string().min(1).max(256) }).strict();
+const effectReferenceSchema = z.strictObject({ id: z.string().min(1).max(256) });
 
-const speciesEffectSchema = z
-  .object({
-    field: z.literal("species"),
-    before: z.string().min(1).max(256).nullable(),
-    after: z.string().min(1).max(256),
-  })
-  .strict();
+const speciesEffectSchema = z.strictObject({
+  field: z.literal("species"),
+  before: z.string().min(1).max(256).nullable(),
+  after: z.string().min(1).max(256),
+});
 
-const referenceEffectSchema = z
-  .object({
-    field: z.enum(["ability", "item", "moves[1]", "moves[2]", "moves[3]", "moves[4]"]),
-    before: effectReferenceSchema.nullable(),
-    after: effectReferenceSchema.nullable(),
-  })
-  .strict();
+const referenceEffectSchema = z.strictObject({
+  field: z.enum(["ability", "item", "moves[1]", "moves[2]", "moves[3]", "moves[4]"]),
+  before: effectReferenceSchema.nullable(),
+  after: effectReferenceSchema.nullable(),
+});
 
-const natureEffectSchema = z
-  .object({
-    field: z.literal("nature"),
-    before: z.string().min(1).max(32),
-    after: z.string().min(1).max(32),
-  })
-  .strict();
+const natureEffectSchema = z.strictObject({
+  field: z.literal("nature"),
+  before: z.string().min(1).max(32),
+  after: z.string().min(1).max(32),
+});
 
-const pointsEffectSchema = z
-  .object({
-    field: z.enum([
-      "points.hp",
-      "points.atk",
-      "points.def",
-      "points.spa",
-      "points.spd",
-      "points.spe",
-    ]),
-    before: z.number().int().min(0).max(32),
-    after: z.number().int().min(0).max(32),
-  })
-  .strict();
+const pointsEffectSchema = z.strictObject({
+  field: z.enum([
+    "points.hp",
+    "points.atk",
+    "points.def",
+    "points.spa",
+    "points.spd",
+    "points.spe",
+  ]),
+  before: z.number().int().min(0).max(32),
+  after: z.number().int().min(0).max(32),
+});
 
 export const suggestionEffectSchema = z.union([
   speciesEffectSchema,

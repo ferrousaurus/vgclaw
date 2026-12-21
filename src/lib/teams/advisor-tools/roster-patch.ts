@@ -12,22 +12,18 @@ import {
   type ResolvedReference,
 } from "#vgclaw/lib/teams/advisor-tools/roster-patch-resolution.ts";
 
-export const pointPatchSchema = z
-  .object({
-    hp: z.number().int().min(0).max(32).optional(),
-    atk: z.number().int().min(0).max(32).optional(),
-    def: z.number().int().min(0).max(32).optional(),
-    spa: z.number().int().min(0).max(32).optional(),
-    spd: z.number().int().min(0).max(32).optional(),
-    spe: z.number().int().min(0).max(32).optional(),
-  })
-  .strict();
-export const movePatchSchema = z
-  .object({
-    index: z.number().int().min(1).max(4),
-    id: z.string().min(1).max(400).nullable(),
-  })
-  .strict();
+export const pointPatchSchema = z.strictObject({
+  hp: z.number().int().min(0).max(32).optional(),
+  atk: z.number().int().min(0).max(32).optional(),
+  def: z.number().int().min(0).max(32).optional(),
+  spa: z.number().int().min(0).max(32).optional(),
+  spd: z.number().int().min(0).max(32).optional(),
+  spe: z.number().int().min(0).max(32).optional(),
+});
+export const movePatchSchema = z.strictObject({
+  index: z.number().int().min(1).max(4),
+  id: z.string().min(1).max(400).nullable(),
+});
 const moveReferenceSchema = z.string().min(1).max(400).nullable();
 export const movesPatchSchema = z.tuple([
   moveReferenceSchema,
@@ -36,7 +32,7 @@ export const movesPatchSchema = z.tuple([
   moveReferenceSchema,
 ]);
 export const rosterPatchSchema = z
-  .object({
+  .strictObject({
     species: z.string().min(1).max(200).optional(),
     ability: z.string().min(1).max(400).nullable().optional(),
     move: movePatchSchema.optional(),
@@ -45,7 +41,6 @@ export const rosterPatchSchema = z
     nature: z.string().min(1).max(80).optional(),
     points: pointPatchSchema.optional(),
   })
-  .strict()
   .superRefine((patch, context) => {
     if (patch.move !== undefined && patch.moves !== undefined) {
       context.addIssue({
