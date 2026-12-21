@@ -57,6 +57,44 @@ function isSearchRequest(input: LookupBattleDataInput): boolean {
   );
 }
 
+function lookupRegulationCheck(
+  match: { kind: LookupKind; resolution: unknown },
+  regulation: string | undefined,
+) {
+  if (match.kind === "species") {
+    return checkRegulation(
+      (match.resolution as Extract<ReturnType<typeof resolveSpecies>, { status: "ok" }>).entry
+        .regulations,
+      regulation,
+    );
+  }
+  if (match.kind === "item") {
+    return checkRegulation(
+      (
+        match.resolution as Extract<
+          Awaited<ReturnType<ReferenceResolver["resolveItem"]>>,
+          { status: "ok" }
+        >
+      ).entry.regulations,
+      regulation,
+    );
+  }
+  return checkRegulation(undefined, regulation);
+}
+
+function regulationFilterStatus(
+  requestedTag: string | null,
+  kind: LookupKind | undefined,
+): "not_requested" | "not_recorded_for_kind" | "applied_snapshot_tags_filter" {
+  if (requestedTag === null) {
+    return "not_requested";
+  }
+  if (kind === "move" || kind === "ability") {
+    return "not_recorded_for_kind";
+  }
+  return "applied_snapshot_tags_filter";
+}
+
 export async function lookupBattleData(
   input: LookupBattleDataInput,
   providedResolver: ReferenceResolver = getSharedReferenceResolver(),
@@ -138,12 +176,14 @@ export async function lookupBattleData(
       }
       continue;
     }
-    const resolution =
-      kind === "move"
-        ? await resolver.resolveMove(query)
-        : kind === "ability"
-          ? await resolver.resolveAbility(query)
-          : await resolver.resolveItem(query);
+    let resolution: ResourceResolution<unknown>;
+    if (kind === "move") {
+      resolution = await resolver.resolveMove(query);
+    } else if (kind === "ability") {
+      resolution = await resolver.resolveAbility(query);
+    } else {
+      resolution = await resolver.resolveItem(query);
+    }
     if (resolution.status === "ok") {
       matches.push({
         kind,
@@ -179,24 +219,7 @@ export async function lookupBattleData(
   }
   if (matches.length === 1) {
     const [match] = matches;
-    const regulationCheck =
-      match.kind === "species"
-        ? checkRegulation(
-            (match.resolution as Extract<ReturnType<typeof resolveSpecies>, { status: "ok" }>).entry
-              .regulations,
-            input.regulation,
-          )
-        : match.kind === "item"
-          ? checkRegulation(
-              (
-                match.resolution as Extract<
-                  Awaited<ReturnType<ReferenceResolver["resolveItem"]>>,
-                  { status: "ok" }
-                >
-              ).entry.regulations,
-              input.regulation,
-            )
-          : checkRegulation(undefined, input.regulation);
+    const regulationCheck = lookupRegulationCheck(match, input.regulation);
     return {
       status: "found",
       kind: match.kind,
@@ -530,12 +553,7 @@ async function searchBattleData(
     regulationFilter: {
       requested: requestedTag,
       knownInSnapshot: requestedTag === null ? null : true,
-      status:
-        requestedTag === null
-          ? "not_requested"
-          : kind === "move" || kind === "ability"
-            ? "not_recorded_for_kind"
-            : "applied_snapshot_tags_filter",
+      status: regulationFilterStatus(requestedTag, kind),
       caveat:
         requestedTag === null
           ? "No regulation filter requested; results are snapshot membership only."

@@ -112,18 +112,23 @@ function englishEntries(value: unknown): Record<string, unknown>[] {
   );
 }
 
+function effectText(entry: Record<string, unknown>): string | null {
+  if (typeof entry.short_effect === "string") {
+    return entry.short_effect;
+  }
+  if (typeof entry.effect === "string") {
+    return entry.effect;
+  }
+  return null;
+}
+
 function englishEffect(record: Record<string, unknown>): string {
   for (const entry of englishEntries(record.effect_entries)) {
     const language = entry.language as { name?: unknown } | undefined;
     if (language?.name !== "en") {
       continue;
     }
-    const effect =
-      typeof entry.short_effect === "string"
-        ? entry.short_effect
-        : typeof entry.effect === "string"
-          ? entry.effect
-          : null;
+    const effect = effectText(entry);
     if (effect && effect.trim() !== "") {
       return effect.trim();
     }
@@ -179,6 +184,19 @@ function isValidPokeApiResourceBody(text: string): boolean {
   );
 }
 
+function moveCategoryFromDamageClass(damageClass: string): PokeApiMoveDetails["category"] {
+  if (damageClass === "physical") {
+    return "Physical";
+  }
+  if (damageClass === "special") {
+    return "Special";
+  }
+  if (damageClass === "status") {
+    return "Status";
+  }
+  return null;
+}
+
 export function createDefaultPokeApiResolver(
   options: {
     fetchImpl?: typeof fetch;
@@ -201,14 +219,7 @@ export function createDefaultPokeApiResolver(
           : undefined;
       const damageClass =
         typeof rawDamageClass === "string" ? rawDamageClass.trim().toLowerCase() : "";
-      const category =
-        damageClass === "physical"
-          ? "Physical"
-          : damageClass === "special"
-            ? "Special"
-            : damageClass === "status"
-              ? "Status"
-              : null;
+      const category = moveCategoryFromDamageClass(damageClass);
       return {
         kind,
         type: stringField(record.type, "name"),

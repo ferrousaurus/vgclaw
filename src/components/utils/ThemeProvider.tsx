@@ -36,6 +36,13 @@ export type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+function getThemeLoadError(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return "Unable to load your theme preference.";
+}
+
 export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
@@ -121,12 +128,7 @@ function ThemeAccountScope({
 
   const activeTheme: ThemeId = isSignedIn && optimisticTheme ? optimisticTheme : persistedTheme;
 
-  const loadError =
-    isSignedIn && themeQuery.isError
-      ? themeQuery.error instanceof Error
-        ? themeQuery.error.message
-        : "Unable to load your theme preference."
-      : null;
+  const loadError = isSignedIn && themeQuery.isError ? getThemeLoadError(themeQuery.error) : null;
 
   // Apply data-theme to <html> after hydration so SSR HTML stays consistent
   useEffect(() => {

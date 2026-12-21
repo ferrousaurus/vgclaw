@@ -156,7 +156,12 @@ export function formatSlotStatSegments(slot: PopulatedRosterSlot): SlotStatSegme
 
   return slotStatOrder.map(([key, label]) => {
     const value = slot[key];
-    const modifier: StatModifier = plusStat === key ? "+" : minusStat === key ? "−" : "";
+    let modifier: StatModifier = "";
+    if (plusStat === key) {
+      modifier = "+";
+    } else if (minusStat === key) {
+      modifier = "−";
+    }
     return {
       key,
       text: `${value} ${label}${modifier}`,
@@ -221,6 +226,26 @@ export function getPartySlotDisplay(slot: PopulatedRosterSlot) {
   };
 }
 
+function getGenderBadge(gender: PopulatedRosterSlot["gender"]): string {
+  if (gender === "M") {
+    return "♂";
+  }
+  if (gender === "F") {
+    return "♀";
+  }
+  return "—";
+}
+
+function getGenderLabel(gender: PopulatedRosterSlot["gender"]): string {
+  if (gender === "M") {
+    return "Male";
+  }
+  if (gender === "F") {
+    return "Female";
+  }
+  return "Unspecified";
+}
+
 function SpeciesSpriteSelect({
   slot,
   slotIndex,
@@ -263,6 +288,28 @@ function SpeciesSpriteSelect({
   const triggerLabel = display
     ? `Change species for slot ${slotIndex + 1} (${display.speciesName})`
     : `Choose species for slot ${slotIndex + 1}`;
+
+  function renderSpeciesOptions() {
+    if (isPending) {
+      return <Combobox.Empty>Loading Pokémon...</Combobox.Empty>;
+    }
+    if (isError) {
+      return <Combobox.Empty>Unable to load Pokémon</Combobox.Empty>;
+    }
+    if (filteredSpecies.length > 0) {
+      return filteredSpecies.map((option) => (
+        <Combobox.Option
+          key={option.value}
+          value={option.value}
+          active={option.value === slot?.id}
+          className={classes.selectOption}
+        >
+          {option.label}
+        </Combobox.Option>
+      ));
+    }
+    return <Combobox.Empty>No matching Pokémon</Combobox.Empty>;
+  }
 
   return (
     <Combobox
@@ -319,24 +366,7 @@ function SpeciesSpriteSelect({
               Clear slot
             </Combobox.Option>
           )}
-          {isPending ? (
-            <Combobox.Empty>Loading Pokémon...</Combobox.Empty>
-          ) : isError ? (
-            <Combobox.Empty>Unable to load Pokémon</Combobox.Empty>
-          ) : filteredSpecies.length > 0 ? (
-            filteredSpecies.map((option) => (
-              <Combobox.Option
-                key={option.value}
-                value={option.value}
-                active={option.value === slot?.id}
-                className={classes.selectOption}
-              >
-                {option.label}
-              </Combobox.Option>
-            ))
-          ) : (
-            <Combobox.Empty>No matching Pokémon</Combobox.Empty>
-          )}
+          {renderSpeciesOptions()}
         </Combobox.Options>
       </Combobox.Dropdown>
     </Combobox>
@@ -438,8 +468,8 @@ export function PartySlotCard({
   };
 
   const showGenderMenu = canChooseGender(display.species);
-  const genderBadge = slot.gender === "M" ? "♂" : slot.gender === "F" ? "♀" : "—";
-  const genderLabel = slot.gender === "M" ? "Male" : slot.gender === "F" ? "Female" : "Unspecified";
+  const genderBadge = getGenderBadge(slot.gender);
+  const genderLabel = getGenderLabel(slot.gender);
   const appearanceLabel = slot.shiny ? "Shiny" : "Standard";
   const appearanceOptions = getAppearanceMenuOptions(slot);
   const slotNotes = slot.notes ?? "";
@@ -618,12 +648,12 @@ export function PartySlotCard({
           onClick={toggleSkillsExpanded}
         >
           {display.statSegments.map((segment) => {
-            const modifierClass =
-              segment.modifier === "+"
-                ? classes.slotStatPlus
-                : segment.modifier === "−"
-                  ? classes.slotStatMinus
-                  : "";
+            let modifierClass = "";
+            if (segment.modifier === "+") {
+              modifierClass = classes.slotStatPlus;
+            } else if (segment.modifier === "−") {
+              modifierClass = classes.slotStatMinus;
+            }
 
             return (
               <span key={segment.key} className={`${classes.slotStatSegment} ${modifierClass}`}>

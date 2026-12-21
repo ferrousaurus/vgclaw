@@ -669,9 +669,15 @@ function TeamEditor({
                   }}
                   notesOpen={effectiveActiveNotesSlotIndex === index}
                   onNotesOpenChange={(open) => {
-                    setActiveNotesSlotIndex((current) =>
-                      open ? index : current === index ? null : current,
-                    );
+                    setActiveNotesSlotIndex((current) => {
+                      if (open) {
+                        return index;
+                      }
+                      if (current === index) {
+                        return null;
+                      }
+                      return current;
+                    });
                   }}
                 />
               ))}

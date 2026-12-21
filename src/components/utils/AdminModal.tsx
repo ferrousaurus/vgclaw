@@ -398,6 +398,73 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
 
   const pendingData = pendingUsersQuery.data;
 
+  function renderPendingAccounts() {
+    if (pendingUsersQuery.isPending) {
+      return (
+        <div className={classes.loadingState} role="status" aria-live="polite">
+          <Loader size="xs" color="brand" />
+          <span>Loading pending accounts...</span>
+        </div>
+      );
+    }
+    if (pendingUsersQuery.isError) {
+      return (
+        <Alert role="alert" aria-live="assertive">
+          {pendingUsersQuery.error instanceof Error
+            ? pendingUsersQuery.error.message
+            : "Unable to load pending accounts. Please try refreshing."}
+        </Alert>
+      );
+    }
+    if (pendingData?.status === "forbidden") {
+      return (
+        <Alert role="alert" aria-live="assertive">
+          You do not have admin permission to view pending accounts.
+        </Alert>
+      );
+    }
+    if (pendingData?.users.length === 0) {
+      return (
+        <div className={classes.emptyState} role="status">
+          No pending accounts are waiting for approval.
+        </div>
+      );
+    }
+    return (
+      <div className={classes.pendingList} aria-busy={approvingUserId !== null}>
+        {pendingData?.users.map((pendingUser) => {
+          const isApprovingThis = approvingUserId === pendingUser.id;
+          const displayLabel = pendingUser.discordUsername
+            ? `@${pendingUser.discordUsername}`
+            : pendingUser.name;
+
+          return (
+            <div key={pendingUser.id} className={classes.pendingRow}>
+              <div className={classes.userInfo}>
+                <span className={classes.userName}>{pendingUser.name}</span>
+                <span className={classes.userDiscord}>
+                  {pendingUser.discordUsername
+                    ? `Discord: @${pendingUser.discordUsername}`
+                    : "Discord username unavailable"}
+                </span>
+              </div>
+              <Button
+                type="button"
+                size="xs"
+                aria-label={`Approve ${displayLabel}`}
+                loading={isApprovingThis}
+                disabled={approvingUserId !== null}
+                onClick={() => handleApprove(pendingUser.id, displayLabel)}
+              >
+                {isApprovingThis ? "APPROVING..." : "APPROVE"}
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <Modal
       opened={opened}
@@ -437,58 +504,7 @@ export default function AdminModal({ opened, onClose }: Readonly<AdminModalProps
             </Alert>
           )}
 
-          {pendingUsersQuery.isPending ? (
-            <div className={classes.loadingState} role="status" aria-live="polite">
-              <Loader size="xs" color="brand" />
-              <span>Loading pending accounts...</span>
-            </div>
-          ) : pendingUsersQuery.isError ? (
-            <Alert role="alert" aria-live="assertive">
-              {pendingUsersQuery.error instanceof Error
-                ? pendingUsersQuery.error.message
-                : "Unable to load pending accounts. Please try refreshing."}
-            </Alert>
-          ) : pendingData?.status === "forbidden" ? (
-            <Alert role="alert" aria-live="assertive">
-              You do not have admin permission to view pending accounts.
-            </Alert>
-          ) : pendingData?.users.length === 0 ? (
-            <div className={classes.emptyState} role="status">
-              No pending accounts are waiting for approval.
-            </div>
-          ) : (
-            <div className={classes.pendingList} aria-busy={approvingUserId !== null}>
-              {pendingData?.users.map((pendingUser) => {
-                const isApprovingThis = approvingUserId === pendingUser.id;
-                const displayLabel = pendingUser.discordUsername
-                  ? `@${pendingUser.discordUsername}`
-                  : pendingUser.name;
-
-                return (
-                  <div key={pendingUser.id} className={classes.pendingRow}>
-                    <div className={classes.userInfo}>
-                      <span className={classes.userName}>{pendingUser.name}</span>
-                      <span className={classes.userDiscord}>
-                        {pendingUser.discordUsername
-                          ? `Discord: @${pendingUser.discordUsername}`
-                          : "Discord username unavailable"}
-                      </span>
-                    </div>
-                    <Button
-                      type="button"
-                      size="xs"
-                      aria-label={`Approve ${displayLabel}`}
-                      loading={isApprovingThis}
-                      disabled={approvingUserId !== null}
-                      onClick={() => handleApprove(pendingUser.id, displayLabel)}
-                    >
-                      {isApprovingThis ? "APPROVING..." : "APPROVE"}
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          {renderPendingAccounts()}
         </section>
 
         <section className={classes.section} aria-labelledby="admin-promote-heading">

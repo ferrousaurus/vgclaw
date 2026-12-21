@@ -60,6 +60,13 @@ function getFailureMessage(status: string, action: "list" | "create" | "open"): 
   return "Could not load saved chats. Please try again.";
 }
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return fallback;
+}
+
 function formatChatTimestamp(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) {
@@ -156,32 +163,30 @@ export default function TeamChats({
 
   const isCreating = createChatMutation.isPending;
   const createError = createChatMutation.isError
-    ? createChatMutation.error instanceof Error && createChatMutation.error.message
-      ? createChatMutation.error.message
-      : "Could not create a new chat. Please try again."
+    ? getErrorMessage(createChatMutation.error, "Could not create a new chat. Please try again.")
     : null;
 
   const isDetailPending = activeChatId !== null && detailQuery.isPending;
   const openingChatId = isDetailPending ? activeChatId : null;
 
-  const openFailure =
-    activeChatId !== null && !detailQuery.isPending
-      ? detailQuery.isError
-        ? detailQuery.error instanceof Error && detailQuery.error.message
-          ? detailQuery.error.message
-          : "Could not load that chat. Please try again."
-        : detailResult && detailResult.status !== "ok"
-          ? getFailureMessage(detailResult.status, "open")
-          : null
-      : null;
+  let openFailure: string | null = null;
+  if (activeChatId !== null && !detailQuery.isPending) {
+    if (detailQuery.isError) {
+      openFailure = getErrorMessage(
+        detailQuery.error,
+        "Could not load that chat. Please try again.",
+      );
+    } else if (detailResult && detailResult.status !== "ok") {
+      openFailure = getFailureMessage(detailResult.status, "open");
+    }
+  }
 
-  const listError = chatsQuery.isError
-    ? chatsQuery.error instanceof Error && chatsQuery.error.message
-      ? chatsQuery.error.message
-      : "Could not load saved chats. Please try again."
-    : chatsResult && chatsResult.status !== "ok"
-      ? getFailureMessage(chatsResult.status, "list")
-      : null;
+  let listError: string | null = null;
+  if (chatsQuery.isError) {
+    listError = getErrorMessage(chatsQuery.error, "Could not load saved chats. Please try again.");
+  } else if (chatsResult && chatsResult.status !== "ok") {
+    listError = getFailureMessage(chatsResult.status, "list");
+  }
   const isListLoading = chatsQuery.isPending;
   const isListReady = !isListLoading && listError === null;
 

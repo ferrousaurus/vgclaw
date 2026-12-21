@@ -20,6 +20,16 @@ import { useEffect, useRef } from "react";
 import AppHeader from "./AppHeader.tsx";
 import Providers from "./Providers.tsx";
 
+function getAccountStatusTitle(isPendingApproval: boolean, isCheckingInitial: boolean): string {
+  if (isPendingApproval) {
+    return "PENDING ADMIN APPROVAL";
+  }
+  if (isCheckingInitial) {
+    return "CHECKING ACCOUNT STATUS";
+  }
+  return "ACCOUNT STATUS UNAVAILABLE";
+}
+
 function ProtectedOutlet() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { data: session, isPending: isSessionPending } = authClient.useSession();
@@ -79,19 +89,81 @@ function ProtectedOutlet() {
       ? accountStatusQuery.error.message
       : "Unable to verify your account status right now. Please try again.";
 
+  function renderStatusBody() {
+    if (isCheckingInitial) {
+      return (
+        <Group gap="sm" role="status" aria-live="polite">
+          <Loader size="xs" color="brand" />
+          <Text size="md" style={{ color: "var(--ui-ink)" }}>
+            Verifying your account approval status...
+          </Text>
+        </Group>
+      );
+    }
+    if (isPendingApproval) {
+      return (
+        <Stack gap="md">
+          <Text size="md" style={{ color: "var(--ui-ink)", lineHeight: 1.4 }}>
+            Your account is signed in, but an admin must approve it before you can access Teams or
+            the AI Advisor.
+          </Text>
+
+          {discordUsername && (
+            <Text size="sm" style={{ color: "var(--ui-ink-muted)" }}>
+              Signed in as Discord user <strong>@{discordUsername}</strong>.
+            </Text>
+          )}
+
+          <Group gap="sm">
+            <Button
+              type="button"
+              loading={accountStatusQuery.isFetching}
+              disabled={accountStatusQuery.isFetching}
+              onClick={() => void accountStatusQuery.refetch()}
+            >
+              {accountStatusQuery.isFetching ? "CHECKING STATUS..." : "REFRESH STATUS"}
+            </Button>
+
+            <Button component={Link} to="/" variant="default">
+              RETURN HOME
+            </Button>
+          </Group>
+        </Stack>
+      );
+    }
+    return (
+      <Stack gap="md">
+        <Alert role="alert" aria-live="assertive">
+          {accountStatusQuery.isError
+            ? errorMessage
+            : "Your account status could not be confirmed. Please retry."}
+        </Alert>
+
+        <Group gap="sm">
+          <Button
+            type="button"
+            loading={accountStatusQuery.isFetching}
+            disabled={accountStatusQuery.isFetching}
+            onClick={() => void accountStatusQuery.refetch()}
+          >
+            {accountStatusQuery.isFetching ? "RETRYING..." : "RETRY"}
+          </Button>
+
+          <Button component={Link} to="/" variant="default">
+            RETURN HOME
+          </Button>
+        </Group>
+      </Stack>
+    );
+  }
+
   return (
     <div className={`${common.stage} ${common.stageCentered}`}>
       <div className={common.frame} style={{ maxWidth: 560 }}>
         <div className={common.topBar}>
           <h1 className={common.topBarTitle}>
             <span className={common.topBarEmblem} aria-hidden="true" />
-            <span>
-              {isPendingApproval
-                ? "PENDING ADMIN APPROVAL"
-                : isCheckingInitial
-                  ? "CHECKING ACCOUNT STATUS"
-                  : "ACCOUNT STATUS UNAVAILABLE"}
-            </span>
+            <span>{getAccountStatusTitle(isPendingApproval, isCheckingInitial)}</span>
           </h1>
         </div>
 
@@ -104,65 +176,7 @@ function ProtectedOutlet() {
             color: "var(--ui-ink)",
           }}
         >
-          {isCheckingInitial ? (
-            <Group gap="sm" role="status" aria-live="polite">
-              <Loader size="xs" color="brand" />
-              <Text size="md" style={{ color: "var(--ui-ink)" }}>
-                Verifying your account approval status...
-              </Text>
-            </Group>
-          ) : isPendingApproval ? (
-            <Stack gap="md">
-              <Text size="md" style={{ color: "var(--ui-ink)", lineHeight: 1.4 }}>
-                Your account is signed in, but an admin must approve it before you can access Teams
-                or the AI Advisor.
-              </Text>
-
-              {discordUsername && (
-                <Text size="sm" style={{ color: "var(--ui-ink-muted)" }}>
-                  Signed in as Discord user <strong>@{discordUsername}</strong>.
-                </Text>
-              )}
-
-              <Group gap="sm">
-                <Button
-                  type="button"
-                  loading={accountStatusQuery.isFetching}
-                  disabled={accountStatusQuery.isFetching}
-                  onClick={() => void accountStatusQuery.refetch()}
-                >
-                  {accountStatusQuery.isFetching ? "CHECKING STATUS..." : "REFRESH STATUS"}
-                </Button>
-
-                <Button component={Link} to="/" variant="default">
-                  RETURN HOME
-                </Button>
-              </Group>
-            </Stack>
-          ) : (
-            <Stack gap="md">
-              <Alert role="alert" aria-live="assertive">
-                {accountStatusQuery.isError
-                  ? errorMessage
-                  : "Your account status could not be confirmed. Please retry."}
-              </Alert>
-
-              <Group gap="sm">
-                <Button
-                  type="button"
-                  loading={accountStatusQuery.isFetching}
-                  disabled={accountStatusQuery.isFetching}
-                  onClick={() => void accountStatusQuery.refetch()}
-                >
-                  {accountStatusQuery.isFetching ? "RETRYING..." : "RETRY"}
-                </Button>
-
-                <Button component={Link} to="/" variant="default">
-                  RETURN HOME
-                </Button>
-              </Group>
-            </Stack>
-          )}
+          {renderStatusBody()}
         </Paper>
       </div>
     </div>

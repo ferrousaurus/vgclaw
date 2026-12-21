@@ -74,6 +74,15 @@ function movesCoveringDefendingType(entry: PokemonEntry, defendingType: string):
   }
   return evidence;
 }
+function typeMatchBonus(wantedCount: number, overlapCount: number): number {
+  if (wantedCount === 0) {
+    return 0;
+  }
+  if (overlapCount >= wantedCount) {
+    return 2 * wantedCount + 1;
+  }
+  return 2 * overlapCount;
+}
 
 export async function findSlotCandidates(
   context: { roster: Roster; battleFormat: BattleFormat },
@@ -299,12 +308,7 @@ export async function findSlotCandidates(
     if (wantedTypes.length > 0 && typeOverlap.length === 0) {
       continue;
     }
-    const typeBonus =
-      wantedTypes.length === 0
-        ? 0
-        : typeOverlap.length >= wantedTypes.length
-          ? 2 * wantedTypes.length + 1
-          : 2 * typeOverlap.length;
+    const typeBonus = typeMatchBonus(wantedTypes.length, typeOverlap.length);
     const candidateDefense = getDefensiveMultipliers(candidate.entry.types).byType;
     let defensiveGapBonus = 0;
     const defensiveEvidence: string[] = [];

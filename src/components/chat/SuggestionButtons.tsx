@@ -201,6 +201,19 @@ function getStateLabel(
   return null;
 }
 
+function getStateClass(state: SuggestionState, classes: SuggestionButtonClasses): string {
+  if (state === "already-matches") {
+    return classes.suggestionButtonApplied;
+  }
+  if (state === "stale") {
+    return classes.suggestionButtonStale;
+  }
+  if (state === "unavailable") {
+    return classes.suggestionButtonUnavailable;
+  }
+  return "";
+}
+
 export default function SuggestionButtons({
   toolCallId,
   group,
@@ -236,14 +249,7 @@ export default function SuggestionButtons({
         const isActionable = state === "ready" && !disabled;
         const stateLabel = getStateLabel(state, isJustApplied, evaluation.reason);
 
-        const stateClass =
-          state === "already-matches"
-            ? classes.suggestionButtonApplied
-            : state === "stale"
-              ? classes.suggestionButtonStale
-              : state === "unavailable"
-                ? classes.suggestionButtonUnavailable
-                : "";
+        const stateClass = getStateClass(state, classes);
 
         return (
           <button

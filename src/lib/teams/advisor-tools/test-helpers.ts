@@ -150,6 +150,13 @@ export function createFakePokeApiResolver(): PokeApiResourceResolver {
 export function createFakeResolver(): ReferenceResolver {
   return createReferenceResolver(createFakePokeApiResolver());
 }
+function defaultItemName(item: string | null | undefined): string | null {
+  if (item === undefined) {
+    return itemsByKey["Sitrus Berry"] ? "Sitrus Berry" : null;
+  }
+  return item;
+}
+
 export function makeSlot(
   speciesName: string,
   options: {
@@ -166,12 +173,7 @@ export function makeSlot(
   }
   const entry = pokemonByKey[species.assetKey];
   const ability = options.ability === undefined ? entry.abilities[0] : options.ability;
-  const item =
-    options.item === undefined
-      ? itemsByKey["Sitrus Berry"]
-        ? "Sitrus Berry"
-        : null
-      : options.item;
+  const item = defaultItemName(options.item);
   const moveNames = options.moves ?? entry.moves.slice(0, 4);
   const padded: (string | null)[] = [...moveNames];
   while (padded.length < 4) {

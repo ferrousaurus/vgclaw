@@ -23,6 +23,13 @@ function getSpeciesName(slot: NonNullable<RosterSlot>): string {
   return species.exists ? species.name : slot.id;
 }
 
+function getMutationError(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return fallback;
+}
+
 function getPopulatedSlots(roster: Roster): NonNullable<RosterSlot>[] {
   return roster.filter((slot): slot is NonNullable<RosterSlot> => slot !== null);
 }
@@ -111,16 +118,12 @@ function TeamsIndexPage() {
 
   const isCreating = createTeamMutation.isPending;
   const createError = createTeamMutation.isError
-    ? createTeamMutation.error instanceof Error && createTeamMutation.error.message
-      ? createTeamMutation.error.message
-      : "Unable to create team. Please try again."
+    ? getMutationError(createTeamMutation.error, "Unable to create team. Please try again.")
     : null;
 
   const isDeleting = deleteTeamMutation.isPending;
   const deleteError = deleteTeamMutation.isError
-    ? deleteTeamMutation.error instanceof Error && deleteTeamMutation.error.message
-      ? deleteTeamMutation.error.message
-      : "Unable to delete team. Please try again."
+    ? getMutationError(deleteTeamMutation.error, "Unable to delete team. Please try again.")
     : null;
 
   function openDeleteModal(target: DeleteTarget) {

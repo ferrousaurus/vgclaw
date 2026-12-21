@@ -81,6 +81,16 @@ type ResolvedMember = {
   incompleteFields: string[];
 };
 
+function speedNatureModifier(resolvedNature: ReturnType<typeof dex.natures.get> | null): number {
+  if (resolvedNature?.exists && resolvedNature.plus === "spe") {
+    return 1.1;
+  }
+  if (resolvedNature?.exists && resolvedNature.minus === "spe") {
+    return 0.9;
+  }
+  return 1;
+}
+
 function buildMembers(inspection: RosterInspection): ResolvedMember[] {
   const members: ResolvedMember[] = [];
   for (const slot of inspection.slots) {
@@ -178,12 +188,7 @@ function buildMembers(inspection: RosterInspection): ResolvedMember[] {
     }
     const resolvedNature =
       slot.nature?.status === "resolved" ? dex.natures.get(slot.nature.id) : null;
-    const natureModifier =
-      resolvedNature?.exists && resolvedNature.plus === "spe"
-        ? 1.1
-        : resolvedNature?.exists && resolvedNature.minus === "spe"
-          ? 0.9
-          : 1;
+    const natureModifier = speedNatureModifier(resolvedNature);
     let speed: ResolvedMember["speed"] = null;
     let speedStatus: ResolvedMember["speedStatus"] = "unknown_species";
     if (speciesResolved) {

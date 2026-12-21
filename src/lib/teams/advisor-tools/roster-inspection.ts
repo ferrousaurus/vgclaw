@@ -505,20 +505,31 @@ export async function inspectRoster(
   };
 }
 
+function slotStatus(
+  slot: InspectedSlot,
+): "empty" | "invalid" | "unknown" | "incomplete" | "valid_with_warnings" | "valid" {
+  if (slot.empty) {
+    return "empty";
+  }
+  if (slot.issues.some((issue) => issue.severity === "error")) {
+    return "invalid";
+  }
+  if (slot.issues.some((issue) => issue.severity === "unknown")) {
+    return "unknown";
+  }
+  if (slot.issues.some((issue) => issue.severity === "incomplete")) {
+    return "incomplete";
+  }
+  if (slot.issues.some((issue) => issue.severity === "warning")) {
+    return "valid_with_warnings";
+  }
+  return "valid";
+}
+
 export function buildSlotReport(slot: InspectedSlot) {
   return {
     slot: slot.slot,
-    status: slot.empty
-      ? ("empty" as const)
-      : slot.issues.some((issue) => issue.severity === "error")
-        ? ("invalid" as const)
-        : slot.issues.some((issue) => issue.severity === "unknown")
-          ? ("unknown" as const)
-          : slot.issues.some((issue) => issue.severity === "incomplete")
-            ? ("incomplete" as const)
-            : slot.issues.some((issue) => issue.severity === "warning")
-              ? ("valid_with_warnings" as const)
-              : ("valid" as const),
+    status: slotStatus(slot),
     species: slot.empty
       ? null
       : {

@@ -392,6 +392,22 @@ export const itemsByKey: Record<string, ItemEntry> = Object.fromEntries(
     .sort(([a], [b]) => a.localeCompare(b)),
 );
 
+function typeChartMultiplier(code: number): number {
+  if (code === 0) {
+    return 1;
+  }
+  if (code === 1) {
+    return 2;
+  }
+  if (code === 2) {
+    return 0.5;
+  }
+  if (code === 3) {
+    return 0;
+  }
+  return 1;
+}
+
 function buildTypeChart(): TypeChart {
   const chart: TypeChart = {};
   for (const attacking of typeNames) {
@@ -407,7 +423,7 @@ function buildTypeChart(): TypeChart {
       if (code === undefined) {
         continue;
       }
-      const multiplier = code === 0 ? 1 : code === 1 ? 2 : code === 2 ? 0.5 : code === 3 ? 0 : 1;
+      const multiplier = typeChartMultiplier(code);
       chart[attacking]![defending] = multiplier;
     }
   }
