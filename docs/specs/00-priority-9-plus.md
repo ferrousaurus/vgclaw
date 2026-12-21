@@ -45,7 +45,10 @@ written — the pipeline you chose in decision D2.
 
 **Essential qualifications:**
 
-- **No migrations.** No ticket in this batch touches `src/lib/db/schema.ts`.
+- **One migration, by developer edit.** VG-001's caps became per-user
+  database values on 2026-12-21, so it touches `src/lib/db/schema.ts`; its
+  migration lands with its lane, and it stays the only schema ticket in
+  flight (VG-048 also touches the schema and serializes after the batch).
 - **Your acceptance.** Lanes hand work back to you; only you set `accepted`.
 - **Numbers are proposals.** The caps in §6 are defaults you may edit at any
   review point.
@@ -111,9 +114,10 @@ You answered six questions before this spec was written:
 - **Superseded map.** `docs/plans/00-all-tickets.md` sequences all 45
   tickets. This spec supersedes it for the five tickets here; it remains the
   map for the other 41. Its §1 counts predate the VG-046 pair.
-- **No schema changes.** No ticket in scope lists `src/lib/db/schema.ts` in
-  its `files` (verified in the five tickets' frontmatter). No migrations
-  stack in this batch.
+- **One schema ticket.** VG-001's scope grew on 2026-12-21: per-user caps
+  stored in the database (developer edit). Its lane commits `migration.sql`
+  and `snapshot.json` together; VG-048 also touches the schema and
+  serializes after the batch.
 
 ## 4. Step 0: commit the corpus and fix the VG-046 collision
 
@@ -182,6 +186,10 @@ the per-ticket specs follow.
   (`.env.schema:11`). The shipped client sends nothing else
   (`docs/tickets/02-model-header-allowlist.md:20`), so behavior is
   unchanged. Add model ids later by editing the server-side allowlist.
+- **VG-001 caps are per-user database values (developer edit, 2026-12-21):**
+  the three numbers below are the defaults for a user with no override;
+  admins may set each user's caps. See
+  `docs/specs/VG-001-chat-rate-limiting-and-spend-caps.md`.
 - **VG-001 rate:** 10 requests per minute per user, as a token bucket with
   capacity 10 refilled at 10 per minute, keyed on `access.id` and checked
   before body parsing
@@ -265,7 +273,9 @@ for it.
 - **Everything else is reversible.** One ticket, one worktree, one plan, one
   completion log. A bad lane is discarded with `opencode.worktree_remove`
   and the ticket stays `defined`. `main` receives only reviewed, merged
-  lanes. No migrations are in scope.
+  lanes. VG-001's caps migration is the one exception to full
+  reversibility: a bad migration blocks its lane, and the worktree is
+  discarded with the ticket staying `defined`.
 
 ## 10. Governance
 
