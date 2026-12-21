@@ -1,4 +1,4 @@
-import { themes, type ThemeId } from "#vgclaw/lib/themes.ts";
+import { themes, type ThemeDefinition, type ThemeId } from "#vgclaw/lib/themes.ts";
 import { Alert, Button, Group, Loader, Modal, Stack } from "@mantine/core";
 import classes from "./ThemeModal.module.css";
 import { useTheme } from "./ThemeProvider.tsx";
@@ -7,6 +7,86 @@ export type ThemeModalProps = {
   opened: boolean;
   onClose: () => void;
 };
+
+function ThemePreviewStage({ themeId }: Readonly<{ themeId: ThemeId }>) {
+  return (
+    <div className={classes.previewStage} data-theme={themeId} aria-hidden="true">
+      <div className={classes.previewBar}>
+        <span>VGCLAW</span>
+        <span className={classes.previewDot} />
+      </div>
+      <div className={classes.previewBox}>
+        <span>
+          <span className={classes.previewCursor}>▶</span>
+          PARTY
+        </span>
+        <span>6/6</span>
+      </div>
+      <span className={classes.previewButton}>OK</span>
+    </div>
+  );
+}
+
+function ThemeCardContent({
+  item,
+  isSelected,
+}: Readonly<{ item: ThemeDefinition; isSelected: boolean }>) {
+  return (
+    <div className={classes.cardContent}>
+      <div className={classes.cardHeader}>
+        <span className={classes.cardTitle}>{item.label}</span>
+        {isSelected && <span className={classes.activeBadge}>ACTIVE</span>}
+      </div>
+      <span className={classes.cardSubtitle}>{item.subtitle}</span>
+      <span className={classes.cardDesc}>{item.description}</span>
+    </div>
+  );
+}
+
+type ThemeCardProps = {
+  item: ThemeDefinition;
+  isSelected: boolean;
+  selectionDisabled: boolean;
+  onSelect: (nextTheme: ThemeId) => void;
+};
+
+function ThemeCard({ item, isSelected, selectionDisabled, onSelect }: Readonly<ThemeCardProps>) {
+  const cardClasses = [
+    classes.themeCard,
+    isSelected ? classes.themeCardSelected : "",
+    selectionDisabled ? classes.themeCardDisabled : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <label className={cardClasses}>
+      <input
+        type="radio"
+        name="ui-theme"
+        value={item.id}
+        checked={isSelected}
+        aria-disabled={selectionDisabled || undefined}
+        onChange={() => {
+          if (selectionDisabled) {
+            return;
+          }
+          onSelect(item.id);
+        }}
+        onClick={(event) => {
+          if (selectionDisabled) {
+            event.preventDefault();
+          }
+        }}
+        className={classes.srOnly}
+      />
+
+      <ThemePreviewStage themeId={item.id} />
+
+      <ThemeCardContent item={item} isSelected={isSelected} />
+    </label>
+  );
+}
 
 export default function ThemeModal({ opened, onClose }: Readonly<ThemeModalProps>) {
   const {
@@ -84,64 +164,15 @@ export default function ThemeModal({ opened, onClose }: Readonly<ThemeModalProps
         )}
 
         <div role="radiogroup" aria-label="Interface theme" className={classes.radioGroup}>
-          {themes.map((item) => {
-            const isSelected = theme === item.id;
-            const cardClasses = [
-              classes.themeCard,
-              isSelected ? classes.themeCardSelected : "",
-              selectionDisabled ? classes.themeCardDisabled : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-
-            return (
-              <label key={item.id} className={cardClasses}>
-                <input
-                  type="radio"
-                  name="ui-theme"
-                  value={item.id}
-                  checked={isSelected}
-                  aria-disabled={selectionDisabled || undefined}
-                  onChange={() => {
-                    if (selectionDisabled) {
-                      return;
-                    }
-                    void handleSelect(item.id);
-                  }}
-                  onClick={(event) => {
-                    if (selectionDisabled) {
-                      event.preventDefault();
-                    }
-                  }}
-                  className={classes.srOnly}
-                />
-
-                <div className={classes.previewStage} data-theme={item.id} aria-hidden="true">
-                  <div className={classes.previewBar}>
-                    <span>VGCLAW</span>
-                    <span className={classes.previewDot} />
-                  </div>
-                  <div className={classes.previewBox}>
-                    <span>
-                      <span className={classes.previewCursor}>▶</span>
-                      PARTY
-                    </span>
-                    <span>6/6</span>
-                  </div>
-                  <span className={classes.previewButton}>OK</span>
-                </div>
-
-                <div className={classes.cardContent}>
-                  <div className={classes.cardHeader}>
-                    <span className={classes.cardTitle}>{item.label}</span>
-                    {isSelected && <span className={classes.activeBadge}>ACTIVE</span>}
-                  </div>
-                  <span className={classes.cardSubtitle}>{item.subtitle}</span>
-                  <span className={classes.cardDesc}>{item.description}</span>
-                </div>
-              </label>
-            );
-          })}
+          {themes.map((item) => (
+            <ThemeCard
+              key={item.id}
+              item={item}
+              isSelected={theme === item.id}
+              selectionDisabled={selectionDisabled}
+              onSelect={(nextTheme) => void handleSelect(nextTheme)}
+            />
+          ))}
         </div>
 
         {isSaving && (

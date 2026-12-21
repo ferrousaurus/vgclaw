@@ -8,7 +8,7 @@ import {
   type ThemeId,
 } from "#vgclaw/lib/themes.ts";
 import { createTheme, MantineProvider } from "@mantine/core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   createContext,
@@ -41,6 +41,90 @@ function getThemeLoadError(error: unknown): string {
     return error.message;
   }
   return "Unable to load your theme preference.";
+}
+
+function buildMantineTheme(activeTheme: ThemeId) {
+  const def = getThemeDefinition(activeTheme);
+  return createTheme({
+    fontFamily: def.fontFamily,
+    headings: { fontFamily: def.fontFamily },
+    defaultRadius: 0,
+    cursorType: "pointer",
+    primaryColor: "brand",
+    colors: {
+      brand: def.mantineColors,
+    },
+  });
+}
+
+type SaveThemeSelectionOptions = {
+  nextTheme: ThemeId;
+  userId: string;
+  activeTheme: ThemeId;
+  isPreferenceReady: boolean;
+  isSaveInFlightRef: { current: boolean };
+  isMountedRef: { current: boolean };
+  mutationEpochRef: { current: number };
+  queryClient: QueryClient;
+  saveThemeMutation: { mutateAsync: (theme: ThemeId) => Promise<ThemeId> };
+  setSaveError: (value: string | null) => void;
+  setOptimisticTheme: (theme: ThemeId | null) => void;
+};
+
+async function saveThemeSelection({
+  nextTheme,
+  userId,
+  activeTheme,
+  isPreferenceReady,
+  isSaveInFlightRef,
+  isMountedRef,
+  mutationEpochRef,
+  queryClient,
+  saveThemeMutation,
+  setSaveError,
+  setOptimisticTheme,
+}: SaveThemeSelectionOptions): Promise<boolean> {
+  if (!isPreferenceReady || isSaveInFlightRef.current) {
+    return false;
+  }
+
+  if (nextTheme === activeTheme) {
+    setSaveError(null);
+    return true;
+  }
+
+  const themeKey = queryKeys.themePreference(userId);
+  mutationEpochRef.current += 1;
+  setSaveError(null);
+  setOptimisticTheme(nextTheme);
+  isSaveInFlightRef.current = true;
+
+  // Cancel any in-flight preference GET so an older read cannot overwrite our write
+  await queryClient.cancelQueries({ queryKey: themeKey });
+
+  try {
+    const confirmedTheme = await saveThemeMutation.mutateAsync(nextTheme);
+
+    if (!isMountedRef.current) {
+      return false;
+    }
+
+    queryClient.setQueryData(themeKey, { theme: confirmedTheme });
+    setOptimisticTheme(null);
+    return true;
+  } catch (error) {
+    if (!isMountedRef.current) {
+      return false;
+    }
+
+    setOptimisticTheme(null);
+    setSaveError(
+      error instanceof Error ? error.message : "Unable to save theme preference. Please try again.",
+    );
+    return false;
+  } finally {
+    isSaveInFlightRef.current = false;
+  }
 }
 
 export function useTheme(): ThemeContextValue {
@@ -150,67 +234,29 @@ function ThemeAccountScope({
   }, [isSignedIn, themeQuery]);
 
   const selectTheme = useCallback(
-    async (nextTheme: ThemeId): Promise<boolean> => {
-      if (!userId || !isPreferenceReady || isSaveInFlightRef.current) {
-        return false;
+    (nextTheme: ThemeId): Promise<boolean> => {
+      if (!userId) {
+        return Promise.resolve(false);
       }
 
-      if (nextTheme === activeTheme) {
-        setSaveError(null);
-        return true;
-      }
-
-      const themeKey = queryKeys.themePreference(userId);
-      mutationEpochRef.current += 1;
-      setSaveError(null);
-      setOptimisticTheme(nextTheme);
-      isSaveInFlightRef.current = true;
-
-      // Cancel any in-flight preference GET so an older read cannot overwrite our write
-      await queryClient.cancelQueries({ queryKey: themeKey });
-
-      try {
-        const confirmedTheme = await saveThemeMutation.mutateAsync(nextTheme);
-
-        if (!isMountedRef.current) {
-          return false;
-        }
-
-        queryClient.setQueryData(themeKey, { theme: confirmedTheme });
-        setOptimisticTheme(null);
-        return true;
-      } catch (error) {
-        if (!isMountedRef.current) {
-          return false;
-        }
-
-        setOptimisticTheme(null);
-        setSaveError(
-          error instanceof Error
-            ? error.message
-            : "Unable to save theme preference. Please try again.",
-        );
-        return false;
-      } finally {
-        isSaveInFlightRef.current = false;
-      }
+      return saveThemeSelection({
+        nextTheme,
+        userId,
+        activeTheme,
+        isPreferenceReady,
+        isSaveInFlightRef,
+        isMountedRef,
+        mutationEpochRef,
+        queryClient,
+        saveThemeMutation,
+        setSaveError,
+        setOptimisticTheme,
+      });
     },
     [activeTheme, isPreferenceReady, queryClient, saveThemeMutation, userId],
   );
 
-  const mantineTheme = useMemo(() => {
-    const def = getThemeDefinition(activeTheme);
-    return createTheme({
-      fontFamily: def.fontFamily,
-      headings: { fontFamily: def.fontFamily },
-      defaultRadius: 0,
-      cursorType: "pointer",
-      primaryColor: "brand",
-      colors: {
-        brand: def.mantineColors,
-      },
-    });
-  }, [activeTheme]);
+  const mantineTheme = useMemo(() => buildMantineTheme(activeTheme), [activeTheme]);
 
   const contextValue = useMemo<ThemeContextValue>(
     () => ({

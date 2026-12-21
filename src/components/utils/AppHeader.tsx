@@ -20,6 +20,240 @@ function getSignOutError(error: unknown): string {
   return "Unable to sign out. Please try again.";
 }
 
+function AccountLoadingButton() {
+  return (
+    <UnstyledButton
+      type="button"
+      disabled
+      aria-label="Loading account status"
+      aria-busy="true"
+      className={`${classes.accountButton} ${classes.accountButtonLoading}`}
+    >
+      <span className={classes.avatarFrame} aria-hidden="true">
+        <Loader size="xs" color="yellow" />
+      </span>
+    </UnstyledButton>
+  );
+}
+
+function SignInButton({ onOpenAuthModal }: Readonly<{ onOpenAuthModal: () => void }>) {
+  return (
+    <UnstyledButton
+      type="button"
+      aria-label="Sign in with Discord"
+      title="Sign in with Discord"
+      onClick={onOpenAuthModal}
+      className={classes.signInButton}
+    >
+      <span>SIGN IN</span>
+    </UnstyledButton>
+  );
+}
+
+type AccountMenuDropdownProps = {
+  userName: string;
+  userEmail: string;
+  discordUsername: string | null;
+  isPendingApproval: boolean;
+  isAdmin: boolean;
+  isSigningOut: boolean;
+  signOutError: string | null;
+  isStatusFetching: boolean;
+  isStatusError: boolean;
+  onRefetchStatus: () => void;
+  onOpenThemeModal: () => void;
+  onOpenAdminModal: () => void;
+  onCloseMenu: () => void;
+  onSignOut: () => void;
+};
+
+function AccountMenuDropdown({
+  userName,
+  userEmail,
+  discordUsername,
+  isPendingApproval,
+  isAdmin,
+  isSigningOut,
+  signOutError,
+  isStatusFetching,
+  isStatusError,
+  onRefetchStatus,
+  onOpenThemeModal,
+  onOpenAdminModal,
+  onCloseMenu,
+  onSignOut,
+}: Readonly<AccountMenuDropdownProps>) {
+  return (
+    <Menu.Dropdown>
+      <Menu.Label>
+        <Text className={classes.menuName} truncate>
+          {userName}
+        </Text>
+        <Text className={classes.menuEmail} truncate>
+          {discordUsername ? `@${discordUsername}` : userEmail}
+        </Text>
+        {isAdmin && <span className={classes.adminBadge}>ADMIN</span>}
+      </Menu.Label>
+
+      {isPendingApproval && (
+        <div className={classes.menuStatusBox} role="status" aria-live="polite">
+          <span>Your account is waiting for admin approval.</span>
+          <Button
+            type="button"
+            size="xs"
+            variant="default"
+            loading={isStatusFetching}
+            disabled={isStatusFetching}
+            onClick={onRefetchStatus}
+          >
+            {isStatusFetching ? "CHECKING..." : "REFRESH STATUS"}
+          </Button>
+        </div>
+      )}
+
+      {isStatusError && (
+        <Alert color="red" role="alert" aria-live="assertive" mx="xs" my="xs" p="xs" fz="xs">
+          <div>Unable to verify account status.</div>
+          <Button
+            type="button"
+            size="xs"
+            variant="default"
+            mt={6}
+            loading={isStatusFetching}
+            disabled={isStatusFetching}
+            onClick={onRefetchStatus}
+          >
+            RETRY
+          </Button>
+        </Alert>
+      )}
+
+      {signOutError && (
+        <Alert color="red" role="alert" aria-live="assertive" mx="xs" my="xs" p="xs" fz="xs">
+          {signOutError}
+        </Alert>
+      )}
+
+      <Menu.Divider />
+
+      <Menu.Item
+        onClick={() => {
+          onCloseMenu();
+          onOpenThemeModal();
+        }}
+      >
+        THEME
+      </Menu.Item>
+
+      {isAdmin && (
+        <>
+          <Menu.Divider />
+          <Menu.Item
+            onClick={() => {
+              onCloseMenu();
+              onOpenAdminModal();
+            }}
+          >
+            ADMIN PANEL
+          </Menu.Item>
+        </>
+      )}
+
+      <Menu.Divider />
+
+      <Menu.Item
+        color="red"
+        closeMenuOnClick={false}
+        disabled={isSigningOut}
+        leftSection={isSigningOut ? <Loader size="xs" /> : undefined}
+        onClick={onSignOut}
+      >
+        {isSigningOut ? "Signing out..." : "SIGN OUT"}
+      </Menu.Item>
+    </Menu.Dropdown>
+  );
+}
+
+type AccountMenuProps = {
+  menuOpened: boolean;
+  displayName: string;
+  userImage: string | undefined;
+  isPendingApproval: boolean;
+  onMenuChange: (opened: boolean) => void;
+} & Pick<
+  AccountMenuDropdownProps,
+  | "userName"
+  | "userEmail"
+  | "discordUsername"
+  | "isAdmin"
+  | "isSigningOut"
+  | "signOutError"
+  | "isStatusFetching"
+  | "isStatusError"
+  | "onRefetchStatus"
+  | "onOpenThemeModal"
+  | "onOpenAdminModal"
+  | "onCloseMenu"
+  | "onSignOut"
+>;
+
+function AccountMenu({
+  menuOpened,
+  displayName,
+  userImage,
+  isPendingApproval,
+  onMenuChange,
+  ...dropdownProps
+}: Readonly<AccountMenuProps>) {
+  return (
+    <Menu opened={menuOpened} onChange={onMenuChange} position="bottom-end" shadow="md" width={264}>
+      <Menu.Target>
+        <UnstyledButton
+          type="button"
+          aria-label={`Account menu for ${displayName}`}
+          className={classes.accountButton}
+        >
+          <span className={classes.avatarFrame}>
+            <Avatar
+              src={userImage}
+              name={displayName}
+              alt={displayName}
+              color="initials"
+              radius={0}
+              size={26}
+            />
+          </span>
+          <span className={classes.trainerName}>{displayName}</span>
+          {isPendingApproval && <span className={classes.pendingBadge}>PENDING</span>}
+        </UnstyledButton>
+      </Menu.Target>
+
+      <AccountMenuDropdown isPendingApproval={isPendingApproval} {...dropdownProps} />
+    </Menu>
+  );
+}
+
+type AppHeaderAccountControlProps = AccountMenuProps & {
+  isSessionPending: boolean;
+  hasUser: boolean;
+  onOpenAuthModal: () => void;
+};
+
+function AppHeaderAccountControl({
+  isSessionPending,
+  hasUser,
+  onOpenAuthModal,
+  ...menuProps
+}: Readonly<AppHeaderAccountControlProps>) {
+  if (isSessionPending) {
+    return <AccountLoadingButton />;
+  }
+  if (hasUser) {
+    return <AccountMenu {...menuProps} />;
+  }
+  return <SignInButton onOpenAuthModal={onOpenAuthModal} />;
+}
+
 export default function AppHeader() {
   const { data: session, isPending: isSessionPending } = authClient.useSession();
   const router = useRouter();
@@ -92,164 +326,18 @@ export default function AppHeader() {
     signOutMutation.mutate();
   }
 
-  function renderAccountControl() {
-    if (isSessionPending) {
-      return (
-        <UnstyledButton
-          type="button"
-          disabled
-          aria-label="Loading account status"
-          aria-busy="true"
-          className={`${classes.accountButton} ${classes.accountButtonLoading}`}
-        >
-          <span className={classes.avatarFrame} aria-hidden="true">
-            <Loader size="xs" color="yellow" />
-          </span>
-        </UnstyledButton>
-      );
+  function handleMenuChange(opened: boolean) {
+    if (isSigningOut) {
+      return;
     }
-    if (user) {
-      return (
-        <Menu
-          opened={menuOpened}
-          onChange={(opened) => {
-            if (!isSigningOut) {
-              if (opened) {
-                openMenu();
-              } else {
-                closeMenu();
-              }
-              if (!opened) {
-                signOutMutation.reset();
-              }
-            }
-          }}
-          position="bottom-end"
-          shadow="md"
-          width={264}
-        >
-          <Menu.Target>
-            <UnstyledButton
-              type="button"
-              aria-label={`Account menu for ${displayName}`}
-              className={classes.accountButton}
-            >
-              <span className={classes.avatarFrame}>
-                <Avatar
-                  src={user.image ?? undefined}
-                  name={displayName}
-                  alt={displayName}
-                  color="initials"
-                  radius={0}
-                  size={26}
-                />
-              </span>
-              <span className={classes.trainerName}>{displayName}</span>
-              {isPendingApproval && <span className={classes.pendingBadge}>PENDING</span>}
-            </UnstyledButton>
-          </Menu.Target>
-
-          <Menu.Dropdown>
-            <Menu.Label>
-              <Text className={classes.menuName} truncate>
-                {user.name?.trim() || "Signed in"}
-              </Text>
-              <Text className={classes.menuEmail} truncate>
-                {discordUsername ? `@${discordUsername}` : user.email}
-              </Text>
-              {isAdmin && <span className={classes.adminBadge}>ADMIN</span>}
-            </Menu.Label>
-
-            {isPendingApproval && (
-              <div className={classes.menuStatusBox} role="status" aria-live="polite">
-                <span>Your account is waiting for admin approval.</span>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="default"
-                  loading={accountStatusQuery.isFetching}
-                  disabled={accountStatusQuery.isFetching}
-                  onClick={() => void accountStatusQuery.refetch()}
-                >
-                  {accountStatusQuery.isFetching ? "CHECKING..." : "REFRESH STATUS"}
-                </Button>
-              </div>
-            )}
-
-            {accountStatusQuery.isError && (
-              <Alert color="red" role="alert" aria-live="assertive" mx="xs" my="xs" p="xs" fz="xs">
-                <div>Unable to verify account status.</div>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="default"
-                  mt={6}
-                  loading={accountStatusQuery.isFetching}
-                  disabled={accountStatusQuery.isFetching}
-                  onClick={() => void accountStatusQuery.refetch()}
-                >
-                  RETRY
-                </Button>
-              </Alert>
-            )}
-
-            {signOutError && (
-              <Alert color="red" role="alert" aria-live="assertive" mx="xs" my="xs" p="xs" fz="xs">
-                {signOutError}
-              </Alert>
-            )}
-
-            <Menu.Divider />
-
-            <Menu.Item
-              onClick={() => {
-                closeMenu();
-                handleClickOpenThemeModal();
-              }}
-            >
-              THEME
-            </Menu.Item>
-
-            {isAdmin && (
-              <>
-                <Menu.Divider />
-                <Menu.Item
-                  onClick={() => {
-                    closeMenu();
-                    handleClickOpenAdminModal();
-                  }}
-                >
-                  ADMIN PANEL
-                </Menu.Item>
-              </>
-            )}
-
-            <Menu.Divider />
-
-            <Menu.Item
-              color="red"
-              closeMenuOnClick={false}
-              disabled={isSigningOut}
-              leftSection={isSigningOut ? <Loader size="xs" /> : undefined}
-              onClick={handleSignOut}
-            >
-              {isSigningOut ? "Signing out..." : "SIGN OUT"}
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      );
+    if (opened) {
+      openMenu();
+    } else {
+      closeMenu();
     }
-    return (
-      <UnstyledButton
-        type="button"
-        aria-label="Sign in with Discord"
-        title="Sign in with Discord"
-        onClick={() => handleClickOpenAuthModal()}
-        className={classes.signInButton}
-      >
-        <span>SIGN IN</span>
-      </UnstyledButton>
-    );
+    if (!opened) {
+      signOutMutation.reset();
+    }
   }
 
   return (
@@ -275,7 +363,29 @@ export default function AppHeader() {
           </nav>
         </div>
 
-        {renderAccountControl()}
+        <AppHeaderAccountControl
+          isSessionPending={isSessionPending}
+          hasUser={user !== null}
+          onOpenAuthModal={handleClickOpenAuthModal}
+          menuOpened={menuOpened}
+          displayName={displayName}
+          userImage={user?.image ?? undefined}
+          isPendingApproval={isPendingApproval}
+          onMenuChange={handleMenuChange}
+          userName={user?.name?.trim() || "Signed in"}
+          userEmail={user?.email ?? ""}
+          discordUsername={discordUsername}
+          isAdmin={isAdmin}
+          isSigningOut={isSigningOut}
+          signOutError={signOutError}
+          isStatusFetching={accountStatusQuery.isFetching}
+          isStatusError={accountStatusQuery.isError}
+          onRefetchStatus={() => void accountStatusQuery.refetch()}
+          onOpenThemeModal={handleClickOpenThemeModal}
+          onOpenAdminModal={handleClickOpenAdminModal}
+          onCloseMenu={closeMenu}
+          onSignOut={handleSignOut}
+        />
       </div>
 
       <AuthModal opened={modal === "AUTH"} onClose={() => handleCloseModal()} />

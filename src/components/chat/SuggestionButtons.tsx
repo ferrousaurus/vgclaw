@@ -72,6 +72,62 @@ function extractToolResultRaw(content: ToolResultPart["content"]): unknown {
   return content;
 }
 
+function buildSuggestItemFromCall(
+  part: ToolCallPart,
+  resultByCallId: Map<string, ToolResultPart>,
+  seenCallIds: Set<string>,
+): MessageDisplayItem | null {
+  if (seenCallIds.has(part.id)) {
+    return null;
+  }
+  seenCallIds.add(part.id);
+
+  const resultPart = resultByCallId.get(part.id);
+  if (part.state === "error" || resultPart?.state === "error") {
+    return { kind: "suggest-error", toolCallId: part.id };
+  }
+
+  const hasOutput = part.output !== undefined;
+  const isComplete = resultPart?.state === "complete" || (part.state === "complete" && hasOutput);
+  if (!isComplete) {
+    return { kind: "suggest-pending", toolCallId: part.id };
+  }
+
+  const raw = hasOutput ? part.output : extractToolResultRaw(resultPart!.content);
+  return {
+    kind: "suggest-output",
+    toolCallId: part.id,
+    parsed: parseSuggestionOutput(raw),
+    isComplete: true,
+  };
+}
+
+function buildSuggestItemFromResult(
+  part: ToolResultPart,
+  suggestCallById: Map<string, ToolCallPart>,
+  seenCallIds: Set<string>,
+): MessageDisplayItem | null {
+  const isSuggestResult = part.name === suggestToolName || suggestCallById.has(part.toolCallId);
+  if (!isSuggestResult || seenCallIds.has(part.toolCallId)) {
+    return null;
+  }
+  seenCallIds.add(part.toolCallId);
+
+  if (part.state === "error") {
+    return { kind: "suggest-error", toolCallId: part.toolCallId };
+  }
+  if (part.state !== "complete") {
+    return { kind: "suggest-pending", toolCallId: part.toolCallId };
+  }
+
+  return {
+    kind: "suggest-output",
+    toolCallId: part.toolCallId,
+    parsed: parseSuggestionOutput(extractToolResultRaw(part.content)),
+    isComplete: true,
+  };
+}
+
 export function extractMessageDisplayItems(parts: UIMessage["parts"]): MessageDisplayItem[] {
   const resultByCallId = new Map<string, ToolResultPart>();
   const suggestCallById = new Map<string, ToolCallPart>();
@@ -107,57 +163,18 @@ export function extractMessageDisplayItems(parts: UIMessage["parts"]): MessageDi
     lastTextItem = null;
 
     if (part.type === "tool-call" && part.name === suggestToolName) {
-      if (seenCallIds.has(part.id)) {
-        continue;
+      const item = buildSuggestItemFromCall(part, resultByCallId, seenCallIds);
+      if (item !== null) {
+        suggestItems.push(item);
       }
-      seenCallIds.add(part.id);
-
-      const resultPart = resultByCallId.get(part.id);
-      if (part.state === "error" || resultPart?.state === "error") {
-        suggestItems.push({ kind: "suggest-error", toolCallId: part.id });
-        continue;
-      }
-
-      const hasOutput = part.output !== undefined;
-      const isComplete =
-        resultPart?.state === "complete" || (part.state === "complete" && hasOutput);
-      if (!isComplete) {
-        suggestItems.push({ kind: "suggest-pending", toolCallId: part.id });
-        continue;
-      }
-
-      const raw = hasOutput ? part.output : extractToolResultRaw(resultPart!.content);
-      suggestItems.push({
-        kind: "suggest-output",
-        toolCallId: part.id,
-        parsed: parseSuggestionOutput(raw),
-        isComplete: true,
-      });
       continue;
     }
 
     if (part.type === "tool-result") {
-      const isSuggestResult = part.name === suggestToolName || suggestCallById.has(part.toolCallId);
-      if (!isSuggestResult || seenCallIds.has(part.toolCallId)) {
-        continue;
+      const item = buildSuggestItemFromResult(part, suggestCallById, seenCallIds);
+      if (item !== null) {
+        suggestItems.push(item);
       }
-      seenCallIds.add(part.toolCallId);
-
-      if (part.state === "error") {
-        suggestItems.push({ kind: "suggest-error", toolCallId: part.toolCallId });
-        continue;
-      }
-      if (part.state !== "complete") {
-        suggestItems.push({ kind: "suggest-pending", toolCallId: part.toolCallId });
-        continue;
-      }
-
-      suggestItems.push({
-        kind: "suggest-output",
-        toolCallId: part.toolCallId,
-        parsed: parseSuggestionOutput(extractToolResultRaw(part.content)),
-        isComplete: true,
-      });
     }
   }
 

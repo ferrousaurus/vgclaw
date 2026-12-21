@@ -30,6 +30,80 @@ function getAccountStatusTitle(isPendingApproval: boolean, isCheckingInitial: bo
   return "ACCOUNT STATUS UNAVAILABLE";
 }
 
+type AccountStatusBodyProps = {
+  isCheckingInitial: boolean;
+  isPendingApproval: boolean;
+  discordUsername: string | null | undefined;
+  errorMessage: string;
+  isError: boolean;
+  isFetching: boolean;
+  onRefetch: () => void;
+};
+
+function AccountStatusBody({
+  isCheckingInitial,
+  isPendingApproval,
+  discordUsername,
+  errorMessage,
+  isError,
+  isFetching,
+  onRefetch,
+}: Readonly<AccountStatusBodyProps>) {
+  if (isCheckingInitial) {
+    return (
+      <Group gap="sm" role="status" aria-live="polite">
+        <Loader size="xs" color="brand" />
+        <Text size="md" style={{ color: "var(--ui-ink)" }}>
+          Verifying your account approval status...
+        </Text>
+      </Group>
+    );
+  }
+  if (isPendingApproval) {
+    return (
+      <Stack gap="md">
+        <Text size="md" style={{ color: "var(--ui-ink)", lineHeight: 1.4 }}>
+          Your account is signed in, but an admin must approve it before you can access Teams or the
+          AI Advisor.
+        </Text>
+
+        {discordUsername && (
+          <Text size="sm" style={{ color: "var(--ui-ink-muted)" }}>
+            Signed in as Discord user <strong>@{discordUsername}</strong>.
+          </Text>
+        )}
+
+        <Group gap="sm">
+          <Button type="button" loading={isFetching} disabled={isFetching} onClick={onRefetch}>
+            {isFetching ? "CHECKING STATUS..." : "REFRESH STATUS"}
+          </Button>
+
+          <Button component={Link} to="/" variant="default">
+            RETURN HOME
+          </Button>
+        </Group>
+      </Stack>
+    );
+  }
+  return (
+    <Stack gap="md">
+      <Alert role="alert" aria-live="assertive">
+        {isError ? errorMessage : "Your account status could not be confirmed. Please retry."}
+      </Alert>
+
+      <Group gap="sm">
+        <Button type="button" loading={isFetching} disabled={isFetching} onClick={onRefetch}>
+          {isFetching ? "RETRYING..." : "RETRY"}
+        </Button>
+
+        <Button component={Link} to="/" variant="default">
+          RETURN HOME
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+
 function ProtectedOutlet() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { data: session, isPending: isSessionPending } = authClient.useSession();
@@ -89,74 +163,6 @@ function ProtectedOutlet() {
       ? accountStatusQuery.error.message
       : "Unable to verify your account status right now. Please try again.";
 
-  function renderStatusBody() {
-    if (isCheckingInitial) {
-      return (
-        <Group gap="sm" role="status" aria-live="polite">
-          <Loader size="xs" color="brand" />
-          <Text size="md" style={{ color: "var(--ui-ink)" }}>
-            Verifying your account approval status...
-          </Text>
-        </Group>
-      );
-    }
-    if (isPendingApproval) {
-      return (
-        <Stack gap="md">
-          <Text size="md" style={{ color: "var(--ui-ink)", lineHeight: 1.4 }}>
-            Your account is signed in, but an admin must approve it before you can access Teams or
-            the AI Advisor.
-          </Text>
-
-          {discordUsername && (
-            <Text size="sm" style={{ color: "var(--ui-ink-muted)" }}>
-              Signed in as Discord user <strong>@{discordUsername}</strong>.
-            </Text>
-          )}
-
-          <Group gap="sm">
-            <Button
-              type="button"
-              loading={accountStatusQuery.isFetching}
-              disabled={accountStatusQuery.isFetching}
-              onClick={() => void accountStatusQuery.refetch()}
-            >
-              {accountStatusQuery.isFetching ? "CHECKING STATUS..." : "REFRESH STATUS"}
-            </Button>
-
-            <Button component={Link} to="/" variant="default">
-              RETURN HOME
-            </Button>
-          </Group>
-        </Stack>
-      );
-    }
-    return (
-      <Stack gap="md">
-        <Alert role="alert" aria-live="assertive">
-          {accountStatusQuery.isError
-            ? errorMessage
-            : "Your account status could not be confirmed. Please retry."}
-        </Alert>
-
-        <Group gap="sm">
-          <Button
-            type="button"
-            loading={accountStatusQuery.isFetching}
-            disabled={accountStatusQuery.isFetching}
-            onClick={() => void accountStatusQuery.refetch()}
-          >
-            {accountStatusQuery.isFetching ? "RETRYING..." : "RETRY"}
-          </Button>
-
-          <Button component={Link} to="/" variant="default">
-            RETURN HOME
-          </Button>
-        </Group>
-      </Stack>
-    );
-  }
-
   return (
     <div className={`${common.stage} ${common.stageCentered}`}>
       <div className={common.frame} style={{ maxWidth: 560 }}>
@@ -176,7 +182,15 @@ function ProtectedOutlet() {
             color: "var(--ui-ink)",
           }}
         >
-          {renderStatusBody()}
+          <AccountStatusBody
+            isCheckingInitial={isCheckingInitial}
+            isPendingApproval={isPendingApproval}
+            discordUsername={discordUsername}
+            errorMessage={errorMessage}
+            isError={accountStatusQuery.isError}
+            isFetching={accountStatusQuery.isFetching}
+            onRefetch={() => void accountStatusQuery.refetch()}
+          />
         </Paper>
       </div>
     </div>
