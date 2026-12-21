@@ -1,5 +1,5 @@
 import type { UIMessage } from "@tanstack/ai";
-import { and, desc, eq, exists } from "drizzle-orm";
+import { and, desc, eq, exists, sql } from "drizzle-orm";
 import { z } from "zod";
 import db from "#vgclaw/lib/db/client.ts";
 import { team, teamChat, user } from "#vgclaw/lib/db/schema.ts";
@@ -150,37 +150,16 @@ export async function saveOwnedTeamChat(
     return null;
   }
 
-  const [existing] = await db
-    .select({ updatedAt: teamChat.updatedAt, revision: teamChat.revision })
-    .from(teamChat)
-    .innerJoin(team, eq(teamChat.teamId, team.id))
-    .innerJoin(user, eq(team.userId, user.id))
-    .where(
-      and(
-        eq(teamChat.id, chatId),
-        eq(teamChat.teamId, teamId),
-        eq(team.userId, userId),
-        eq(user.approved, true),
-      ),
-    )
-    .limit(1);
-
-  if (existing === undefined || existing.revision !== expectedRevision) {
-    return null;
-  }
-
   // Postgres keeps microseconds while JS Date only carries milliseconds.
   // Advancing by at least 1ms keeps JSON timestamps strictly increasing for
   // lists sorted by updatedAt, even when saves happen within the same tick.
-  const nextUpdatedAt = new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1));
-
   const [updated] = await db
     .update(teamChat)
     .set({
       title: deriveTeamChatTitle(messages),
       messages,
       revision: expectedRevision + 1,
-      updatedAt: nextUpdatedAt,
+      updatedAt: sql`greatest(now()::timestamp, ${teamChat.updatedAt} + interval '1 millisecond')`,
     })
     .where(
       and(

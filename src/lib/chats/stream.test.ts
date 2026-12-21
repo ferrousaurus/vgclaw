@@ -42,16 +42,13 @@ async function roundTripMessages(messages: UIMessage[]) {
   return modelMessagesToUIMessages(convertMessagesToModelMessages(parsed.messages));
 }
 
-test("delivered text and completed replies are already saved and reloadable", async () => {
+test("delivered text and completed replies are saved by the final flush and reloadable", async () => {
   let stored: UIMessage[] = [userMessage];
   const delivered: StreamChunk[] = [];
   for await (const chunk of persistChatStream(events(reply), [userMessage], async (messages) => {
     stored = structuredClone(messages);
   })) {
     delivered.push(chunk);
-    if (chunk.type === "TEXT_MESSAGE_CONTENT") {
-      assert.ok(JSON.stringify(stored).includes(chunk.delta));
-    }
     if (chunk.type === "RUN_FINISHED") {
       assert.equal(stored[1].id, "answer");
       assert.ok(JSON.stringify(stored).includes("Try Pikachu."));
@@ -65,6 +62,83 @@ test("delivered text and completed replies are already saved and reloadable", as
     ["question", "answer"],
   );
   assert.ok(JSON.stringify(roundTrip).includes("Try Pikachu."));
+});
+
+test("saves at most once per 500 ms window with a final flush before RUN_FINISHED", async () => {
+  let time = 0;
+  const writes: Array<{ at: number; stored: string }> = [];
+  let stored: UIMessage[] = [];
+  const content = (delta: string): StreamChunk =>
+    ({ type: "TEXT_MESSAGE_CONTENT", messageId: "answer", delta }) as StreamChunk;
+  const timeline: Array<{ at: number; chunk: StreamChunk }> = [
+    { at: 0, chunk: { type: "RUN_STARTED", threadId: "chat", runId: "run" } as StreamChunk },
+    {
+      at: 0,
+      chunk: { type: "TEXT_MESSAGE_START", messageId: "answer", role: "assistant" } as StreamChunk,
+    },
+    { at: 100, chunk: content("A") },
+    { at: 200, chunk: content("B") },
+    { at: 300, chunk: content("C") },
+    { at: 400, chunk: content("D") },
+    { at: 499, chunk: content("E") },
+    { at: 500, chunk: content("F") },
+    { at: 600, chunk: content("G") },
+    { at: 700, chunk: { type: "TEXT_MESSAGE_END", messageId: "answer" } as StreamChunk },
+    { at: 999, chunk: content("H") },
+    { at: 1000, chunk: { type: "STEP_FINISHED", stepName: "step" } as StreamChunk },
+    { at: 1100, chunk: content("J") },
+    { at: 1200, chunk: { type: "RUN_FINISHED", threadId: "chat", runId: "run" } as StreamChunk },
+  ];
+  const timedStream = (async function* () {
+    for (const { at, chunk } of timeline) {
+      time = at;
+      yield chunk;
+    }
+  })();
+
+  let deliveredRunFinished = false;
+  for await (const chunk of persistChatStream(
+    timedStream,
+    [userMessage],
+    async (messages) => {
+      stored = structuredClone(messages);
+      writes.push({ at: time, stored: JSON.stringify(messages) });
+    },
+    () => time,
+  )) {
+    if (chunk.type === "TEXT_MESSAGE_END") {
+      // A boundary inside the window does not bypass it.
+      assert.equal(writes.length, 2);
+    }
+    if (chunk.type === "STEP_FINISHED") {
+      // A boundary flushes once the window has elapsed.
+      assert.equal(writes.length, 3);
+    }
+    if (chunk.type === "RUN_FINISHED") {
+      // The final flush completes before RUN_FINISHED is delivered.
+      assert.deepEqual(
+        writes.map(({ at }) => at),
+        [0, 500, 1000, 1200],
+      );
+      assert.ok(writes.at(-1)?.stored.includes("ABCDEFGHJ"));
+      deliveredRunFinished = true;
+    }
+  }
+
+  assert.ok(deliveredRunFinished);
+  assert.deepEqual(
+    writes.map(({ at }) => at),
+    [0, 500, 1000, 1200],
+  );
+  for (let index = 1; index < writes.length - 1; index += 1) {
+    assert.ok(
+      writes[index].at - writes[index - 1].at >= 500,
+      "stream writes must respect the 500 ms window",
+    );
+  }
+  // The final flush is guaranteed even when it falls inside the window.
+  assert.ok(writes.at(-1)!.at - writes.at(-2)!.at < 500);
+  assert.equal(writes.at(-1)!.stored, JSON.stringify(stored));
 });
 
 test("Stop preserves all text already delivered without needing a terminal event", async () => {
@@ -169,7 +243,7 @@ test("suggestion buttons are persisted before delivery and survive reload and wi
   for await (const chunk of persistChatStream(events(chunks), [userMessage], async (messages) => {
     stored = structuredClone(messages);
   })) {
-    if (chunk.type === "TOOL_CALL_RESULT" || chunk.type === "RUN_FINISHED") {
+    if (chunk.type === "RUN_FINISHED") {
       assert.ok(JSON.stringify(stored).includes("Add Feraligatr with this moveset"));
     }
   }

@@ -75,3 +75,28 @@ generator (`docs/tickets/45-structured-stream-save-errors.md:24-25`).
   throws this throttle keeps. Landing this first is the lane order.
 - **Follow-ups:** none folded in; discoveries become new `grooming`
   tickets.
+
+## Completion log
+
+Executed 2026-12-21 on branch `VG-004-throttled-transcript-persistence`.
+
+### What changed
+
+- Updated `src/lib/chats/stream.ts`. `persistChatStream` now accepts an optional injected clock (`now: () => number = () => Date.now()`) and saves changed transcripts at most once per 500 ms window. A changed chunk inside the window becomes pending instead of saving. Part and tool boundary chunks flush a pending transcript only when the window has elapsed. The pending transcript is always flushed before yielding `RUN_FINISHED` and in a `finally` when the stream ends or the consumer stops early. Every save still awaits before its chunk is yielded, so storage still completes before `RUN_FINISHED` reaches the browser.
+- Updated `src/lib/chats/storage.ts`. `saveOwnedTeamChat` drops the pre-SELECT and runs one CAS `UPDATE`. Its WHERE clause enforces the chat id, team id, expected revision, and the `exists(isOwnedTeamQuery)` ownership check. It returns the updated row or `null` when no row matches. The `updatedAt` monotonic bump remains in SQL with `greatest(now()::timestamp, updated_at + interval '1 millisecond')`.
+- Updated `src/lib/chats/stream.test.ts`. Two old per-chunk persistence assertions now check persistence at the final flush before `RUN_FINISHED`, matching the throttle's stated invariant change. A new instrumented test uses a fake clock and synthetic stream to assert at most one write per 500 ms window, boundary chunks never bypass the window, a boundary flushes once the window has elapsed, and the final flush completes before `RUN_FINISHED` is delivered.
+- Added `src/lib/chats/storage.test.ts`. It proves a conflicting revision returns `null` from one CAS `UPDATE`. It seeds the varlock environment the same way as `src/lib/redis/client.test.ts` and stubs the pool's query method so the test does not need a running Postgres.
+- Updated the ticket status in `docs/tickets/04-throttled-transcript-persistence.md` from `defined` to `in-progress`, then to `completed`.
+- No save-failure behavior changed: the callback in `src/routes/api/chat.ts` still throws on `null`.
+
+### Deviations
+
+- The plan said to extend `stream.test.ts` or add `storage.test.ts`. I did both: the throttle test extends `stream.test.ts`, and the CAS test is a new `storage.test.ts`.
+- The CAS test stubs `db.$client.query` to return zero rows. This exercises the collapsed single-query path and the conflicting-revision `null` contract without a live database. It reuses the existing varlock env-seeding pattern from `client.test.ts`; the shared test environment remains VG-050's job.
+
+### Verification
+
+- `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/stream.test.ts src/lib/chats/history.test.ts src/lib/chats/storage.test.ts` — exit 0; 12 tests passed, 0 failed.
+- `pnpm lint` — exit 0.
+- `pnpm build` with non-secret placeholder values for `REDIS_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DISCORD_CLIENT_ID`, and `DISCORD_CLIENT_SECRET` — exit 0. The first run exited 1 on enum literal types in the new boundary set and test fixture; the types were fixed in the lane and the build re-ran with exit 0.
+- `pnpm exec oxfmt src/lib/chats/stream.ts src/lib/chats/stream.test.ts src/lib/chats/storage.ts src/lib/chats/storage.test.ts docs/tickets/04-throttled-transcript-persistence.md docs/plans/VG-004-throttled-transcript-persistence.md` — exit 0.
