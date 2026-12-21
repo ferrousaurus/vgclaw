@@ -7,7 +7,7 @@ severity: high
 priority: 10
 urgency: 9
 effort: M
-status: completed
+status: accepted
 files:
   - src/routes/api/chat.ts:38-56
   - src/lib/redis/client.ts:9-33
