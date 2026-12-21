@@ -7,7 +7,7 @@ severity: medium
 priority: 7
 urgency: 6
 effort: L
-status: in-progress
+status: completed
 files:
   - package.json:15-15
   - src/components/teams/use-team-save.ts:117-161

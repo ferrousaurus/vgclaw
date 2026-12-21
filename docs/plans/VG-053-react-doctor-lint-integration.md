@@ -181,3 +181,70 @@ after step 2 because they touch files step 2 also touches
   deterministic and offline.
 - **Out-of-scope discoveries** become new tickets in `grooming`, never
   additions to this plan.
+
+## Completion log (2026-12-21)
+
+**What changed.** Nine commits on the lane branch, base dcf120e to
+eaf158b: the docs (5983225), the install and gate (53e50c5), the zod
+migration (4bea04c), the loop lookups (a78645f), the test-clone
+suppressions (d1e4b7a), the async sequencing (7ac5ed4), the UI singles
+(7e6eb90), and the autosave hot zone (eaf158b). All 63 hand-written
+findings from the 2026-12-21 scan are cleared: 23 zod
+`.strict()` → `z.strictObject()` swaps with identical validation
+outcomes; 15 loop lookups rebuilt as prebuilt Sets and Maps; 6
+test-file JSON clones suppressed as deliberate storage simulations;
+9 async-sequencing sites (3 parallelized strictly over already-created
+promises with index ordering preserved, 5 suppressed naming the
+bounded resolver's deadline budget, 1 refactored); 9 UI singles
+(export moves to `suggestion-button-values.ts`, an Intl hoist, two
+static-list key suppressions, two complexity extractions, two cache
+invalidations); and the autosave hot zone, whose React Compiler error
+was fixed by moving the save loop into the module-scope
+`persistTeamSnapshot` — the try/finally the compiler cannot lower now
+lives outside the compiled hook, with the re-check-and-resave
+semantics intact.
+
+**Deviations from the plan.**
+
+1. **Parallel execution.** Steps 2-4 ran as three parallel fixer
+   lanes and steps 5-6 as two, partitioned by disjoint file scopes;
+   commits kept the plan's step order, and every wave was reconciled
+   with both scanners, the focused suites, and the build before
+   committing.
+2. **Suppression mechanics.** Stacked next-line directives from
+   different tools do not both bind — neither scanner skips directive
+   comment lines. The lane standardized on: one tool's next-line
+   directive directly above the code, and oxlint's block form
+   (`/* eslint-disable ... */ ... /* eslint-enable */`) when both
+   tools must cover the same line. Six test sites were converted to
+   that pattern after the clone lane's insertions broke the
+   pre-existing oxlint suppressions.
+3. **Wave-1 fallout, fixed at reconciliation.** Six broken oxlint
+   suppressions (restored via block form), three useless
+   `?? []` collection arguments introduced by the lookup lane
+   (removed — `new Set(undefined)` is already empty), and one
+   exhaustive-deps heuristic warning triggered by the autosave
+   extraction (data refs passed to a module function are now read at
+   unmount by design; suppressed with the VG-044 rationale after the
+   pre-extraction file proved the identical cleanup code clean).
+4. **The autosave effect.** Both the status machine's set-state
+   findings carry block-level suppressions naming VG-044's
+   save-after-leave guarantee, and the mutation's cache handling
+   carries a suppression naming the deliberate `setQueryData` advance
+   (the comment at the advance site documents why invalidation would
+   refetch over the live draft on every autosave).
+5. **Build environment.** As in VG-052, the build was verified with
+   the VG-050-documented non-secret placeholder `.env.local`
+   (gitignored, never committed).
+
+**Verification evidence (final sweep, committed state).**
+
+- `pnpm lint` — exit 0: oxlint clean and react-doctor clean through
+  the new gate.
+- `pnpm exec react-doctor -y --no-score` — `No issues found!`,
+  exit 0.
+- `pnpm test` — exit 0, 218 tests, 218 pass, 0 fail.
+- `pnpm build` — exit 0 (type check, Vite bundle, and the React
+  Compiler pass over the extracted autosave).
+- `pnpm exec oxfmt --check` over all 32 changed TypeScript files —
+  exit 0.
