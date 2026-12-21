@@ -190,6 +190,62 @@ function exportSlot(
   };
 }
 
+function importAbility(set: Partial<PokemonSet>, setNumber: number): { id: string } | null {
+  const abilityName = typeof set.ability === "string" ? set.ability.trim() : "";
+  if (abilityName === "") {
+    return null;
+  }
+  const entry = dex.abilities.get(abilityName);
+  if (!entry.exists) {
+    throw new Error(`Set ${setNumber}: unknown ability ${quote(abilityName)}.`);
+  }
+  return { id: entry.id };
+}
+
+function importItem(set: Partial<PokemonSet>, setNumber: number): { id: string } | null {
+  const itemName = typeof set.item === "string" ? set.item.trim() : "";
+  if (itemName === "") {
+    return null;
+  }
+  const entry = dex.items.get(itemName);
+  if (!entry.exists) {
+    throw new Error(`Set ${setNumber}: unknown item ${quote(itemName)}.`);
+  }
+  return { id: entry.id };
+}
+
+function importNatureId(set: Partial<PokemonSet>, setNumber: number): string {
+  const natureName = typeof set.nature === "string" ? set.nature.trim() : "";
+  const effectiveNatureName = natureName === "" ? "hardy" : natureName;
+  const nature = dex.natures.get(effectiveNatureName);
+  if (!nature.exists) {
+    throw new Error(`Set ${setNumber}: unknown nature ${quote(effectiveNatureName)}.`);
+  }
+  return nature.id;
+}
+
+function importMoveIds(set: Partial<PokemonSet>, setNumber: number): { id: string }[] {
+  const rawMoves = set.moves ?? [];
+  if (rawMoves.length > 4) {
+    throw new Error(`Set ${setNumber} has ${rawMoves.length} moves; maximum is 4.`);
+  }
+  const seenMoveIds = new Set<string>();
+  const moves: { id: string }[] = [];
+  for (const rawMove of rawMoves) {
+    const moveName = typeof rawMove === "string" ? rawMove.trim() : "";
+    const move = dex.moves.get(moveName);
+    if (!move.exists) {
+      throw new Error(`Set ${setNumber}: unknown move ${quote(moveName)}.`);
+    }
+    if (seenMoveIds.has(move.id)) {
+      throw new Error(`Set ${setNumber}: duplicate move ${quote(move.name)}.`);
+    }
+    seenMoveIds.add(move.id);
+    moves.push({ id: move.id });
+  }
+  return moves;
+}
+
 function importSet(
   set: Partial<PokemonSet>,
   setNumber: number,
@@ -214,51 +270,10 @@ function importSet(
     throw new Error(`Set ${setNumber}: nickname has ${nickname.length} characters; maximum is 12.`);
   }
 
-  const abilityName = typeof set.ability === "string" ? set.ability.trim() : "";
-  let ability: { id: string } | null = null;
-  if (abilityName !== "") {
-    const entry = dex.abilities.get(abilityName);
-    if (!entry.exists) {
-      throw new Error(`Set ${setNumber}: unknown ability ${quote(abilityName)}.`);
-    }
-    ability = { id: entry.id };
-  }
-
-  const itemName = typeof set.item === "string" ? set.item.trim() : "";
-  let item: { id: string } | null = null;
-  if (itemName !== "") {
-    const entry = dex.items.get(itemName);
-    if (!entry.exists) {
-      throw new Error(`Set ${setNumber}: unknown item ${quote(itemName)}.`);
-    }
-    item = { id: entry.id };
-  }
-
-  const natureName = typeof set.nature === "string" ? set.nature.trim() : "";
-  const effectiveNatureName = natureName === "" ? "hardy" : natureName;
-  const nature = dex.natures.get(effectiveNatureName);
-  if (!nature.exists) {
-    throw new Error(`Set ${setNumber}: unknown nature ${quote(effectiveNatureName)}.`);
-  }
-
-  const rawMoves = set.moves ?? [];
-  if (rawMoves.length > 4) {
-    throw new Error(`Set ${setNumber} has ${rawMoves.length} moves; maximum is 4.`);
-  }
-  const seenMoveIds = new Set<string>();
-  const moves: { id: string }[] = [];
-  for (const rawMove of rawMoves) {
-    const moveName = typeof rawMove === "string" ? rawMove.trim() : "";
-    const move = dex.moves.get(moveName);
-    if (!move.exists) {
-      throw new Error(`Set ${setNumber}: unknown move ${quote(moveName)}.`);
-    }
-    if (seenMoveIds.has(move.id)) {
-      throw new Error(`Set ${setNumber}: duplicate move ${quote(move.name)}.`);
-    }
-    seenMoveIds.add(move.id);
-    moves.push({ id: move.id });
-  }
+  const ability = importAbility(set, setNumber);
+  const item = importItem(set, setNumber);
+  const natureId = importNatureId(set, setNumber);
+  const moves = importMoveIds(set, setNumber);
 
   const statPoints = importStatPoints(set, setNumber);
   validateIgnoredMetadata(set, setNumber);
@@ -270,7 +285,7 @@ function importSet(
     ability,
     moves: [moves[0] ?? null, moves[1] ?? null, moves[2] ?? null, moves[3] ?? null],
     item,
-    nature: nature.id,
+    nature: natureId,
     nickname,
     gender,
     shiny: Boolean(set.shiny),

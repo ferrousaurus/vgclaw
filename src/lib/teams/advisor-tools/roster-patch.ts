@@ -1,12 +1,16 @@
-import {
-  maxStatPoints,
-  rosterSchema,
-  type Roster,
-  type RosterSlot,
-} from "#vgclaw/lib/teams/roster.ts";
+import { rosterSchema, type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
 import { z } from "zod";
 import { statKeys, type StatKey } from "#vgclaw/lib/teams/advisor-tools/data.ts";
 import { dex, type ReferenceResolver } from "#vgclaw/lib/teams/advisor-tools/normalization.ts";
+import {
+  proposePoints,
+  rejectedPatch,
+  resolvePatchReferences,
+  resolveSpeciesPatch,
+  type ResolvedMovesReference,
+  type ResolvedMoveReference,
+  type ResolvedReference,
+} from "#vgclaw/lib/teams/advisor-tools/roster-patch-resolution.ts";
 
 export const pointPatchSchema = z
   .object({
@@ -79,8 +83,7 @@ export async function proposeSlotPatch(
   resolver: ReferenceResolver,
 ): Promise<SlotPatchResult> {
   const before = cloneRoster(context.roster);
-  const { slot } = input;
-  const { patch } = input;
+  const { slot, patch } = input;
   if (patch.move !== undefined && patch.moves !== undefined) {
     return rejectedPatch(slot, "invalid_input", "Use either patch.move or patch.moves, not both.");
   }
@@ -100,239 +103,52 @@ export async function proposeSlotPatch(
     );
   }
 
-  let newSpeciesId = beforeSlot?.id ?? "";
-  let resolvedSpeciesName: string | null = null;
-  if (patch.species !== undefined) {
-    const species = resolver.resolveSpecies(patch.species);
-    if (species.status !== "ok") {
-      return rejectedPatch(
-        slot,
-        species.status,
-        species.status === "not_in_reference_snapshot"
-          ? `Species "${species.canonicalName ?? patch.species}" is not in the package reference dataset; reference absence is not a universal current-game illegality ruling.`
-          : `Species reference "${patch.species}" is unknown (${species.reason}).`,
-      );
-    }
-    if (species.isMegaForm) {
-      return rejectedPatch(
-        slot,
-        "invalid_input",
-        `Species reference "${patch.species}" resolves to Mega form "${species.megaName ?? species.canonicalName}"; use the base species and set the matching Mega Stone item instead.`,
-      );
-    }
-    newSpeciesId = species.dexId;
-    resolvedSpeciesName = species.canonicalName;
+  const speciesResult = resolveSpeciesPatch(slot, beforeSlot, patch, resolver);
+  if (!speciesResult.ok) {
+    return speciesResult.result;
   }
+  const { newSpeciesId, resolvedSpeciesName } = speciesResult.value;
   const isReplacement =
     beforeSlot !== null && patch.species !== undefined && newSpeciesId !== beforeSlot.id;
   const resetSlot = beforeSlot === null || isReplacement;
 
-  const basePoints: Record<StatKey, number> = resetSlot
-    ? { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
-    : {
-        hp: beforeSlot!.hp,
-        atk: beforeSlot!.atk,
-        def: beforeSlot!.def,
-        spa: beforeSlot!.spa,
-        spd: beforeSlot!.spd,
-        spe: beforeSlot!.spe,
-      };
-  const proposedPoints: Record<StatKey, number> = { ...basePoints };
-  if (patch.points !== undefined) {
-    for (const key of statKeys) {
-      const value = patch.points[key];
-      if (value !== undefined) {
-        proposedPoints[key] = value;
-      }
-    }
+  const pointsResult = proposePoints(slot, beforeSlot, resetSlot, patch);
+  if (!pointsResult.ok) {
+    return pointsResult.result;
   }
-  let rangeInvalid = false;
-  for (const key of statKeys) {
-    const value = proposedPoints[key];
-    if (!Number.isInteger(value) || value < 0 || value > 32) {
-      rangeInvalid = true;
-    }
-  }
-  const pointTotal = statKeys.reduce((total, key) => total + proposedPoints[key], 0);
-  if (rangeInvalid || pointTotal > maxStatPoints) {
-    return rejectedPatch(
-      slot,
-      "invalid_point_budget",
-      rangeInvalid
-        ? "Each stat point value must be an integer from 0 to 32."
-        : `Stat points total ${pointTotal} exceeds the ${maxStatPoints}-point budget.`,
-    );
-  }
+  const proposedPoints = pointsResult.value;
 
-  let resolvedAbility: { value: { id: string } | null; canonicalName: string | null } | undefined;
-  if (patch.ability !== undefined) {
-    if (patch.ability === null) {
-      resolvedAbility = { value: null, canonicalName: null };
-    } else {
-      const ability = await resolver.resolveAbility(patch.ability, { canonicalEditorId: true });
-      if (ability.status !== "ok") {
-        return rejectedPatch(
-          slot,
-          ability.status,
-          `Ability reference "${patch.ability}" could not be resolved to a package reference entry and editor identifier (${ability.reason}).`,
-        );
-      }
-      resolvedAbility = { value: { id: ability.editorId }, canonicalName: ability.canonicalName };
-    }
+  const referencesResult = await resolvePatchReferences(slot, patch, resolver);
+  if (!referencesResult.ok) {
+    return referencesResult.result;
   }
-  let resolvedItem: { value: { id: string } | null; canonicalName: string | null } | undefined;
-  if (patch.item !== undefined) {
-    if (patch.item === null) {
-      resolvedItem = { value: null, canonicalName: null };
-    } else {
-      const item = await resolver.resolveItem(patch.item, { canonicalEditorId: true });
-      if (item.status !== "ok") {
-        return rejectedPatch(
-          slot,
-          item.status,
-          `Item reference "${patch.item}" could not be resolved to a package reference entry and editor identifier (${item.reason}).`,
-        );
-      }
-      resolvedItem = { value: { id: item.editorId }, canonicalName: item.canonicalName };
-    }
-  }
-  let resolvedMove:
-    | { index: number; value: { id: string } | null; canonicalName: string | null }
-    | undefined;
-  if (patch.move !== undefined) {
-    if (patch.move.id === null) {
-      resolvedMove = { index: patch.move.index, value: null, canonicalName: null };
-    } else {
-      const move = await resolver.resolveMove(patch.move.id, { canonicalEditorId: true });
-      if (move.status !== "ok") {
-        return rejectedPatch(
-          slot,
-          move.status,
-          `Move reference "${patch.move.id}" could not be resolved to a package reference entry and editor identifier (${move.reason}).`,
-        );
-      }
-      resolvedMove = {
-        index: patch.move.index,
-        value: { id: move.editorId },
-        canonicalName: move.canonicalName,
-      };
-    }
-  }
-  let resolvedMoves:
-    | { values: ({ id: string } | null)[]; canonicalNames: (string | null)[] }
-    | undefined;
-  if (patch.moves !== undefined) {
-    const moveResults = await Promise.all(
-      patch.moves.map(async (reference, moveIndex) => {
-        if (reference === null) {
-          return {
-            ok: true as const,
-            value: null,
-            canonicalName: null,
-          };
-        }
-        const move = await resolver.resolveMove(reference, { canonicalEditorId: true });
-        if (move.status !== "ok") {
-          return {
-            ok: false as const,
-            index: moveIndex + 1,
-            reference,
-            status: move.status,
-            reason: move.reason,
-          };
-        }
-        return {
-          ok: true as const,
-          value: { id: move.editorId },
-          canonicalName: move.canonicalName,
-        };
-      }),
-    );
-    const values: ({ id: string } | null)[] = [];
-    const canonicalNames: (string | null)[] = [];
-    for (const moveResult of moveResults) {
-      if (!moveResult.ok) {
-        return rejectedPatch(
-          slot,
-          moveResult.status,
-          `Move reference for move slot ${moveResult.index} "${moveResult.reference}" could not be resolved to a package reference entry and editor identifier (${moveResult.reason}).`,
-        );
-      }
-      values.push(moveResult.value);
-      canonicalNames.push(moveResult.canonicalName);
-    }
-    resolvedMoves = { values, canonicalNames };
-  }
-  let newNature: string | undefined;
-  let resolvedNatureName: string | undefined;
-  if (patch.nature !== undefined) {
-    const nature = resolver.resolveNature(patch.nature);
-    if (nature.status !== "ok") {
-      return rejectedPatch(
-        slot,
-        "unknown_reference",
-        `Nature reference "${patch.nature}" is not recognized by local Dex (${nature.reason}).`,
-      );
-    }
-    newNature = nature.id;
-    resolvedNatureName = nature.name;
-  }
+  const {
+    resolvedAbility,
+    resolvedItem,
+    resolvedMove,
+    resolvedMoves,
+    newNature,
+    resolvedNatureName,
+  } = referencesResult.value;
 
-  const afterSlot: NonNullable<RosterSlot> = resetSlot
-    ? defaultSlotWithSpecies(newSpeciesId)
-    : cloneSlot(beforeSlot)!;
-  if (!resetSlot && patch.species !== undefined) {
-    afterSlot.id = newSpeciesId;
-  }
-  if (resolvedAbility !== undefined) {
-    afterSlot.ability = resolvedAbility.value;
-  }
-  if (resolvedItem !== undefined) {
-    afterSlot.item = resolvedItem.value;
-  }
-  if (newNature !== undefined) {
-    afterSlot.nature = newNature;
-  }
-  if (resolvedMove !== undefined) {
-    const moves: NonNullable<RosterSlot>["moves"] = [
-      afterSlot.moves[0],
-      afterSlot.moves[1],
-      afterSlot.moves[2],
-      afterSlot.moves[3],
-    ];
-    moves[resolvedMove.index - 1] = resolvedMove.value;
-    afterSlot.moves = moves;
-  }
-  if (resolvedMoves !== undefined) {
-    afterSlot.moves = [
-      resolvedMoves.values[0] ?? null,
-      resolvedMoves.values[1] ?? null,
-      resolvedMoves.values[2] ?? null,
-      resolvedMoves.values[3] ?? null,
-    ];
-  }
-  afterSlot.hp = proposedPoints.hp;
-  afterSlot.atk = proposedPoints.atk;
-  afterSlot.def = proposedPoints.def;
-  afterSlot.spa = proposedPoints.spa;
-  afterSlot.spd = proposedPoints.spd;
-  afterSlot.spe = proposedPoints.spe;
-
+  const afterSlot = buildPatchedSlot({
+    beforeSlot,
+    resetSlot,
+    newSpeciesId,
+    patch,
+    proposedPoints,
+    resolvedAbility,
+    resolvedItem,
+    resolvedMove,
+    resolvedMoves,
+    newNature,
+  });
   const after = cloneRoster(before);
   after[slot - 1] = afterSlot;
   const afterClone = cloneRoster(after);
-  const schemaResult = rosterSchema.safeParse(afterClone);
-  if (!schemaResult.success) {
-    const isPointIssue = schemaResult.error.issues.some((issue) =>
-      issue.message.includes("Stat points total"),
-    );
-    return rejectedPatch(
-      slot,
-      isPointIssue ? "invalid_point_budget" : "schema_invalid",
-      isPointIssue
-        ? `Proposed roster violates the stat-point budget: ${schemaResult.error.issues.map((issue) => issue.message).join("; ")}.`
-        : `Proposed roster failed rosterSchema validation: ${schemaResult.error.issues.map((issue) => `${issue.path.join(".") || "roster"}: ${issue.message}`).join("; ")}.`,
-    );
+  const schemaRejection = validatePatchedRoster(slot, afterClone);
+  if (schemaRejection !== null) {
+    return schemaRejection;
   }
 
   const diff = buildSlotDiff(slot, beforeSlot, afterSlot);
@@ -419,8 +235,89 @@ export function cloneRoster(roster: Roster): Roster {
   ];
 }
 
-function rejectedPatch(slot: number, reason: string, message: string): SlotPatchResult {
-  return { status: "rejected", reason, message, slot };
+type PatchedSlotInput = {
+  beforeSlot: RosterSlot;
+  resetSlot: boolean;
+  newSpeciesId: string;
+  patch: RosterPatch;
+  proposedPoints: Record<StatKey, number>;
+  resolvedAbility: ResolvedReference | undefined;
+  resolvedItem: ResolvedReference | undefined;
+  resolvedMove: ResolvedMoveReference | undefined;
+  resolvedMoves: ResolvedMovesReference | undefined;
+  newNature: string | undefined;
+};
+
+function buildPatchedSlot(input: PatchedSlotInput): NonNullable<RosterSlot> {
+  const {
+    beforeSlot,
+    resetSlot,
+    newSpeciesId,
+    patch,
+    proposedPoints,
+    resolvedAbility,
+    resolvedItem,
+    resolvedMove,
+    resolvedMoves,
+    newNature,
+  } = input;
+  const afterSlot: NonNullable<RosterSlot> = resetSlot
+    ? defaultSlotWithSpecies(newSpeciesId)
+    : cloneSlot(beforeSlot)!;
+  if (!resetSlot && patch.species !== undefined) {
+    afterSlot.id = newSpeciesId;
+  }
+  if (resolvedAbility !== undefined) {
+    afterSlot.ability = resolvedAbility.value;
+  }
+  if (resolvedItem !== undefined) {
+    afterSlot.item = resolvedItem.value;
+  }
+  if (newNature !== undefined) {
+    afterSlot.nature = newNature;
+  }
+  if (resolvedMove !== undefined) {
+    const moves: NonNullable<RosterSlot>["moves"] = [
+      afterSlot.moves[0],
+      afterSlot.moves[1],
+      afterSlot.moves[2],
+      afterSlot.moves[3],
+    ];
+    moves[resolvedMove.index - 1] = resolvedMove.value;
+    afterSlot.moves = moves;
+  }
+  if (resolvedMoves !== undefined) {
+    afterSlot.moves = [
+      resolvedMoves.values[0] ?? null,
+      resolvedMoves.values[1] ?? null,
+      resolvedMoves.values[2] ?? null,
+      resolvedMoves.values[3] ?? null,
+    ];
+  }
+  afterSlot.hp = proposedPoints.hp;
+  afterSlot.atk = proposedPoints.atk;
+  afterSlot.def = proposedPoints.def;
+  afterSlot.spa = proposedPoints.spa;
+  afterSlot.spd = proposedPoints.spd;
+  afterSlot.spe = proposedPoints.spe;
+  return afterSlot;
+}
+
+function validatePatchedRoster(slot: number, afterClone: Roster): SlotPatchResult | null {
+  const schemaResult = rosterSchema.safeParse(afterClone);
+  if (schemaResult.success) {
+    return null;
+  }
+  const isPointIssue = schemaResult.error.issues.some((issue) =>
+    issue.message.includes("Stat points total"),
+  );
+  return rejectedPatch(
+    slot,
+    isPointIssue ? "invalid_point_budget" : "schema_invalid",
+    isPointIssue
+      ? `Proposed roster violates the stat-point budget: ${schemaResult.error.issues.map((issue) => issue.message).join("; ")}.`
+      : `Proposed roster failed rosterSchema validation: ${schemaResult.error.issues.map((issue) => `${issue.path.join(".") || "roster"}: ${issue.message}`).join("; ")}.`,
+  );
 }
 
 function defaultSlotWithSpecies(speciesId: string): NonNullable<RosterSlot> {

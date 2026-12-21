@@ -27,6 +27,32 @@ export type PokeApiBridgePath = {
   pathAndQuery: string;
 };
 
+function buildQueryString(rawQuery: string): string | null {
+  if (rawQuery === "") {
+    return "";
+  }
+  if (rawQuery.length > 512) {
+    return null;
+  }
+  const params = new URLSearchParams(rawQuery);
+  const seen = new Set<string>();
+  for (const [key, parameterValue] of params) {
+    if (!allowedQueryParameters.has(key) || seen.has(key)) {
+      return null;
+    }
+    seen.add(key);
+    if (key === "limit" || key === "offset") {
+      if (!/^\d{1,9}$/.test(parameterValue)) {
+        return null;
+      }
+    } else if (parameterValue.length > 100 || hasControlCharacter(parameterValue)) {
+      return null;
+    }
+  }
+  const serialized = params.toString();
+  return serialized === "" ? "" : `?${serialized}`;
+}
+
 export function resolvePokeApiBridgePath(value: string): PokeApiBridgePath | null {
   if (value.length === 0 || value.length > maxBridgePathAndQueryLength) {
     return null;
@@ -57,28 +83,9 @@ export function resolvePokeApiBridgePath(value: string): PokeApiBridgePath | nul
     return null;
   }
 
-  let search = "";
-  if (rawQuery !== "") {
-    if (rawQuery.length > 512) {
-      return null;
-    }
-    const params = new URLSearchParams(rawQuery);
-    const seen = new Set<string>();
-    for (const [key, parameterValue] of params) {
-      if (!allowedQueryParameters.has(key) || seen.has(key)) {
-        return null;
-      }
-      seen.add(key);
-      if (key === "limit" || key === "offset") {
-        if (!/^\d{1,9}$/.test(parameterValue)) {
-          return null;
-        }
-      } else if (parameterValue.length > 100 || hasControlCharacter(parameterValue)) {
-        return null;
-      }
-    }
-    const serialized = params.toString();
-    search = serialized === "" ? "" : `?${serialized}`;
+  const search = buildQueryString(rawQuery);
+  if (search === null) {
+    return null;
   }
 
   const pathAndQuery = `${rawPath}${search}`;
