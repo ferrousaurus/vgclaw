@@ -9,7 +9,7 @@ urgency: 9
 effort: S
 status: completed
 files:
-  - src/routes/api/chat.ts:96-98
+  - src/routes/api/chat.ts:89-93
   - src/components/chat/ChatSession.tsx:113-118
 related: [VG-001]
 dependencies: []
@@ -21,7 +21,7 @@ The server reads `request.headers.get("X-Model")` and passes it to `openRouterTe
 
 ## Evidence
 
-- `src/routes/api/chat.ts:96-98` — `const model = (request.headers.get("X-Model") ?? ENV.OPENROUTER_DEFAULT_MODEL) as ...` with no validation.
+- `src/routes/api/chat.ts:89-93` — `resolveChatModel` validates `X-Model` against `APPROVED_CHAT_MODELS` (`src/lib/chats/model.ts`) and returns HTTP 400 `invalid_model` for unlisted values, before the transcript save at :95.
 
 ## Resolution
 

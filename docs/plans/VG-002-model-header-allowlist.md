@@ -60,7 +60,12 @@ transcript save at `src/routes/api/chat.ts:82-94`.
   the `--tsconfig` flag is mandatory.
 - `pnpm lint` — source changed.
 - `pnpm build` — the chat pipeline file changed; SSE generator types break
-  silently (vgclaw-chat-streaming).
+  silently (vgclaw-chat-streaming). In a fresh worktree, supply non-secret
+  placeholder values for the six required env vars — varlock validates
+  config at build time.
+- `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/stream.test.ts src/lib/chats/history.test.ts`
+  — the chat-pipeline suites vgclaw-chat-streaming requires for changes
+  touching `src/routes/api/chat.ts`.
 - `pnpm exec oxfmt <changed files>`.
 
 ## Rollback and risks
@@ -95,3 +100,17 @@ Executed 2026-12-21 on branch `VG-002-model-header-allowlist`.
 - `pnpm lint` — exit 0.
 - `pnpm build` (with placeholder required env vars) — exit 0. The first run without them exited 1 at varlock config validation.
 - `pnpm exec oxfmt src/routes/api/chat.ts src/lib/chats/model.ts src/lib/chats/model.test.ts` — exit 0.
+
+**Reconciliation note (2026-12-21, orchestrator)**
+
+The orchestrator re-ran verification after the lane handed back, adding the
+two chat-pipeline suites the verification list above originally omitted
+(vgclaw-chat-streaming requires them for any change touching
+`src/routes/api/chat.ts`): `model.test.ts` + `stream.test.ts` +
+`history.test.ts` — 13 passed, 0 failed, exit 0. `pnpm lint` — exit 0.
+`pnpm build` with non-secret placeholder env values — exit 0. The plan's
+Verification section now lists the suites and the build-env note. The
+ticket's stale citation `src/routes/api/chat.ts:96-98` was refreshed to
+`:89-93` (the model resolution moved above the transcript save; the old cast
+is gone). The varlock test/build environment friction is filed as a new
+grooming ticket (VG-048) rather than folded into this lane.
