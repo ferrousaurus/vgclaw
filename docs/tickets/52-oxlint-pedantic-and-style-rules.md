@@ -7,7 +7,7 @@ severity: medium
 priority: 7
 urgency: 6
 effort: L
-status: completed
+status: accepted
 files:
   - oxlint.config.ts:1-12
   - package.json:15-15
