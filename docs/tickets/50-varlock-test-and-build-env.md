@@ -1,5 +1,5 @@
 ---
-id: VG-048
+id: VG-050
 name: "Provide a sanctioned varlock environment for tests and worktree builds"
 description: "node:test suites and fresh-worktree builds have no varlock environment: importing any module that reads ENV throws under tsx, and pnpm build fails on the six required variables. Execution lanes improvise private workarounds; give them one shared mechanism."
 category: infrastructure
