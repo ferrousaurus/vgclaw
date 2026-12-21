@@ -1,4 +1,4 @@
-import { type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
+import { type Roster } from "#vgclaw/lib/teams/roster.ts";
 import {
   type AbilityEntry,
   type ItemEntry,
@@ -84,8 +84,6 @@ export async function inspectRoster(
   budgetOptions: ResolutionBudgetOptions = {},
 ): Promise<RosterInspection> {
   const resolver = ensureBoundedReferenceResolver(providedResolver, budgetOptions);
-  const slots: InspectedSlot[] = [];
-  const allIssues: LegalityIssue[] = [];
   // Start all async reference lookups up front so a bounded resolver can
   // schedule them concurrently while per-slot result ordering stays intact.
   const preResolved: (PreResolvedSlot | null)[] = roster.map((rawSlot) => {
@@ -100,45 +98,44 @@ export async function inspectRoster(
       ),
     };
   });
-  for (let index = 0; index < roster.length; index += 1) {
-    const slotNumber = index + 1;
-    const rawSlot: RosterSlot = roster[index];
-    const slotResolutions = preResolved[index] ?? null;
-    if (rawSlot === null) {
-      slots.push({
-        slot: slotNumber,
-        empty: true,
-        species: null,
-        speciesName: null,
-        baseSpecies: null,
-        ability: null,
-        item: null,
-        moves: [],
-        nature: null,
-        megaForm: null,
-        statPoints: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
-        statTotal: 0,
-        issues: [],
+  // Every resolver promise above is already created and scheduled; this only
+  // consumes them, so index ordering and the bounded resolver's schedule hold.
+  const slots: InspectedSlot[] = await Promise.all(
+    roster.map((rawSlot, index): InspectedSlot | Promise<InspectedSlot> => {
+      const slotNumber = index + 1;
+      const slotResolutions = preResolved[index] ?? null;
+      if (rawSlot === null) {
+        return {
+          slot: slotNumber,
+          empty: true,
+          species: null,
+          speciesName: null,
+          baseSpecies: null,
+          ability: null,
+          item: null,
+          moves: [],
+          nature: null,
+          megaForm: null,
+          statPoints: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+          statTotal: 0,
+          issues: [],
+        };
+      }
+      const slotIssues: LegalityIssue[] = [];
+      const push: IssuePush = (code, severity, field, message) => {
+        slotIssues.push({ code, severity, field, message, slot: slotNumber });
+      };
+      return inspectPopulatedSlot({
+        slotNumber,
+        rawSlot,
+        slotResolutions: slotResolutions!,
+        resolver,
+        slotIssues,
+        push,
       });
-      continue;
-    }
-    const slotIssues: LegalityIssue[] = [];
-    const push: IssuePush = (code, severity, field, message) => {
-      const issue = { code, severity, field, message, slot: slotNumber };
-      slotIssues.push(issue);
-      allIssues.push(issue);
-    };
-    const inspected = await inspectPopulatedSlot({
-      slotNumber,
-      rawSlot,
-      slotResolutions: slotResolutions!,
-      resolver,
-      slotIssues,
-      push,
-    });
-    slots.push(inspected);
-  }
-
+    }),
+  );
+  const allIssues: LegalityIssue[] = slots.flatMap((slot) => slot.issues);
   allIssues.push(...collectCrossSlotIssues(slots));
   const populatedSlots = slots.filter((slot) => !slot.empty).map((slot) => slot.slot);
   return {

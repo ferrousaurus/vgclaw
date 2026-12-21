@@ -164,6 +164,7 @@ async function collectMoveProfiles(
   const moveProfiles: Record<string, unknown>[] = [];
   const resolvedMoveTypes = new Set<string>();
   for (const [index, moveRef] of (input.moves ?? []).entries()) {
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- move references resolve one at a time in request order so the shared bounded resolver paces work against the deadline and unknownReferences/moveProfiles stay index-ordered
     const moveRes = await resolver.resolveMove(moveRef);
     if (moveRes.status !== "ok") {
       unknownReferences.push({

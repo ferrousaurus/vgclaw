@@ -125,6 +125,8 @@ function buildCoverageImpact(
       delta: (after.weaknessCounts[type] ?? 0) - (before.weaknessCounts[type] ?? 0),
     }))
     .filter((entry) => entry.delta !== 0);
+  const beforeSuperEffective = new Set(before.superEffectiveTypes);
+  const afterSuperEffective = new Set(after.superEffectiveTypes);
   return {
     defensiveWeaknessDelta: weaknessDelta,
     weaknessCountsBefore: before.weaknessCounts,
@@ -133,10 +135,10 @@ function buildCoverageImpact(
       moveTypesBefore: before.damagingMoveTypes,
       moveTypesAfter: after.damagingMoveTypes,
       addedSuperEffectiveTypes: after.superEffectiveTypes.filter(
-        (type) => !before.superEffectiveTypes.includes(type),
+        (type) => !beforeSuperEffective.has(type),
       ),
       removedSuperEffectiveTypes: before.superEffectiveTypes.filter(
-        (type) => !after.superEffectiveTypes.includes(type),
+        (type) => !afterSuperEffective.has(type),
       ),
       neutralOrWorseBefore: before.neutralOrWorseTypes,
       neutralOrWorseAfter: after.neutralOrWorseTypes,
@@ -234,11 +236,13 @@ export async function previewTeamChange(
     diff,
   } = proposed;
 
+  // react-doctor-disable-next-line react-doctor/async-parallel -- legality, before, and after inspections share one bounded resolver deadline budget; running them sequentially keeps priority deterministic and avoids enqueuing later references while legality is still resolving
   const legality = await checkTeamLegality(
     { roster: afterClone, battleFormat: context.battleFormat },
     { resolver },
   );
   const beforeInspection = await inspectRoster(before, resolver);
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await -- afterClone references are already memoized by the legality inspection on the shared bounded resolver; awaiting it after beforeInspection preserves the sequential deadline-budget order
   const afterInspection = await inspectRoster(afterClone, resolver);
   return {
     status: "preview",

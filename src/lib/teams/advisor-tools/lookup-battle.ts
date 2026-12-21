@@ -134,6 +134,7 @@ async function collectLookupMatches(
       }
       continue;
     }
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- candidate kinds resolve one at a time in fixed priority order so the shared bounded resolver spends its deadline budget deterministically instead of queueing every kind up front
     const resolution = await resolveNonSpeciesKind(kind, query, resolver);
     if (resolution.status === "ok") {
       matches.push({

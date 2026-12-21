@@ -132,12 +132,12 @@ function applyAbilityAvailability(
   }
 }
 
-async function inspectAbility(
+function inspectAbility(
   rawSlot: PopulatedRosterSlot,
-  slotResolutions: PreResolvedSlot,
+  abilityResolution: ResourceResolution<AbilityEntry> | null,
   species: SpeciesResolution,
   push: IssuePush,
-): Promise<InspectedResource<AbilityEntry> | null> {
+): InspectedResource<AbilityEntry> | null {
   const abilityRef = rawSlot.ability;
   if (abilityRef === null) {
     push(
@@ -148,7 +148,7 @@ async function inspectAbility(
     );
     return null;
   }
-  const resolution = await slotResolutions.ability!;
+  const resolution = abilityResolution!;
   const ability: InspectedResource<AbilityEntry> = {
     raw: abilityRef.id,
     status: statusFromResolution(resolution),
@@ -210,19 +210,19 @@ function inspectMegaStone(
   return matchingMega;
 }
 
-async function inspectItem(
+function inspectItem(
   rawSlot: PopulatedRosterSlot,
-  slotResolutions: PreResolvedSlot,
+  itemResolution: ResourceResolution<ItemEntry> | null,
   species: SpeciesResolution,
   ability: InspectedResource<AbilityEntry> | null,
   push: IssuePush,
-): Promise<{ item: InspectedResource<ItemEntry> | null; megaForm: MegaEntry | null }> {
+): { item: InspectedResource<ItemEntry> | null; megaForm: MegaEntry | null } {
   const itemRef = rawSlot.item;
   if (itemRef === null) {
     push("item_missing", "incomplete", "item", "No held item is selected; the set is incomplete.");
     return { item: null, megaForm: null };
   }
-  const resolution = await slotResolutions.item!;
+  const resolution = itemResolution!;
   const item: InspectedResource<ItemEntry> = {
     raw: itemRef.id,
     status: statusFromResolution(resolution),
@@ -317,12 +317,12 @@ function inspectResolvedMove(
   return inspected;
 }
 
-async function inspectMoves(
+function inspectMoves(
   rawSlot: PopulatedRosterSlot,
-  slotResolutions: PreResolvedSlot,
+  moveResolutions: (ResourceResolution<MoveEntry> | null)[],
   species: SpeciesResolution,
   push: IssuePush,
-): Promise<InspectedMove[]> {
+): InspectedMove[] {
   const moves: InspectedMove[] = [];
   const seenMoves = new Map<string, number>();
   const missingMoveIndexes: number[] = [];
@@ -333,7 +333,7 @@ async function inspectMoves(
       moves.push({ index: moveIndex + 1, raw: null, status: "empty", issueCodes: [] });
       continue;
     }
-    const resolution = await slotResolutions.moves[moveIndex]!;
+    const resolution = moveResolutions[moveIndex]!;
     moves.push(inspectResolvedMove(moveSlot, resolution, species, moveIndex, { seenMoves, push }));
   }
   if (missingMoveIndexes.length > 0) {
@@ -402,9 +402,16 @@ export type PopulatedSlotContext = {
 export async function inspectPopulatedSlot(context: PopulatedSlotContext): Promise<InspectedSlot> {
   const { slotNumber, rawSlot, slotResolutions, resolver, slotIssues, push } = context;
   const { species, speciesName, baseSpecies } = inspectSpecies(rawSlot, resolver, push);
-  const ability = await inspectAbility(rawSlot, slotResolutions, species, push);
-  const { item, megaForm } = await inspectItem(rawSlot, slotResolutions, species, ability, push);
-  const moves = await inspectMoves(rawSlot, slotResolutions, species, push);
+  // All reference promises were created up front by inspectRoster; awaiting them
+  // together preserves index ordering without changing the bounded resolver's schedule.
+  const [abilityResolution, itemResolution, moveResolutions] = await Promise.all([
+    slotResolutions.ability,
+    slotResolutions.item,
+    Promise.all(slotResolutions.moves),
+  ] as const);
+  const ability = inspectAbility(rawSlot, abilityResolution, species, push);
+  const { item, megaForm } = inspectItem(rawSlot, itemResolution, species, ability, push);
+  const moves = inspectMoves(rawSlot, moveResolutions, species, push);
   const nature = inspectNature(rawSlot, resolver, push);
   const statTotal = inspectStats(rawSlot, push);
   return {
