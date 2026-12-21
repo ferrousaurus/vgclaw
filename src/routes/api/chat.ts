@@ -4,7 +4,7 @@ import {
   acquireChatStream,
   checkChatRateLimit,
   checkChatSpend,
-  LimiterUnavailable,
+  LimiterUnavailableError,
   recordChatSpend,
   releaseStreamSlotOnClose,
   reportedCostCents,
@@ -36,10 +36,13 @@ const resolveChatModel = createChatModelResolver(
 );
 
 const jsonError = (status: number, code: string, headers?: Record<string, string>) =>
-  new Response(JSON.stringify({ error: code }), {
-    status,
-    headers: { "content-type": "application/json", ...headers },
-  });
+  Response.json(
+    { error: code },
+    {
+      status,
+      headers: { "content-type": "application/json", ...headers },
+    },
+  );
 
 async function releaseLeaseSafely(release: () => Promise<void>): Promise<void> {
   try {
@@ -47,7 +50,7 @@ async function releaseLeaseSafely(release: () => Promise<void>): Promise<void> {
   } catch (error) {
     // The delivered response has already settled and the Redis client error
     // listener logs the outage; do not replace the response with this error.
-    if (!(error instanceof LimiterUnavailable)) {
+    if (!(error instanceof LimiterUnavailableError)) {
       throw error;
     }
   }
@@ -173,7 +176,7 @@ export const Route = createFileRoute("/api/chat")({
                   } catch (error) {
                     // The reply is already streaming; a Redis failure while
                     // recording spend must not break its delivery.
-                    if (!(error instanceof LimiterUnavailable)) {
+                    if (!(error instanceof LimiterUnavailableError)) {
                       throw error;
                     }
                   }
@@ -207,7 +210,7 @@ export const Route = createFileRoute("/api/chat")({
                     "This chat changed or is no longer available. Reopen it to continue.",
                   );
                 }
-                revision = saved.revision;
+                ({ revision } = saved);
               })
             : stream;
 
@@ -217,7 +220,7 @@ export const Route = createFileRoute("/api/chat")({
           streamOwnsLease = true;
           return toServerSentEventsResponse(countedStream);
         } catch (error) {
-          if (error instanceof LimiterUnavailable) {
+          if (error instanceof LimiterUnavailableError) {
             return jsonError(503, "limiter_unavailable");
           }
           throw error;

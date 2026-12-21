@@ -1,8 +1,8 @@
-import type {
-  ReferenceResolver,
-  ResourceResolution,
+import {
+  getSharedReferenceResolver,
+  type ReferenceResolver,
+  type ResourceResolution,
 } from "#vgclaw/lib/teams/advisor-tools/normalization.ts";
-import { getSharedReferenceResolver } from "#vgclaw/lib/teams/advisor-tools/normalization.ts";
 
 export const DEFAULT_RESOLUTION_TIMEOUT_MS = 8000;
 export const DEFAULT_MAX_CONCURRENT_RESOLUTIONS = 4;
@@ -145,10 +145,16 @@ export function createBoundedReferenceResolver(
     disarmTimerWhenIdle();
   }
 
+  async function runTaskDeferred(task: ScheduledTask): Promise<AnyResolution> {
+    await Promise.resolve();
+    return task.run();
+  }
+
   function startTask(task: ScheduledTask) {
     active.add(task);
     armTimer();
-    void Promise.resolve().then(() => {
+    void (async () => {
+      await Promise.resolve();
       if (task.settled) {
         return;
       }
@@ -163,13 +169,14 @@ export function createBoundedReferenceResolver(
         }
         return;
       }
-      void Promise.resolve()
-        .then(() => task.run())
-        .then(
-          (result) => finishTask(task, result),
-          () => finishTask(task, task.errorFallback()),
-        );
-    });
+      let result: AnyResolution;
+      try {
+        result = await runTaskDeferred(task);
+      } catch {
+        result = task.errorFallback();
+      }
+      finishTask(task, result);
+    })();
   }
 
   function pump() {
@@ -213,6 +220,9 @@ export function createBoundedReferenceResolver(
       reason: "resolution_error",
     });
     let resolveTask: (result: AnyResolution) => void = () => {};
+    // The promise executor hands `resolve` to the scheduler queue so queued
+    // tasks settle from outside; an async wrapper cannot express this bridge.
+    // oxlint-disable-next-line promise/avoid-new
     const promise = new Promise<AnyResolution>((resolve) => {
       resolveTask = resolve;
     });

@@ -6,8 +6,8 @@ export function reconcileChatHistory(
   incoming: UIMessage[],
   clientToolName: string,
 ): UIMessage[] | null {
-  const history = stored.filter(hasContent);
-  const submitted = incoming.filter(hasContent);
+  const history = stored.filter((message) => hasContent(message));
+  const submitted = incoming.filter((message) => hasContent(message));
   if (!history.every((message, index) => submitted[index]?.id === message.id)) {
     return null;
   }

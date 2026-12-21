@@ -35,10 +35,15 @@ function gatedResolver() {
         active -= 1;
       });
     }
+    // eslint-disable-next-line promise/avoid-new -- deferred gate stores resolve/reject so tests can release queued work
     return new Promise<T>((resolve, reject) => {
-      releases.push(() => {
+      releases.push(async () => {
         active -= 1;
-        run().then(resolve, reject);
+        try {
+          resolve(await run());
+        } catch (error) {
+          reject(error);
+        }
       });
     });
   }
@@ -91,13 +96,16 @@ test("tool resolution respects deadline and concurrency cap, reports unknowns, n
     status: string;
     ability: { status: string } | null;
     item: { status: string } | null;
-    moves: Array<{ status: string }>;
+    moves: { status: string }[];
   }[];
   assert.equal(slots[0].ability?.status, "resolution_unavailable");
   assert.equal(slots[0].item?.status, "resolution_unavailable");
   assert.ok(slots[0].moves.every((move) => move.status === "resolution_unavailable"));
   gated.releaseAll();
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  // eslint-disable-next-line promise/avoid-new -- intentional short delay while deferred resolutions settle
+  await new Promise((resolve) => {
+    setTimeout(resolve, 5);
+  });
   assert.equal(gated.counts().started, 2, "queued work must not start after deadline");
   gated.unblock();
   const second = await legalityExecute({});
@@ -224,7 +232,7 @@ test("conditional Mega weather and speed stay out of base pair conflicts and bri
   assert.deepEqual(charizardMember.conditionalMegaWeatherTypes, ["Sun"]);
   const roles = weatherAnalysis.roleSummary as {
     species: string | null;
-    roles: Array<{ role: string; evidence: string[]; conditional?: true }>;
+    roles: { role: string; evidence: string[]; conditional?: true }[];
   }[];
   const charizardRoles = roles.find((row) => row.species === "Charizard")?.roles ?? [];
   assert.ok(
@@ -268,7 +276,7 @@ test("conditional Mega weather and speed stay out of base pair conflicts and bri
     (
       bringFourAnalysis.roleSummary as {
         species: string | null;
-        roles: Array<{ role: string; evidence: string[]; conditional?: true }>;
+        roles: { role: string; evidence: string[]; conditional?: true }[];
       }[]
     ).find((row) => row.species === "Swampert")?.roles ?? [];
   assert.ok(
@@ -281,7 +289,7 @@ test("conditional Mega weather and speed stay out of base pair conflicts and bri
   );
   const { bringFour } = bringFourAnalysis.formatAnalysis as {
     bringFour: {
-      topModes: Array<{ breakdown: { speedControlBonus: number }; caveats: string[] }>;
+      topModes: { breakdown: { speedControlBonus: number }; caveats: string[] }[];
     };
   };
   assert.equal(bringFour.topModes[0].breakdown.speedControlBonus, 0);
@@ -315,6 +323,7 @@ test("deadline crossing inside pump settles every queued resolution as unavailab
   const controlled: ReferenceResolver = {
     ...base,
     resolveMove: () =>
+      // eslint-disable-next-line promise/avoid-new -- deferred promise captures resolve for manual settlement
       new Promise<ResourceResolution<MoveEntry>>((resolve) => {
         pending.push(resolve);
       }),
@@ -353,7 +362,8 @@ test("deadline crossing inside pump settles every queued resolution as unavailab
     },
   });
   let guard: ReturnType<typeof setTimeout> | undefined;
-  const guardPromise = new Promise<never>((_, reject) => {
+  // eslint-disable-next-line promise/avoid-new -- deferred timeout guard rejects if queued work hangs
+  const guardPromise = new Promise<never>((_resolve, reject) => {
     guard = setTimeout(() => reject(new Error("queued resolution hung past deadline")), 100);
   });
   try {

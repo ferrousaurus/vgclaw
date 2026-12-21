@@ -44,7 +44,7 @@ export type AdvisorToolDependencies = {
 
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) {
-    return value.map(canonicalize);
+    return value.map((entry) => canonicalize(entry));
   }
   if (typeof value === "object" && value !== null) {
     const record = value as Record<string, unknown>;
@@ -58,16 +58,21 @@ function canonicalize(value: unknown): unknown {
 }
 function hashTeamSnapshot(snapshot: { roster: Roster; battleFormat: BattleFormat }): string {
   const text = JSON.stringify(canonicalize(snapshot));
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  let h3 = 0x85ebca6b;
-  let h4 = 0xc2b2ae35;
+  // Hash seeds: 0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35.
+  // Multipliers: 0x01000193, 0x85ebca6b, 0xc2b2ae35, 0x27d4eb2f.
+  let h1 = 2_166_136_261;
+  let h2 = 2_654_435_769;
+  let h3 = 2_246_822_507;
+  let h4 = 3_266_489_909;
   for (let index = 0; index < text.length; index += 1) {
+    // The hash is defined over UTF-16 code units; codePointAt would change
+    // teamSnapshotId for astral characters (for example emoji nicknames).
+    // eslint-disable-next-line unicorn/prefer-code-point
     const code = text.charCodeAt(index);
-    h1 = Math.imul(h1 ^ code, 0x01_00_01_93) >>> 0;
-    h2 = Math.imul(h2 ^ code, 0x85ebca6b) >>> 0;
-    h3 = Math.imul(h3 ^ code, 0xc2b2ae35) >>> 0;
-    h4 = Math.imul(h4 ^ code, 0x27d4eb2f) >>> 0;
+    h1 = Math.imul(h1 ^ code, 16_777_619) >>> 0;
+    h2 = Math.imul(h2 ^ code, 2_246_822_507) >>> 0;
+    h3 = Math.imul(h3 ^ code, 3_266_489_909) >>> 0;
+    h4 = Math.imul(h4 ^ code, 668_265_263) >>> 0;
   }
   const hex = [h1, h2, h3, h4].map((value) => value.toString(16).padStart(8, "0")).join("");
   return `team-${hex}-${text.length.toString(16)}`;
@@ -113,10 +118,11 @@ const regulationCheckSchema = z
   .loose();
 
 function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDependencies) {
-  const clonedRoster = JSON.parse(JSON.stringify(context.roster)) as Roster;
-  const clonedSnapshot = JSON.parse(
-    JSON.stringify({ roster: clonedRoster, battleFormat: context.battleFormat }),
-  ) as { roster: Roster; battleFormat: BattleFormat };
+  const clonedRoster = structuredClone(context.roster) as Roster;
+  const clonedSnapshot = structuredClone({
+    roster: clonedRoster,
+    battleFormat: context.battleFormat,
+  }) as { roster: Roster; battleFormat: BattleFormat };
   const boundRoster = clonedSnapshot.roster;
   const boundContext: AdvisorToolContext = {
     roster: boundRoster,
@@ -319,6 +325,16 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
     outputSchema: typeMatchupsOutputSchema,
   });
 
+  const metagameEntrySchema = z.object({
+    rank: z.number().nullable(),
+    speciesName: z.string(),
+    usagePercent: z.number(),
+    winPercent: z.number().nullable(),
+    broughtPercent: z.number().nullable(),
+    leadsPercent: z.number().nullable(),
+    tier: z.string().nullable(),
+    types: z.array(z.string()),
+  });
   const metagameOutputSchema = z.looseObject({
     status: z.enum(["ok", "unavailable"]),
     reason: z.string().optional(),
@@ -331,18 +347,7 @@ function createToolDefinitions(context: AdvisorToolContext, deps: AdvisorToolDep
     retrievedAt: z.string().optional(),
     limit: z.number().optional(),
     entryCount: z.number().optional(),
-    entries: z.array(
-      z.object({
-        rank: z.number().nullable(),
-        speciesName: z.string(),
-        usagePercent: z.number(),
-        winPercent: z.number().nullable(),
-        broughtPercent: z.number().nullable(),
-        leadsPercent: z.number().nullable(),
-        tier: z.string().nullable(),
-        types: z.array(z.string()),
-      }),
-    ),
+    entries: z.array(metagameEntrySchema),
     message: z.string().optional(),
     caveat: z.string().optional(),
     meta: metaSchema,

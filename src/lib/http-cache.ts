@@ -7,8 +7,8 @@ const utf8Encoder = new TextEncoder();
 
 export type HttpCacheRedis = {
   status: string;
-  get(key: string): Promise<string | null>;
-  set(key: string, value: string, expiryMode: "EX", expirySeconds: number): Promise<unknown>;
+  get: (key: string) => Promise<string | null>;
+  set: (key: string, value: string, expiryMode: "EX", expirySeconds: number) => Promise<unknown>;
 };
 
 export type HttpCacheDeps = {
@@ -74,7 +74,8 @@ async function withRedisTimeout<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await Promise.race([
       operation(),
-      new Promise<never>((_, reject) => {
+      // eslint-disable-next-line promise/avoid-new -- setTimeout rejects this timeout promise from a callback.
+      new Promise<never>((_resolve, reject) => {
         timer = setTimeout(
           () => reject(new Error("redis_operation_timeout")),
           redisOperationTimeoutMs,

@@ -14,14 +14,18 @@ process.env.__VARLOCK_ENV = JSON.stringify({
 const { createRedisClient } = await import("#vgclaw/lib/redis/client.ts");
 
 const assertNamesRedisUrl = (fn: () => unknown) => {
-  assert.throws(fn, (error: unknown) => {
-    assert.ok(error instanceof Error);
-    assert.match(error.message, /REDIS_URL/);
-    return true;
-  });
+  let thrown: unknown;
+  try {
+    fn();
+  } catch (error) {
+    thrown = error;
+  }
+  assert.ok(thrown instanceof Error);
+  assert.match(thrown.message, /REDIS_URL/);
 };
 
 test("createRedisClient fails fast when REDIS_URL is missing or empty", () => {
+  // eslint-disable-next-line unicorn/no-useless-undefined -- parameter is required and undefined exercises the missing-URL path
   assertNamesRedisUrl(() => createRedisClient(undefined));
   assertNamesRedisUrl(() => createRedisClient(""));
   assertNamesRedisUrl(() => createRedisClient("   "));

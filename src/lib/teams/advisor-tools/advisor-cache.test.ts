@@ -75,8 +75,8 @@ test("default PokeAPI resolver refetches after Redis entry expiry instead of usi
     expirySeconds: 30,
     fetchImpl: (async () => {
       fetches += 1;
-      return new Response(
-        JSON.stringify({
+      return Response.json(
+        {
           id: 182,
           name: "protect",
           type: { name: "normal" },
@@ -87,7 +87,7 @@ test("default PokeAPI resolver refetches after Redis entry expiry instead of usi
           priority: 4,
           target: { name: "user" },
           effect_entries: [{ short_effect: "Protects the user.", language: { name: "en" } }],
-        }),
+        },
         { status: 200, headers: { "content-type": "application/json" } },
       );
     }) as typeof fetch,

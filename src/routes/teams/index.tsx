@@ -13,6 +13,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
 export const Route = createFileRoute("/teams/")({
+  // eslint-disable-next-line promise/prefer-await-to-then -- fire-and-forget loader: the query warms the cache without blocking navigation, and a failed prefetch must not break the route.
   loader: ({ context }) => context.queryClient.query(teamsListOptions()).catch(noop),
   component: TeamsIndexPage,
 });
@@ -251,7 +252,7 @@ function TeamsIndexPage() {
               const teamName = team.name.trim() || "Untitled Team";
               const speciesSummary =
                 populatedSlots.length > 0
-                  ? populatedSlots.map(getSpeciesName).join(", ")
+                  ? populatedSlots.map((slot) => getSpeciesName(slot)).join(", ")
                   : "Empty roster";
 
               return (

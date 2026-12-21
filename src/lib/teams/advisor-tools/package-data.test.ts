@@ -418,8 +418,8 @@ test("realistic lowercase PokeAPI move response drives lookup backup end to end"
   const resolver = createDefaultPokeApiResolver({
     fetchImpl: (async () => {
       fetches += 1;
-      return new Response(
-        JSON.stringify({
+      return Response.json(
+        {
           id: 999,
           name: "future-move",
           type: { name: "fire" },
@@ -435,7 +435,7 @@ test("realistic lowercase PokeAPI move response drives lookup backup end to end"
               language: { name: "en" },
             },
           ],
-        }),
+        },
         { status: 200, headers: { "content-type": "application/json" } },
       );
     }) as typeof fetch,
@@ -481,8 +481,8 @@ test("default PokeAPI resolver validates, parses bounded details, and caches bac
     expirySeconds: 604_800,
     fetchImpl: (async () => {
       fetches += 1;
-      return new Response(
-        JSON.stringify({
+      return Response.json(
+        {
           id: 999,
           name: "future-move",
           names: [{ name: "Future Move", language: { name: "en" } }],
@@ -499,7 +499,7 @@ test("default PokeAPI resolver validates, parses bounded details, and caches bac
               language: { name: "en" },
             },
           ],
-        }),
+        },
         { status: 200, headers: { "content-type": "application/json" } },
       );
     }) as typeof fetch,

@@ -22,15 +22,19 @@ const DEFAULT_PROBE_TIMEOUT_MS = 3000;
 
 const runProbe = async (probe: DependencyProbe, timeoutMs: number): Promise<HealthStatus> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // eslint-disable-next-line promise/avoid-new -- setTimeout resolves this timeout promise from a callback.
   const timeout = new Promise<HealthStatus>((resolve) => {
     timer = setTimeout(() => resolve("unhealthy"), timeoutMs);
   });
-  const result = Promise.resolve()
-    .then(probe)
-    .then(
-      () => "healthy" as const,
-      () => "unhealthy" as const,
-    );
+  const result = (async (): Promise<HealthStatus> => {
+    try {
+      await Promise.resolve();
+      await probe();
+      return "healthy" as const;
+    } catch {
+      return "unhealthy" as const;
+    }
+  })();
   try {
     return await Promise.race([result, timeout]);
   } finally {
@@ -67,13 +71,13 @@ export const readinessResponse = async ({
     runProbe(redis, timeoutMs),
   ]);
   const healthy = dbStatus === "healthy" && redisStatus === "healthy";
-  return new Response(
-    JSON.stringify({
+  return Response.json(
+    {
       status: healthy ? "healthy" : "unhealthy",
       app: "healthy",
       db: dbStatus,
       redis: redisStatus,
-    }),
+    },
     {
       status: healthy ? 200 : 503,
       headers: {

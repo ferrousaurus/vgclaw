@@ -196,7 +196,7 @@ export function resolveSpecies(input: string): SpeciesResolution {
     } catch {
       return { status: "unknown_reference", input: safeInput(trimmed), reason: "malformed_url" };
     }
-    const pathMatch = /^\/api\/v2\/(?:pokemon-species|pokemon)\/([a-z0-9-]+)\/?$/.exec(
+    const pathMatch = /^\/api\/v2\/(?:pokemon-species|pokemon)\/(?<species>[a-z0-9-]+)\/?$/.exec(
       url.pathname,
     );
     if (
@@ -208,7 +208,7 @@ export function resolveSpecies(input: string): SpeciesResolution {
       url.search !== "" ||
       url.hash !== "" ||
       pathMatch === null ||
-      /^\d+$/.test(pathMatch[1])
+      /^\d+$/.test(pathMatch.groups.species)
     ) {
       return {
         status: "unknown_reference",
@@ -216,7 +216,7 @@ export function resolveSpecies(input: string): SpeciesResolution {
         reason: "unsupported_species_url",
       };
     }
-    return resolveSpecies(pathMatch[1]);
+    return resolveSpecies(pathMatch.groups.species);
   }
 
   const match = speciesIndex.get(normalizeName(trimmed));

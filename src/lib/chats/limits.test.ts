@@ -24,7 +24,7 @@ const {
   chatStreamCountKey,
   checkChatRateLimit,
   checkChatSpend,
-  LimiterUnavailable,
+  LimiterUnavailableError,
   recordChatSpend,
   releaseStreamSlotOnClose,
   reportedCostCents,
@@ -114,10 +114,10 @@ class FakeRedis {
   }
 }
 
-async function expectLimiterUnavailable(promise: Promise<unknown>): Promise<void> {
+async function expectLimiterUnavailableError(promise: Promise<unknown>): Promise<void> {
   await assert.rejects(promise, (error: unknown) => {
-    assert.ok(error instanceof LimiterUnavailable);
-    assert.equal(error.name, "LimiterUnavailable");
+    assert.ok(error instanceof LimiterUnavailableError);
+    assert.equal(error.name, "LimiterUnavailableError");
     return true;
   });
 }
@@ -213,7 +213,7 @@ test("stream lease DECR runs on completion, error, and early stop", async () => 
   assert.ok(completed.allowed);
   const delivered: number[] = [];
   for await (const chunk of releaseStreamSlotOnClose(
-    (async function* () {
+    (async function* twoChunks() {
       yield 1;
       yield 2;
     })(),
@@ -228,7 +228,7 @@ test("stream lease DECR runs on completion, error, and early stop", async () => 
   assert.ok(failed.allowed);
   await assert.rejects(async () => {
     for await (const _chunk of releaseStreamSlotOnClose(
-      (async function* () {
+      (async function* failingStream() {
         yield 1;
         throw new Error("stream failed");
       })(),
@@ -242,7 +242,7 @@ test("stream lease DECR runs on completion, error, and early stop", async () => 
   const stopped = await acquireChatStream("user-1", 2, redis);
   assert.ok(stopped.allowed);
   for await (const _chunk of releaseStreamSlotOnClose(
-    (async function* () {
+    (async function* twoChunks() {
       yield 1;
       yield 2;
     })(),
@@ -278,6 +278,7 @@ test("spend accumulates cost and rejects at the cap until UTC midnight", async (
 });
 
 test("unreported usage counts as $0 and adds no spend", async () => {
+  // eslint-disable-next-line unicorn/no-useless-undefined -- parameter is required and undefined exercises the unreported-usage path
   assert.equal(reportedCostCents(undefined), 0);
   assert.equal(reportedCostCents(null), 0);
   assert.equal(reportedCostCents({}), 0);
@@ -312,32 +313,32 @@ test("dollar strings convert to integer cents without float drift", () => {
   assert.equal(centsToDollars(0), "0.00");
 });
 
-test("Redis command failures throw LimiterUnavailable for every limiter operation", async () => {
+test("Redis command failures throw LimiterUnavailableError for every limiter operation", async () => {
   const rateIncr = new FakeRedis();
   rateIncr.failCommands.add("incr");
-  await expectLimiterUnavailable(checkChatRateLimit("user-1", 10, rateIncr));
+  await expectLimiterUnavailableError(checkChatRateLimit("user-1", 10, rateIncr));
 
   const rateExpire = new FakeRedis();
   rateExpire.failCommands.add("expire");
-  await expectLimiterUnavailable(checkChatRateLimit("user-1", 10, rateExpire));
+  await expectLimiterUnavailableError(checkChatRateLimit("user-1", 10, rateExpire));
 
   const streamIncr = new FakeRedis();
   streamIncr.failCommands.add("incr");
-  await expectLimiterUnavailable(acquireChatStream("user-1", 2, streamIncr));
+  await expectLimiterUnavailableError(acquireChatStream("user-1", 2, streamIncr));
 
   const streamDecr = new FakeRedis();
   streamDecr.failCommands.add("decr");
-  await expectLimiterUnavailable(acquireChatStream("user-1", 0, streamDecr));
+  await expectLimiterUnavailableError(acquireChatStream("user-1", 0, streamDecr));
 
   const spendGet = new FakeRedis();
   spendGet.failCommands.add("get");
-  await expectLimiterUnavailable(checkChatSpend("user-1", 500, spendGet));
+  await expectLimiterUnavailableError(checkChatSpend("user-1", 500, spendGet));
 
   const spendIncrBy = new FakeRedis();
   spendIncrBy.failCommands.add("incrby");
-  await expectLimiterUnavailable(recordChatSpend("user-1", 25, spendIncrBy));
+  await expectLimiterUnavailableError(recordChatSpend("user-1", 25, spendIncrBy));
 
   const spendExpire = new FakeRedis();
   spendExpire.failCommands.add("expire");
-  await expectLimiterUnavailable(recordChatSpend("user-1", 25, spendExpire));
+  await expectLimiterUnavailableError(recordChatSpend("user-1", 25, spendExpire));
 });

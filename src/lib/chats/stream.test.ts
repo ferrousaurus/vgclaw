@@ -55,6 +55,7 @@ test("delivered text and completed replies are saved by the final flush and relo
     }
   }
   assert.deepEqual(delivered, reply);
+  // eslint-disable-next-line unicorn/prefer-structured-clone -- deliberately reloads through JSON to simulate persisted messages
   const reloaded = JSON.parse(JSON.stringify(stored));
   const roundTrip = await roundTripMessages(reloaded);
   assert.deepEqual(
@@ -250,6 +251,7 @@ test("suggestion buttons are persisted before delivery and survive reload and wi
       assert.ok(JSON.stringify(stored).includes("Add Feraligatr with this moveset"));
     }
   }
+  // eslint-disable-next-line unicorn/prefer-structured-clone -- deliberately reloads through JSON to simulate persisted messages
   const reloaded = await roundTripMessages(JSON.parse(JSON.stringify(stored)));
   const call = reloaded
     .flatMap((message) => message.parts)

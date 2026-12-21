@@ -59,6 +59,7 @@ export default function Chat({
   const { messages, sendMessage, isLoading, error, stop } = useChatSession();
 
   const isBlank = input.trim() === "";
+  const handleRetrySave = teamSuggestions?.onRetrySave;
 
   const confirmedAppliedAck = useMemo(() => {
     if (!lastAppliedAttempt || !teamAdvisor || !teamSuggestions) {
@@ -249,11 +250,7 @@ export default function Chat({
               ? `Save failed: ${teamSuggestions.saveError}`
               : "Could not save team changes."}
           </span>
-          <button
-            type="button"
-            className={classes.retryButton}
-            onClick={teamSuggestions.onRetrySave}
-          >
+          <button type="button" className={classes.retryButton} onClick={handleRetrySave}>
             Retry
           </button>
         </div>

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { getTableConfig, PgDialect } from "drizzle-orm/pg-core";
 import { user, userChatCaps } from "#vgclaw/lib/db/schema.ts";
 import { THEME_IDS } from "#vgclaw/lib/themes.ts";
@@ -11,7 +10,7 @@ const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const drizzleDir = path.join(repoRoot, "drizzle");
 
 function parseThemeIds(list: string): string[] {
-  return Array.from(list.matchAll(/'([^']*)'/g), (match) => match[1]);
+  return Array.from(list.matchAll(/'(?<id>[^']*)'/g), (match) => match.groups?.id ?? "");
 }
 
 test("user_theme_check allows exactly the registered theme ids", () => {
@@ -21,9 +20,9 @@ test("user_theme_check allows exactly the registered theme ids", () => {
   assert.equal(checks.length, 1);
 
   const query = new PgDialect().sqlToQuery(checks[0].value);
-  const match = query.sql.match(/"user"\."theme" in \(([^)]*)\)/);
+  const match = query.sql.match(/"user"\."theme" in \((?<themeList>[^)]*)\)/);
   assert.ok(match, `Unexpected check SQL: ${query.sql}`);
-  assert.deepEqual(parseThemeIds(match[1]), [...THEME_IDS]);
+  assert.deepEqual(parseThemeIds(match.groups?.themeList ?? ""), [...THEME_IDS]);
 });
 
 function latestThemeMigration(): { dir: string; sql: string } {
@@ -57,11 +56,11 @@ test("latest user_theme_check migration matches the registered theme ids", () =>
   );
 
   const match = latest.sql.match(
-    /ADD CONSTRAINT "user_theme_check" CHECK \("theme" in \(([^)]*)\)\)/,
+    /ADD CONSTRAINT "user_theme_check" CHECK \("theme" in \((?<themeList>[^)]*)\)\)/,
   );
   assert.ok(match, `Could not find user_theme_check in migration ${latest.dir}`);
   assert.deepEqual(
-    parseThemeIds(match[1]),
+    parseThemeIds(match.groups?.themeList ?? ""),
     [...THEME_IDS],
     `Migration ${latest.dir} must allow every registered theme`,
   );

@@ -8,20 +8,23 @@ import { importRoster } from "#vgclaw/lib/teams/showdown.ts";
 import { ChatClient, clientTools, fetchServerSentEvents } from "@tanstack/ai-react";
 
 test("advisor mode requires a complete validated snapshot; general chat stays tool-free", () => {
+  // eslint-disable-next-line unicorn/no-useless-undefined -- explicit undefined exercises the general-chat fallback input
   assert.equal(parseAdvisorContext(undefined).status, "general");
   assert.equal(parseAdvisorContext({}).status, "general");
   assert.equal(parseAdvisorContext({ battleFormat: "doubles" }).status, "invalid");
   assert.equal(parseAdvisorContext({ roster: [] }).status, "invalid");
   assert.equal(
-    parseAdvisorContext({ battleFormat: "triples", roster: Array(6).fill(null) }).status,
+    parseAdvisorContext({ battleFormat: "triples", roster: Array.from({ length: 6 }, () => null) })
+      .status,
     "invalid",
   );
   assert.equal(
-    parseAdvisorContext({ battleFormat: "singles", roster: Array(7).fill(null) }).status,
+    parseAdvisorContext({ battleFormat: "singles", roster: Array.from({ length: 7 }, () => null) })
+      .status,
     "invalid",
   );
 
-  const roster = Array(6).fill(null);
+  const roster = Array.from({ length: 6 }, () => null);
   const result = parseAdvisorContext({ battleFormat: "doubles", roster });
   assert.equal(result.status, "advisor");
   if (result.status !== "advisor") {
@@ -93,7 +96,7 @@ test("chat transport forwards updated unsaved snapshots and server parsing valid
       });
     },
   });
-  const roster = Array(6).fill(null);
+  const roster = Array.from({ length: 6 }, () => null);
   const client = new ChatClient({
     connection,
     threadId: "advisor-snapshot-test",
@@ -124,7 +127,7 @@ test("chat transport forwards updated unsaved snapshots and server parsing valid
       spd: 2,
       spe: 0,
     },
-    ...Array(5).fill(null),
+    ...Array.from({ length: 5 }, () => null),
   ];
   const description = "An unsaved balanced team built around Venusaur.";
   client.updateOptions({
@@ -141,7 +144,10 @@ test("chat transport forwards updated unsaved snapshots and server parsing valid
   assert.equal(
     parseAdvisorContext({
       battleFormat: "singles",
-      roster: [{ ...editedRoster[0], id: "x".repeat(257) }, ...Array(5).fill(null)],
+      roster: [
+        { ...editedRoster[0], id: "x".repeat(257) },
+        ...Array.from({ length: 5 }, () => null),
+      ],
     }).status,
     "invalid",
   );

@@ -23,7 +23,7 @@ export function exportRoster(roster: Roster): string {
   }
   const parsed = rosterSchema.safeParse(roster);
   if (!parsed.success) {
-    const issue = parsed.error.issues[0];
+    const [issue] = parsed.error.issues;
     const path = issue && issue.path.length > 0 ? issue.path.map(String).join(".") : "roster";
     throw new Error(`Invalid roster at ${path}: ${issue?.message ?? "invalid value"}.`);
   }
@@ -64,7 +64,7 @@ export function importRoster(text: string): Roster {
   if (teams.length > 1) {
     throw new Error(`Showdown text contains ${teams.length} teams; only one team is allowed.`);
   }
-  const team = teams[0];
+  const [team] = teams;
   if (team === undefined) {
     if (normalized.trim() === "") {
       return [null, null, null, null, null, null];
@@ -87,7 +87,7 @@ export function importRoster(text: string): Roster {
     slots[5] ?? null,
   ]);
   if (!parsed.success) {
-    const issue = parsed.error.issues[0];
+    const [issue] = parsed.error.issues;
     const path = issue && issue.path.length > 0 ? issue.path.map(String).join(".") : "roster";
     throw new Error(`Invalid imported roster at ${path}: ${issue?.message ?? "invalid value"}.`);
   }

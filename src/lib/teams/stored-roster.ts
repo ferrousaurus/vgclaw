@@ -68,6 +68,7 @@ export async function normalizeStoredRoster(
   return rosterSchema.parse(slots);
 }
 
+// eslint-disable-next-line unicorn/custom-error-definition -- the default error name is the tested contract: stored-roster.test.ts pins { name: "Error" } on this rejection, and the class is a marker for instanceof mapping only.
 export class RosterNormalizationError extends Error {}
 
 async function normalizeReference(
@@ -94,7 +95,7 @@ async function normalizeReference(
       if (result.status !== "ok" || result.kind !== kind) {
         throw new Error("Reference lookup failed.");
       }
-      name = result.name;
+      ({ name } = result);
     } else {
       name = parsedUrl.segment;
     }

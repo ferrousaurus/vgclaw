@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ReferenceResolver } from "#vgclaw/lib/teams/advisor-tools/normalization.ts";
-import { dex } from "#vgclaw/lib/teams/advisor-tools/normalization.ts";
+import { dex, type ReferenceResolver } from "#vgclaw/lib/teams/advisor-tools/normalization.ts";
 import { createAdvisorServerTools } from "#vgclaw/lib/teams/advisor-tools/index.ts";
 import {
   previewTeamChange,

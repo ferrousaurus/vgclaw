@@ -26,17 +26,20 @@ type SlotOverrides = {
 
 function makeSlot(id: string, overrides: SlotOverrides = {}): NonNullable<RosterSlot> {
   const moves = overrides.moves ?? [null, null, null, null];
+  const [firstMove = null, secondMove = null, thirdMove = null, fourthMove = null] = moves;
+  const ability = overrides.ability ?? null;
+  const item = overrides.item ?? null;
   const points = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, ...overrides.points };
   return {
     id,
-    ability: overrides.ability == null ? null : { id: overrides.ability },
+    ability: ability === null ? null : { id: ability },
     moves: [
-      moves[0] == null ? null : { id: moves[0] },
-      moves[1] == null ? null : { id: moves[1] },
-      moves[2] == null ? null : { id: moves[2] },
-      moves[3] == null ? null : { id: moves[3] },
+      firstMove === null ? null : { id: firstMove },
+      secondMove === null ? null : { id: secondMove },
+      thirdMove === null ? null : { id: thirdMove },
+      fourthMove === null ? null : { id: fourthMove },
     ],
-    item: overrides.item == null ? null : { id: overrides.item },
+    item: item === null ? null : { id: item },
     nature: overrides.nature ?? "hardy",
     nickname: overrides.nickname ?? "",
     ...(overrides.notes === undefined ? {} : { notes: overrides.notes }),
@@ -181,7 +184,9 @@ function v1Group(): SuggestionGroup {
 test("versioned groups survive JSON storage and v2 effects must be consistent", () => {
   const group = quashToEncoreGroup();
   assert.deepEqual(
+    // eslint-disable-next-line unicorn/prefer-structured-clone -- deliberately asserts JSON storage round-trip normalization
     suggestionGroupSchema.parse(JSON.parse(JSON.stringify(group))),
+    // eslint-disable-next-line unicorn/prefer-structured-clone -- deliberately asserts JSON storage round-trip normalization
     JSON.parse(JSON.stringify(group)),
   );
   assert.equal(suggestionGroupSchema.safeParse(v1Group()).success, true);
@@ -326,6 +331,7 @@ test("a move replacement disables with a specific reason once it stops applying"
     reason: "The battle format changed since this suggestion.",
   });
 
+  // eslint-disable-next-line unicorn/no-useless-undefined -- third parameter is required and undefined exercises the no-editor path
   const noEditor = evaluateSuggestion(group, 0, undefined);
   assert.deepEqual(noEditor, { state: "unavailable", reason: null });
 });
@@ -486,6 +492,7 @@ test("legacy version-1 suggestions render but never apply", () => {
 
 test("unavailable editors, invalid option indexes, and malformed payloads never apply", () => {
   const group = quashToEncoreGroup();
+  // eslint-disable-next-line unicorn/no-useless-undefined -- third parameter is required and undefined exercises the no-editor path
   assert.equal(getSuggestionState(group, 0, undefined), "unavailable");
   for (const index of [-1, 0.5, 1, NaN, Infinity]) {
     assert.equal(applySuggestion(group.base, group, index).status, "unavailable");

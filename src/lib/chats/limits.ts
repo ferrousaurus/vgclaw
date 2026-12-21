@@ -10,19 +10,19 @@ export const RATE_WINDOW_SECONDS = 60;
  * client; tests pass a stub with the same shape.
  */
 export type LimiterRedisClient = {
-  incr(key: string): Promise<number>;
-  expire(key: string, seconds: number): Promise<number>;
-  decr(key: string): Promise<number>;
-  incrby(key: string, increment: number): Promise<number>;
-  get(key: string): Promise<string | null>;
-  ttl(key: string): Promise<number>;
+  incr: (key: string) => Promise<number>;
+  expire: (key: string, seconds: number) => Promise<number>;
+  decr: (key: string) => Promise<number>;
+  incrby: (key: string, increment: number) => Promise<number>;
+  get: (key: string) => Promise<string | null>;
+  ttl: (key: string) => Promise<number>;
 };
 
 /** Thrown when a Redis command fails; the route maps it to HTTP 503. */
-export class LimiterUnavailable extends Error {
+export class LimiterUnavailableError extends Error {
   constructor(cause: unknown) {
     super("The chat limiter is unavailable because Redis failed.", { cause });
-    this.name = "LimiterUnavailable";
+    this.name = "LimiterUnavailableError";
   }
 }
 
@@ -30,7 +30,7 @@ async function runCommand<T>(command: () => Promise<T>): Promise<T> {
   try {
     return await command();
   } catch (error) {
-    throw error instanceof LimiterUnavailable ? error : new LimiterUnavailable(error);
+    throw error instanceof LimiterUnavailableError ? error : new LimiterUnavailableError(error);
   }
 }
 

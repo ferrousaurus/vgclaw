@@ -1,4 +1,4 @@
-import type { HttpCacheRedis } from "#vgclaw/lib/http-cache.ts";
+import type { fetchCachedHttpResponse, HttpCacheRedis } from "#vgclaw/lib/http-cache.ts";
 import {
   maxPokeApiResponseBytes,
   readBoundedResponseText,
@@ -51,7 +51,8 @@ export type PokeApiResourceResolver = (
   request: PokeApiLookupRequest,
 ) => Promise<PokeApiLookupResult>;
 
-const resourcePathPattern = /^\/api\/v2\/(move|ability|item)\/([a-z0-9-]+|\d+)\/?$/;
+const resourcePathPattern =
+  /^\/api\/v2\/(?<kind>move|ability|item)\/(?<segment>[a-z0-9-]+|\d+)\/?$/;
 const slugPattern = /^[a-z0-9-]+$/;
 
 export function parsePokeApiResourceUrl(value: string): {
@@ -81,8 +82,8 @@ export function parsePokeApiResourceUrl(value: string): {
   if (match === null) {
     return null;
   }
-  const kind = match[1] as PokeApiResourceKind;
-  const segment = match[2];
+  const { kind: kindName, segment } = match.groups;
+  const kind = kindName as PokeApiResourceKind;
   return { kind, segment, canonicalUrl: `${pokeApiOrigin}/${kind}/${segment}/` };
 }
 export function canonicalPokeApiUrl(kind: PokeApiResourceKind, idOrSlug: string | number): string {
@@ -134,7 +135,7 @@ function englishEffect(record: Record<string, unknown>): string {
     }
     const text = typeof entry.flavor_text === "string" ? entry.flavor_text : null;
     if (text && text.trim() !== "") {
-      return text.replace(/\s+/g, " ").trim();
+      return text.replaceAll(/\s+/g, " ").trim();
     }
   }
   return "";
@@ -270,10 +271,10 @@ export function createDefaultPokeApiResolver(
   async function fetchThroughCache(url: string): Promise<PokeApiFetchOutcome> {
     let { redis } = options;
     let { expirySeconds } = options;
-    let fetchCachedHttpResponse: typeof import("#vgclaw/lib/http-cache.ts").fetchCachedHttpResponse;
+    let loadCachedHttpResponse: typeof fetchCachedHttpResponse;
     try {
       const cache = await import("#vgclaw/lib/http-cache.ts");
-      fetchCachedHttpResponse = cache.fetchCachedHttpResponse;
+      ({ fetchCachedHttpResponse: loadCachedHttpResponse } = cache);
       redis ??= await cache.loadDefaultRedis();
       expirySeconds ??= await cache.loadHttpCacheExpirySeconds("POKEAPI_EXPIRY_TIME");
     } catch {
@@ -282,7 +283,7 @@ export function createDefaultPokeApiResolver(
     if (redis === undefined || expirySeconds === undefined) {
       return fetchDirect(url);
     }
-    const result = await fetchCachedHttpResponse(
+    const result = await loadCachedHttpResponse(
       {
         provider: "pokeapi",
         url,

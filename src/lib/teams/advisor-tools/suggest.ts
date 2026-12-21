@@ -102,7 +102,9 @@ export async function suggestTeamChange(
   const before = cloneRoster(context.roster);
   const beforeInspection = await inspectRoster(before, resolver);
   const beforeErrorKeys = new Set(
-    beforeInspection.issues.filter((issue) => issue.severity === "error").map(issueKey),
+    beforeInspection.issues
+      .filter((issue) => issue.severity === "error")
+      .map((issue) => issueKey(issue)),
   );
 
   const readyOptions: SuggestionGroupV2["options"] = [];

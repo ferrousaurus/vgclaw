@@ -188,12 +188,12 @@ function learnsetMoveNames(species: Species): string[] {
 
 function megaDisplayName(species: Species): string {
   const canonical = species.name;
-  const match = /^(.*)-Mega(?:-(.+))?$/.exec(canonical);
+  const match = /^(?<base>.*)-Mega(?:-(?<qualifier>.+))?$/.exec(canonical);
   if (!match) {
     return canonical;
   }
-  const base = match[1]?.replaceAll("-", " ").trim() ?? "";
-  const qualifier = match[2] ? ` ${match[2]}` : "";
+  const base = match.groups.base?.replaceAll("-", " ").trim() ?? "";
+  const qualifier = match.groups.qualifier ? ` ${match.groups.qualifier}` : "";
   const display = `Mega ${base}${qualifier}`;
   const alias = championsDex.species.get(display);
   return alias.exists && alias.id === species.id ? display : canonical;
@@ -223,7 +223,7 @@ for (const species of allChampionSpecies) {
   if (!base || !species.requiredItem) {
     continue;
   }
-  const ability = abilityNames(species.abilities)[0];
+  const [ability] = abilityNames(species.abilities);
   if (!ability) {
     continue;
   }
@@ -261,8 +261,8 @@ export const pokemonByKey: Record<string, PokemonEntry> = Object.fromEntries(
 function parseNumberModifier(description: string, patterns: RegExp[]): number | undefined {
   for (const pattern of patterns) {
     const match = pattern.exec(description);
-    if (match?.[1]) {
-      const value = Number(match[1]);
+    if (match?.groups.value) {
+      const value = Number(match.groups.value);
       if (Number.isFinite(value)) {
         return value;
       }
@@ -275,9 +275,9 @@ function abilitySpeedModifier(description: string): number | undefined {
   if (/\bSpeed is doubled\b/i.test(description)) {
     return 2;
   }
-  const match = /\bSpeed is (\d+(?:\.\d+)?)×/.exec(description);
-  if (match?.[1]) {
-    const value = Number(match[1]);
+  const match = /\bSpeed is (?<value>\d+(?:\.\d+)?)×/.exec(description);
+  if (match?.groups.value) {
+    const value = Number(match.groups.value);
     if (Number.isFinite(value) && value > 1) {
       return value;
     }
@@ -289,10 +289,12 @@ function abilityEntry(ability: Ability): AbilityEntry {
   const effect = ability.shortDesc || ability.desc || "";
   const speedModifier = abilitySpeedModifier(effect);
   const stabModifier = parseNumberModifier(effect, [
-    /\bSTAB\) is (\d+(?:\.\d+)?)/i,
-    /\bsame-type attack bonus.*?is (\d+(?:\.\d+)?)/i,
+    /\bSTAB\) is (?<value>\d+(?:\.\d+)?)/i,
+    /\bsame-type attack bonus.*?is (?<value>\d+(?:\.\d+)?)/i,
   ]);
-  const damageModifier = parseNumberModifier(effect, [/\bpower multiplied by (\d+(?:\.\d+)?)/i]);
+  const damageModifier = parseNumberModifier(effect, [
+    /\bpower multiplied by (?<value>\d+(?:\.\d+)?)/i,
+  ]);
   return {
     effect,
     ...(stabModifier === undefined ? {} : { stabModifier }),
@@ -340,24 +342,25 @@ function itemCategory(item: Item): string {
 }
 
 function itemSpeedModifier(description: string): number | undefined {
-  const match = /Holder's Speed is (\d+(?:\.\d+)?)×/i.exec(description);
-  if (!match?.[1]) {
+  const match = /Holder's Speed is (?<value>\d+(?:\.\d+)?)×/i.exec(description);
+  if (!match?.groups.value) {
     return undefined;
   }
-  const value = Number(match[1]);
+  const value = Number(match.groups.value);
   return Number.isFinite(value) && value > 1 ? value : undefined;
 }
 
 function itemHpRestore(description: string): number | undefined {
-  const match = /restores (1\/\d+|[0-9.]+%)(?: of its)? (?:max )?HP/i.exec(description);
-  if (!match?.[1]) {
+  const match = /restores (?<restore>1\/\d+|[0-9.]+%)(?: of its)? (?:max )?HP/i.exec(description);
+  if (!match?.groups.restore) {
     return undefined;
   }
-  if (match[1].endsWith("%")) {
-    const percent = Number(match[1].slice(0, -1));
+  const { restore } = match.groups;
+  if (restore.endsWith("%")) {
+    const percent = Number(restore.slice(0, -1));
     return Number.isFinite(percent) ? percent / 100 : undefined;
   }
-  const [numerator, denominator] = match[1].split("/").map(Number);
+  const [numerator, denominator] = restore.split("/").map(Number);
   if (!numerator || !denominator) {
     return undefined;
   }
@@ -369,8 +372,8 @@ function itemEntry(item: Item): ItemEntry {
   const speedModifier = itemSpeedModifier(effect);
   const hpRestore = itemHpRestore(effect);
   const damageModifier = parseNumberModifier(effect, [
-    /\battacks do (\d+(?:\.\d+)?)× damage/i,
-    /\bpower multiplied by (\d+(?:\.\d+)?)/i,
+    /\battacks do (?<value>\d+(?:\.\d+)?)× damage/i,
+    /\bpower multiplied by (?<value>\d+(?:\.\d+)?)/i,
   ]);
   return {
     category: itemCategory(item),

@@ -80,6 +80,7 @@ test("readiness treats synchronous probe errors as unhealthy", async () => {
 
 test("readiness bounds probe waits with a timeout", async () => {
   const response = await readinessResponse({
+    // eslint-disable-next-line promise/avoid-new -- never-settling probe simulates a hung database
     db: () => new Promise(() => {}),
     redis: ok,
     timeoutMs: 20,

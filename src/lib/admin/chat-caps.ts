@@ -26,10 +26,10 @@ export type ChatCapsUser = {
 
 /** Storage operations the cap handlers use; production binds Postgres. */
 export type AdminChatCapsStore = {
-  findUsersByDiscordUsername(discordUsername: string): Promise<ChatCapsUser[]>;
-  findUserById(userId: string): Promise<{ id: string } | null>;
-  readCaps(userId: string): Promise<ChatCapsOverride | null>;
-  writeCaps(userId: string, caps: UserChatCaps): Promise<void>;
+  findUsersByDiscordUsername: (discordUsername: string) => Promise<ChatCapsUser[]>;
+  findUserById: (userId: string) => Promise<{ id: string } | null>;
+  readCaps: (userId: string) => Promise<ChatCapsOverride | null>;
+  writeCaps: (userId: string, caps: UserChatCaps) => Promise<void>;
 };
 
 export type GetUserChatCapsResult =

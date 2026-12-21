@@ -68,10 +68,13 @@ test("PokeAPI bridge caches successful responses with provider URL key and confi
   let fetches = 0;
   const fetchImpl = (async () => {
     fetches += 1;
-    return new Response(JSON.stringify({ id: 25, name: "pikachu" }), {
-      status: 200,
-      headers: { "content-type": "application/json; charset=utf-8" },
-    });
+    return Response.json(
+      { id: 25, name: "pikachu" },
+      {
+        status: 200,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      },
+    );
   }) as typeof fetch;
   const deps = {
     redis,
@@ -117,7 +120,7 @@ test("PokeAPI bridge caches array responses such as encounters", async () => {
   const encounters = [{ location_area: { name: "route-1" }, version_details: [] }];
   const fetchImpl = (async () => {
     fetches += 1;
-    return new Response(JSON.stringify(encounters), {
+    return Response.json(encounters, {
       status: 200,
       headers: { "content-type": "application/json" },
     });

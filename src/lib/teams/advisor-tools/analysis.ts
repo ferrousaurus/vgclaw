@@ -340,12 +340,12 @@ function buildPairEvidence(members: ResolvedMember[]) {
         );
         if (coveredByB.length > 0) {
           synergy.push(
-            `${b.species ?? "slot " + b.slot} resists or is immune to weaknesses of ${a.species ?? "slot " + a.slot}: ${coveredByB.join(", ")}.`,
+            `${b.species ?? `slot ${b.slot}`} resists or is immune to weaknesses of ${a.species ?? `slot ${a.slot}`}: ${coveredByB.join(", ")}.`,
           );
         }
         if (coveredByA.length > 0) {
           synergy.push(
-            `${a.species ?? "slot " + a.slot} resists or is immune to weaknesses of ${b.species ?? "slot " + b.slot}: ${coveredByA.join(", ")}.`,
+            `${a.species ?? `slot ${a.slot}`} resists or is immune to weaknesses of ${b.species ?? `slot ${b.slot}`}: ${coveredByA.join(", ")}.`,
           );
         }
         if (coveredByA.length > 0 || coveredByB.length > 0) {
@@ -571,7 +571,9 @@ function scoreBringFour(subset: ResolvedMember[]): BringFourSubset {
     }
     const { byType } = getDefensiveMultipliers(member.types);
     for (const type of typeNames) {
-      if ((byType[type] ?? 1) > 1) defenseCounts.set(type, (defenseCounts.get(type) ?? 0) + 1);
+      if ((byType[type] ?? 1) > 1) {
+        defenseCounts.set(type, (defenseCounts.get(type) ?? 0) + 1);
+      }
     }
   }
   let weaknessPenalty = 0;
@@ -690,7 +692,7 @@ function buildDoublesBringFour(members: ResolvedMember[]) {
     };
   }
   const subsets = combinations(resolvedMembers, 4)
-    .map(scoreBringFour)
+    .map((subset) => scoreBringFour(subset))
     .sort((a, b) => b.score - a.score || a.slots.join(",").localeCompare(b.slots.join(",")));
   return {
     status: "available",

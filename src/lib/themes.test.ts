@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import {
   DEFAULT_THEME_ID,
   getThemeDefinition,
@@ -50,6 +49,7 @@ test("isThemeId and parseThemeId validate strictly and fall back to emerald", ()
   assert.equal(parseThemeId("emerald"), "emerald");
   assert.equal(parseThemeId("red-blue"), "red-blue");
   assert.equal(parseThemeId("invalid"), "emerald");
+  // eslint-disable-next-line unicorn/no-useless-undefined -- explicit undefined exercises the fallback input
   assert.equal(parseThemeId(undefined), "emerald");
   assert.equal(parseThemeId(null), "emerald");
 });
@@ -78,7 +78,7 @@ test("themes.css defines identical --ui-* token sets for every registered theme"
   const tokenSets = blocks.map(
     (block) => new Set(Array.from(block.matchAll(/--ui-[a-z0-9-]+(?=\s*:)/g), (match) => match[0])),
   );
-  const emeraldTokens = tokenSets[0];
+  const [emeraldTokens] = tokenSets;
   assert.ok(emeraldTokens.size >= 50, "Expected comprehensive --ui-* token set");
 
   for (const [index, tokens] of tokenSets.entries()) {
@@ -90,7 +90,7 @@ test("themes.css defines identical --ui-* token sets for every registered theme"
   }
 
   // Verify red-blue disables text-shadows and emerald bevels
-  const redBlueBlock = blocks[1];
+  const [, redBlueBlock] = blocks;
   assert.match(redBlueBlock, /--ui-text-shadow-title:\s*none;/);
   assert.match(redBlueBlock, /--ui-text-shadow-body:\s*none;/);
   assert.match(redBlueBlock, /--ui-bevel-paper:\s*none;/);
@@ -107,7 +107,7 @@ test("no legacy --em- tokens or EmeraldCommon imports remain in src/", () => {
       const fullPath = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(fullPath);
-      } else if (/\.(ts|tsx|css)$/.test(entry.name)) {
+      } else if (/\.(?:ts|tsx|css)$/.test(entry.name)) {
         files.push(fullPath);
       }
     }

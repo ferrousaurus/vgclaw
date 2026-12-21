@@ -221,7 +221,7 @@ test("preview_team_change resolves editor identifiers, keeps immutable snapshots
 
 type RosterLike = ({
   nature: string;
-  moves: Array<{ id: string } | null>;
+  moves: ({ id: string } | null)[];
 } | null)[];
 
 test("preview_team_change rejects invalid budgets, unknown input, and reports proposed legality issues", async () => {

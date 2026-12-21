@@ -2,10 +2,13 @@ import type { CreateClientConfig } from "#vgclaw/clients/pokeapi/client.gen.ts";
 import { fetchPokeApiFromServer } from "#vgclaw/lib/pokeapi/server.ts";
 
 function jsonError(status: number, code: string): Response {
-  return new Response(JSON.stringify({ error: code }), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
+  return Response.json(
+    { error: code },
+    {
+      status,
+      headers: { "content-type": "application/json" },
+    },
+  );
 }
 
 function failureResponse(result: Awaited<ReturnType<typeof fetchPokeApiFromServer>>): Response {

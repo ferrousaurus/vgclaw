@@ -26,6 +26,9 @@ function formatReferenceId(id: string): string {
 }
 
 function moveNumberFromField(field: string): number {
+  // parseInt, not Number(): the slice keeps the trailing "]" (for example
+  // "moves[2]" -> "2]"), which Number() cannot parse.
+  // eslint-disable-next-line unicorn/prefer-number-coercion
   return Number.parseInt(field.slice("moves[".length), 10);
 }
 
@@ -194,6 +197,10 @@ export function sameValue(left: unknown, right: unknown): boolean {
 
 // --- Suggestion contracts ----------------------------------------------------
 
+const changeMessageSchema = z.string().max(400);
+const changeListSchema = z.array(changeMessageSchema).max(32);
+const warningListSchema = z.array(changeMessageSchema).max(16);
+
 /** Version 1 groups (commit 85706ee) stay parseable for saved chat history, read-only. */
 const suggestionGroupV1Schema = z
   .object({
@@ -207,8 +214,8 @@ const suggestionGroupV1Schema = z
           .object({
             label: z.string().trim().min(1).max(240),
             afterSlot: rosterSlotSchema,
-            changes: z.array(z.string().max(400)).max(32),
-            warnings: z.array(z.string().max(400)).max(16),
+            changes: changeListSchema,
+            warnings: warningListSchema,
           })
           .strict(),
       )
@@ -244,8 +251,8 @@ export const suggestionGroupV2Schema = z
             effects: z.array(suggestionEffectSchema).min(1).max(32),
             slotReset: z.boolean(),
             afterSlot: rosterSlotSchema,
-            changes: z.array(z.string().max(400)).max(32),
-            warnings: z.array(z.string().max(400)).max(16),
+            changes: changeListSchema,
+            warnings: warningListSchema,
           })
           .strict(),
       )

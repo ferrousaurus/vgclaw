@@ -8,10 +8,13 @@ export type ChatModelHeaderResult =
   | { ok: false; response: Response };
 
 const jsonError = (status: number, code: string) =>
-  new Response(JSON.stringify({ error: code }), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
+  Response.json(
+    { error: code },
+    {
+      status,
+      headers: { "content-type": "application/json" },
+    },
+  );
 
 export const createChatModelResolver = (approvedModels: Iterable<string>, defaultModel: string) => {
   const allowlist = new Set(approvedModels);

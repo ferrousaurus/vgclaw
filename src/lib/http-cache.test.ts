@@ -64,10 +64,13 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
   const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
     fetches += 1;
     capturedInits.push(init);
-    return new Response(JSON.stringify({ fetch: fetches }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    });
+    return Response.json(
+      { fetch: fetches },
+      {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      },
+    );
   }) as typeof fetch;
   const deps = { redis, fetchImpl, now: () => new Date(nowMs) };
 
@@ -205,10 +208,13 @@ test("http response cache falls back safely on invalid cached JSON and Redis fai
   let fetches = 0;
   const fetchImpl = (async () => {
     fetches += 1;
-    return new Response(JSON.stringify({ fetch: fetches }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    });
+    return Response.json(
+      { fetch: fetches },
+      {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      },
+    );
   }) as typeof fetch;
 
   redis.entries.set(httpCacheKey("pokeapi", baseOptions.url), {
@@ -335,6 +341,7 @@ test("http response cache bounds stalled Redis commands and rechecks ready statu
     })) as typeof fetch;
 
   const pendingGetRedis = new FakeRedis();
+  // eslint-disable-next-line promise/avoid-new -- never-settling promise simulates a stalled Redis GET
   pendingGetRedis.get = () => new Promise<string | null>(() => {});
   const getStart = Date.now();
   const pendingGet = await fetchCachedHttpResponse(baseOptions, {
@@ -350,6 +357,7 @@ test("http response cache bounds stalled Redis commands and rechecks ready statu
   let setAttempted = false;
   pendingSetRedis.set = () => {
     setAttempted = true;
+    // eslint-disable-next-line promise/avoid-new -- never-settling promise simulates a stalled Redis SET
     return new Promise<unknown>(() => {});
   };
   const setStart = Date.now();

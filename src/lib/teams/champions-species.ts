@@ -8,7 +8,7 @@ export function getChampionsSpeciesOptions({ pokemon_entries }: PokedexDetail) {
     // PokeAPI lists base species only; Champions format data identifies playable forms.
     const regionalForms = (species.otherFormes ?? [])
       .map((name) => dex.species.get(name))
-      .filter(isChampionsRegionalForm);
+      .filter((form) => isChampionsRegionalForm(form));
 
     return [species, ...regionalForms].map(({ name, id, baseSpecies }) => ({
       label: name,
@@ -33,7 +33,7 @@ const dex = Dex.forGen(9);
 function isChampionsRegionalForm(species: Species) {
   const format = FormatsData[species.id as Lowercase<string>];
   return (
-    /^(Alola|Galar|Hisui|Paldea)(-|$)/.test(species.forme) &&
+    /^(?:Alola|Galar|Hisui|Paldea)(?:-|$)/.test(species.forme) &&
     !species.battleOnly &&
     Boolean(format) &&
     !format.isNonstandard

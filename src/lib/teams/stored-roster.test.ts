@@ -18,6 +18,7 @@ test("Pokemon notes survive validated JSON storage and legacy-reference normaliz
   const roster = importRoster("Feraligatr");
   roster[0]!.notes = "  Late-game cleaner.\nKeep healthy for priority. 📝  ";
   roster[0]!.item = { id: "https://pokeapi.co/api/v2/item/leftovers/" };
+  // eslint-disable-next-line unicorn/prefer-structured-clone -- deliberately round-trips through JSON to simulate stored data
   const loaded = await normalizeStoredRoster(JSON.parse(JSON.stringify(roster)), noNetwork);
   assert.equal(loaded[0]?.notes, roster[0]!.notes);
   assert.equal(loaded[0]?.item?.id, "leftovers");
@@ -37,7 +38,8 @@ test("team and Pokemon notes share a length limit and reject malformed values", 
   roster[0]!.notes = "x".repeat(maxNotesLength + 1);
   assert.equal(rosterSchema.safeParse(roster).success, false);
   assert.equal(
-    rosterSchema.safeParse([{ ...roster[0], notes: 42 }, ...Array(5).fill(null)]).success,
+    rosterSchema.safeParse([{ ...roster[0], notes: 42 }, ...Array.from({ length: 5 }, () => null)])
+      .success,
     false,
   );
 });
@@ -59,6 +61,7 @@ test("canonical roster state survives persistence and reload without changing st
   const roster = importRoster(
     "Feraligatr @ Leftovers\nAbility: Sheer Force\nEVs: 4 HP / 252 Atk / 252 Spe\nAdamant Nature\n- Waterfall",
   );
+  // eslint-disable-next-line unicorn/prefer-structured-clone -- deliberately round-trips through JSON to simulate persistence and reload
   const saved = JSON.parse(JSON.stringify(roster));
   const loaded = await normalizeStoredRoster(saved, noNetwork);
   assert.deepEqual(loaded, roster);

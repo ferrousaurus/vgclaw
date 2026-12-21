@@ -218,7 +218,7 @@ test("Showdown parses exported text and its exported text imports into our model
   const parsedByShowdown = Teams.import(exported);
   assert.ok(parsedByShowdown);
   assert.equal(parsedByShowdown.length, 1);
-  const showdownSet = parsedByShowdown[0];
+  const [showdownSet] = parsedByShowdown;
   assert.ok(showdownSet);
   assert.equal(showdownSet.name, "Sparky");
   assert.equal(showdownSet.species, "Pikachu");

@@ -14,7 +14,7 @@ export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>)
     mutationFn: async () => {
       const result = await authClient.signIn.social({
         provider: "discord",
-        callbackURL: window.location.href,
+        callbackURL: globalThis.location.href,
       });
 
       const hasRedirect = Boolean(result?.data?.redirect && result.data.url);

@@ -108,14 +108,14 @@ function render(client: QueryClient, element: ReactNode) {
 }
 
 function hiddenInputValue(html: string) {
-  const match = html.match(/<input type="hidden" value="([^"]*)"\/>/);
+  const match = html.match(/<input type="hidden" value="(?<value>[^"]*)"\/>/);
   assert.ok(match, "the select must render a hidden input");
-  return match[1];
+  return match.groups?.value ?? "";
 }
 
 function optionValues(html: string) {
   return [...html.matchAll(/<div[^>]*data-combobox-option="true"[^>]*>/g)]
-    .map(([tag]) => tag.match(/value="([^"]+)"/)?.[1])
+    .map(([tag]) => tag.match(/value="(?<value>[^"]+)"/)?.groups?.value)
     .filter((value): value is string => value !== undefined);
 }
 
@@ -174,7 +174,7 @@ test("retained unknown canonical item stays visible and disabled", () => {
 
 test("imported roster references display canonical labels in all selectors", () => {
   const roster = importRoster("Feraligatr @ Leftovers\nAbility: Sheer Force\n- Waterfall");
-  const slot = roster[0];
+  const [slot] = roster;
   assert.ok(slot, "the imported roster must have a slot");
 
   const client = createClient();

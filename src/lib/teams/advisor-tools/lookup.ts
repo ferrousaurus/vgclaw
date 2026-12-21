@@ -178,7 +178,7 @@ export async function lookupBattleData(
     };
   }
   if (matches.length === 1) {
-    const match = matches[0];
+    const [match] = matches;
     const regulationCheck =
       match.kind === "species"
         ? checkRegulation(

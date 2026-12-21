@@ -26,6 +26,7 @@ type FeedbackState = {
 /** Non-ok server outcomes for admin actions, carrying which cache to refresh. */
 class AdminActionError extends Error {
   readonly outcome: "forbidden" | "not_found" | "ambiguous";
+  name = "AdminActionError";
 
   constructor(message: string, outcome: "forbidden" | "not_found" | "ambiguous") {
     super(message);

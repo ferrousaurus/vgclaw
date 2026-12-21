@@ -933,7 +933,9 @@ function TeamEditor({
 }
 
 export const Route = createFileRoute("/teams/$teamId")({
+  // Fire-and-forget loader: the query warms the cache without blocking
+  // navigation, and a failed prefetch must not break the route.
   loader: ({ context, params }) =>
-    context.queryClient.query(teamDetailOptions(params.teamId)).catch(noop),
+    context.queryClient.query(teamDetailOptions(params.teamId)).catch(noop), // eslint-disable-line promise/prefer-await-to-then
   component: TeamPage,
 });

@@ -67,8 +67,9 @@ function coverageSnapshot(inspection: Awaited<ReturnType<typeof inspectRoster>>)
     if (types.length > 0) {
       const { byType } = getDefensiveMultipliers(types);
       for (const attacking of typeNames) {
-        if ((byType[attacking] ?? 1) > 1)
+        if ((byType[attacking] ?? 1) > 1) {
           weaknessCounts[attacking] = (weaknessCounts[attacking] ?? 0) + 1;
+        }
       }
     }
     for (const move of slot.moves) {

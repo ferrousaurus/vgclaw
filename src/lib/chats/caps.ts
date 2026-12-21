@@ -36,11 +36,12 @@ export function centsToDollars(cents: number): string {
 
 /** Parse a dollar string like "5" or "5.00" into integer cents; null when invalid. */
 export function dollarsToCents(value: string): number | null {
-  const match = /^(\d+)(?:\.(\d{0,2}))?$/.exec(value.trim());
-  if (match === null) {
+  const match = /^(?<dollars>\d+)(?:\.(?<fraction>\d{0,2}))?$/.exec(value.trim());
+  const groups = match?.groups;
+  if (groups === undefined) {
     return null;
   }
-  const dollars = Number.parseInt(match[1], 10);
-  const fraction = (match[2] ?? "").padEnd(2, "0");
-  return dollars * 100 + Number.parseInt(fraction, 10);
+  const dollars = Math.trunc(Number(groups.dollars));
+  const fraction = (groups.fraction ?? "").padEnd(2, "0");
+  return dollars * 100 + Math.trunc(Number(fraction));
 }

@@ -472,9 +472,12 @@ test("bounded reader handles chunked oversize and PokeAPI resolver handles null/
 
   const wrongShapeResolver = createDefaultPokeApiResolver({
     fetchImpl: (async () =>
-      new Response(JSON.stringify({ id: "135", name: "sitrus-berry" }), {
-        status: 200,
-      })) as typeof fetch,
+      Response.json(
+        { id: "135", name: "sitrus-berry" },
+        {
+          status: 200,
+        },
+      )) as typeof fetch,
   });
   const wrongShape = await wrongShapeResolver({
     kind: "item",
@@ -570,7 +573,7 @@ test("advisor tool registry attaches distinct teamSnapshotId, uses injected poke
   const roster = makeRoster([canonicalSlot(makeSlot("Venusaur"))]);
   const toolsA = createAdvisorServerTools({ roster, battleFormat: "singles" }, { resolver });
   const toolsSame = createAdvisorServerTools(
-    { roster: JSON.parse(JSON.stringify(roster)), battleFormat: "singles" },
+    { roster: structuredClone(roster), battleFormat: "singles" },
     { resolver },
   );
   const modifiedRoster = makeRoster([canonicalSlot(makeSlot("Venusaur", { points: { hp: 1 } }))]);

@@ -1,10 +1,21 @@
-import type { HttpCacheRedis } from "#vgclaw/lib/http-cache.ts";
+import type {
+  fetchCachedHttpResponse,
+  HttpCacheRedis,
+  loadDefaultRedis,
+  loadHttpCacheExpirySeconds,
+} from "#vgclaw/lib/http-cache.ts";
 import type { BattleFormat } from "#vgclaw/lib/teams/format.ts";
 import { createResultMeta } from "#vgclaw/lib/teams/advisor-tools/data.ts";
 import {
   maxMetagameResponseBytes,
   readBoundedResponseText,
 } from "#vgclaw/lib/teams/advisor-tools/http-bounds.ts";
+
+type HttpCacheModule = {
+  fetchCachedHttpResponse: typeof fetchCachedHttpResponse;
+  loadDefaultRedis: typeof loadDefaultRedis;
+  loadHttpCacheExpirySeconds: typeof loadHttpCacheExpirySeconds;
+};
 
 export const pikalyticsChampionsUrl = "https://www.pikalytics.com/champions";
 export const metagameUsageLimitation =
@@ -32,18 +43,20 @@ export type MetagameParseResult =
   | { ok: false; reason: string; message: string };
 
 function safeCodePoint(codePoint: number): string {
-  if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 0x10ffff) {
+  // 0x10FFFF is the maximum Unicode code point.
+  if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 1_114_111) {
     return "\uFFFD";
   }
-  if (codePoint >= 0xd8_00 && codePoint <= 0xdfff) {
+  // 0xD800-0xDFFF is the UTF-16 surrogate range.
+  if (codePoint >= 55_296 && codePoint <= 57_343) {
     return "\uFFFD";
   }
   return String.fromCodePoint(codePoint);
 }
 function decodeHtmlEntities(value: string): string {
   return value
-    .replaceAll(/&#x([0-9a-f]+);/gi, (_, hex: string) => safeCodePoint(parseInt(hex, 16)))
-    .replaceAll(/&#(\d+);/g, (_, dec: string) => safeCodePoint(parseInt(dec, 10)))
+    .replaceAll(/&#x(?<hex>[0-9a-f]+);/gi, (_, hex: string) => safeCodePoint(parseInt(hex, 16)))
+    .replaceAll(/&#(?<dec>\d+);/g, (_, dec: string) => safeCodePoint(Math.trunc(Number(dec))))
     .replaceAll("&amp;", "&")
     .replaceAll("&middot;", "·")
     .replaceAll("&apos;", "'")
@@ -74,7 +87,7 @@ export function parsePikalyticsChampionsHtml(html: string, limit: number): Metag
   const homeLandingTag = /<div[^>]*class="[^"]*\bhome-landing\b[^"]*"[^>]*>/i.exec(html)?.[0];
   const format =
     (homeLandingTag ? getAttribute(homeLandingTag, "data-format") : null) ??
-    /data-format="([^"]*champions[^"]*)"/i.exec(html)?.[1] ??
+    /data-format="(?<format>[^"]*champions[^"]*)"/i.exec(html)?.groups.format ??
     null;
   if (
     format === null ||
@@ -89,40 +102,43 @@ export function parsePikalyticsChampionsHtml(html: string, limit: number): Metag
         "The page did not expose an evidence-supported Pokémon Champions VGC doubles format marker (data-format). No usage data was inferred.",
     };
   }
-  const kickerMatch = /<div class="home-kicker">([\s\S]*?)<\/div>/i.exec(html);
+  const kickerMatch = /<div class="home-kicker">(?<kicker>[\s\S]*?)<\/div>/i.exec(html);
   const kicker = kickerMatch
-    ? decodeHtmlEntities(kickerMatch[1].replaceAll(/<[^>]+>/g, " ")).trim()
+    ? decodeHtmlEntities(kickerMatch.groups.kicker.replaceAll(/<[^>]+>/g, " ")).trim()
     : "";
   const regulationLabel =
-    /(Reg\s+[A-Za-z0-9-]+)/i.exec(kicker)?.[1]?.replaceAll(/\s+/g, " ") ?? null;
-  const updatedLabel = /Updated\s+([^·]+?)(?:\s*·|\s*$)/i.exec(kicker)?.[1]?.trim() ?? null;
-  const gamesMatch = /([\d,]+)\s+games/i.exec(kicker);
-  const gamesCount = gamesMatch ? Number(gamesMatch[1].replaceAll(",", "")) : null;
+    /(?<regulation>Reg\s+[A-Za-z0-9-]+)/i
+      .exec(kicker)
+      ?.groups.regulation?.replaceAll(/\s+/g, " ") ?? null;
+  const updatedLabel =
+    /Updated\s+(?<updated>[^·]+?)(?:\s*·|\s*$)/i.exec(kicker)?.groups.updated?.trim() ?? null;
+  const gamesMatch = /(?<count>[\d,]+)\s+games/i.exec(kicker);
+  const gamesCount = gamesMatch ? Number(gamesMatch.groups.count.replaceAll(",", "")) : null;
 
   const entries: MetagameEntry[] = [];
   const cardPattern = /<a\b[^>]*class="[^"]*\bhome-card\b[^"]*"[^>]*>[\s\S]*?<\/a>/gi;
   let cardMatch: RegExpExecArray | null;
   while ((cardMatch = cardPattern.exec(html)) !== null) {
-    const cardHtml = cardMatch[0];
+    const [cardHtml] = cardMatch;
     const openTag = /^<a\b[^>]*>/i.exec(cardHtml)?.[0] ?? "";
     const usagePercent = parsePercentage(getAttribute(openTag, "data-usage"));
     if (usagePercent === null) {
       continue;
     }
-    const nameMatch = /<span class="home-card-name">([\s\S]*?)<\/span>/i.exec(cardHtml);
-    const hrefMatch = /href="([^"]+)"/i.exec(openTag);
-    const hrefName = hrefMatch ? hrefMatch[1].split("/").filter(Boolean).pop() : null;
+    const nameMatch = /<span class="home-card-name">(?<name>[\s\S]*?)<\/span>/i.exec(cardHtml);
+    const hrefMatch = /href="(?<href>[^"]+)"/i.exec(openTag);
+    const hrefName = hrefMatch ? hrefMatch.groups.href.split("/").filter(Boolean).pop() : null;
     const speciesName = decodeHtmlEntities(
-      (nameMatch ? nameMatch[1].replaceAll(/<[^>]+>/g, "") : (hrefName ?? "")).trim(),
+      (nameMatch ? nameMatch.groups.name.replaceAll(/<[^>]+>/g, "") : (hrefName ?? "")).trim(),
     );
     if (speciesName === "") {
       continue;
     }
-    const rankMatch = /<span class="home-row-rank">(\d+)<\/span>/i.exec(cardHtml);
+    const rankMatch = /<span class="home-row-rank">(?<rank>\d+)<\/span>/i.exec(cardHtml);
     const tier = getAttribute(openTag, "data-tier");
     const typesRaw = getAttribute(openTag, "data-types") ?? "";
     entries.push({
-      rank: rankMatch ? Number(rankMatch[1]) : null,
+      rank: rankMatch ? Number(rankMatch.groups.rank) : null,
       speciesName,
       usagePercent,
       winPercent: parsePercentage(getAttribute(openTag, "data-win")),
@@ -247,7 +263,7 @@ export async function getMetagameSnapshot(
   } else {
     let { redis } = deps;
     let { expirySeconds } = deps;
-    let cache: typeof import("#vgclaw/lib/http-cache.ts") | undefined;
+    let cache: HttpCacheModule | undefined;
     try {
       cache = await import("#vgclaw/lib/http-cache.ts");
       redis ??= await cache.loadDefaultRedis();
@@ -277,7 +293,7 @@ export async function getMetagameSnapshot(
       );
       if (result.ok) {
         outcome = { status: "ok", body: result.body };
-        fetchedAt = result.fetchedAt;
+        ({ fetchedAt } = result);
       } else if (result.reason === "http_error") {
         outcome = { status: "http_status", statusCode: result.statusCode };
       } else if (result.reason === "network_error") {

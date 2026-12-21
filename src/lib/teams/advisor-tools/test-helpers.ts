@@ -99,6 +99,9 @@ const slugIds: Record<PokeApiResourceKind, Record<string, number>> = {
 function stableHash(value: string): number {
   let hash = 0;
   for (const char of value) {
+    // The hash is defined over UTF-16 code units, matching the production
+    // teamSnapshotId hash; codePointAt would change the generated fake ids.
+    // eslint-disable-next-line unicorn/prefer-code-point
     hash = (hash * 31 + char.charCodeAt(0)) % 1_000_000;
   }
   return hash + 10_000;

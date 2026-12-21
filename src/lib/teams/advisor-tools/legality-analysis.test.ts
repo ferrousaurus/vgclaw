@@ -259,7 +259,7 @@ test("analyze_team_structure uses actual moves and gates doubles bring-four vs s
 
   const roleSummary = doublesThree.roleSummary as {
     slot: number;
-    roles: Array<{ role: string; evidence: string[] }>;
+    roles: { role: string; evidence: string[] }[];
   }[];
   assert.ok(
     roleSummary[1].roles.some(
@@ -290,7 +290,7 @@ test("analyze_team_structure uses actual moves and gates doubles bring-four vs s
   const { bringFour } = doublesFour.formatAnalysis as {
     bringFour: {
       status: string;
-      topModes: Array<{ slots: number[]; score: number; caveats: string[] }>;
+      topModes: { slots: number[]; score: number; caveats: string[] }[];
     };
   };
   assert.equal(bringFour.status, "available");

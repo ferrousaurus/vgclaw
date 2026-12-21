@@ -226,8 +226,9 @@ export async function findSlotCandidates(
     }
     const { byType } = getDefensiveMultipliers(types);
     for (const attacking of typeNames) {
-      if ((byType[attacking] ?? 1) > 1)
+      if ((byType[attacking] ?? 1) > 1) {
         weaknessCounts.set(attacking, (weaknessCounts.get(attacking) ?? 0) + 1);
+      }
     }
   }
   const clusteredWeaknesses = [...weaknessCounts.entries()]
@@ -241,7 +242,7 @@ export async function findSlotCandidates(
     const raw = getOffensiveMultipliers(existingMoveTypeList);
     const groups = groupOffensive(raw.byType);
     missingOffensiveTypes = [...groups.neutral, ...groups.resisted, ...groups.immune];
-    coverageStatus = raw.coverageStatus;
+    ({ coverageStatus } = raw);
   }
   const primaryGapTypes = gapTypes.filter((type) => isKnownType(type));
   const defensiveGapTypes = [
