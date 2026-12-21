@@ -9,8 +9,8 @@ urgency: 9
 effort: M
 status: defined
 files:
-  - src/routes/api/chat.ts:31-49
-  - src/lib/redis/client.ts:4
+  - src/routes/api/chat.ts:38-56
+  - src/lib/redis/client.ts:9-33
 related: [VG-002, VG-004, VG-006]
 dependencies: []
 ---
@@ -21,7 +21,7 @@ After a single `getAccountAccess` approval check, every POST to `/api/chat` goes
 
 ## Evidence
 
-- `src/routes/api/chat.ts:31-49` — auth + parse, then straight to generation.
+- `src/routes/api/chat.ts:38-56` — auth + parse, then straight to generation.
 - No `rate`, `limit`, or `bucket` usage anywhere in `src/`.
 
 ## Resolution
