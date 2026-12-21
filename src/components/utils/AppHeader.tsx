@@ -366,6 +366,7 @@ export default function AppHeader() {
       handleCloseModal();
       queryClient.removeQueries({ queryKey: queryKeyRoots.accountStatus });
       queryClient.removeQueries({ queryKey: queryKeyRoots.admin });
+      queryClient.removeQueries({ queryKey: queryKeyRoots.chatModels });
       queryClient.removeQueries({ queryKey: queryKeyRoots.themePreference });
       queryClient.removeQueries({ queryKey: queryKeyRoots.teams });
       void router.invalidate();

@@ -137,6 +137,7 @@ function ProtectedOutlet() {
 
     queryClient.removeQueries({ queryKey: queryKeyRoots.accountStatus });
     queryClient.removeQueries({ queryKey: queryKeyRoots.admin });
+    queryClient.removeQueries({ queryKey: queryKeyRoots.chatModels });
     queryClient.removeQueries({ queryKey: queryKeyRoots.themePreference });
     queryClient.removeQueries({ queryKey: queryKeyRoots.teams });
   }, [userId, isSessionPending, queryClient]);

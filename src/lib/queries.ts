@@ -1,5 +1,12 @@
-import { getAccountStatus, listPendingUsers } from "#vgclaw/lib/admin/server.ts";
+import {
+  getAccountStatus,
+  listChatModels,
+  listGrantUsers,
+  listPendingUsers,
+  listUserGrants,
+} from "#vgclaw/lib/admin/server.ts";
 import { getTeamChat, listTeamChats } from "#vgclaw/lib/chats/server.ts";
+import { getMyChatModels } from "#vgclaw/lib/models/server.ts";
 import { queryKeys } from "#vgclaw/lib/query-keys.ts";
 import { getTeam, listTeams } from "#vgclaw/lib/teams/server.ts";
 import { queryOptions } from "@tanstack/react-query";
@@ -18,6 +25,38 @@ export function adminPendingUsersOptions() {
   return queryOptions({
     queryKey: queryKeys.adminPendingUsers(),
     queryFn: () => listPendingUsers(),
+  });
+}
+
+/** Catalog rows for the admin model section; enabled only while the admin modal is open. */
+export function adminChatModelsOptions() {
+  return queryOptions({
+    queryKey: queryKeys.adminChatModels(),
+    queryFn: () => listChatModels(),
+  });
+}
+
+/** Accounts for grant management; enabled only while the admin modal is open. */
+export function adminGrantUsersOptions() {
+  return queryOptions({
+    queryKey: queryKeys.adminGrantUsers(),
+    queryFn: () => listGrantUsers(),
+  });
+}
+
+/** One selected account's model grants; enabled only while that account is selected. */
+export function adminUserGrantsOptions(userId: string) {
+  return queryOptions({
+    queryKey: queryKeys.adminUserGrants(userId),
+    queryFn: () => listUserGrants({ data: { userId } }),
+  });
+}
+
+/** The caller's granted models and selection; enabled only while the picker is open. */
+export function myChatModelsOptions() {
+  return queryOptions({
+    queryKey: queryKeys.myChatModels(),
+    queryFn: () => getMyChatModels(),
   });
 }
 
