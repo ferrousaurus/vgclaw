@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getAccountAccess } from "#vgclaw/lib/account-access.ts";
 import db from "#vgclaw/lib/db/client.ts";
@@ -32,6 +32,39 @@ async function currentApprovedUserId(): Promise<string | null> {
 
 const teamIdValidator = z.object({ teamId: z.string() });
 
+export type TeamListSlot = {
+  id: string;
+  shiny: boolean;
+  gender: "M" | "F" | "N" | null;
+};
+
+export type TeamListRoster = [
+  TeamListSlot | null,
+  TeamListSlot | null,
+  TeamListSlot | null,
+  TeamListSlot | null,
+  TeamListSlot | null,
+  TeamListSlot | null,
+];
+
+const listSlotsProjection = sql<TeamListRoster>`(
+  select coalesce(
+    jsonb_agg(
+      case
+        when s -> 'id' is null then 'null'::jsonb
+        else jsonb_build_object(
+          'id', s -> 'id',
+          'shiny', s -> 'shiny',
+          'gender', s -> 'gender'
+        )
+      end
+      order by idx
+    ),
+    '[]'::jsonb
+  )
+  from jsonb_array_elements(${team.roster}) with ordinality as elem(s, idx)
+)`;
+
 /**
  * Guards against malformed team ids (e.g. "/teams/not-a-uuid").
  * A non-UUID id would make Postgres throw 22P02 on cast, so treat it the
@@ -59,7 +92,7 @@ export const listTeams = createServerFn({ method: "GET" }).handler(async () => {
   }
 
   const teams = await db
-    .select({ id: team.id, name: team.name, roster: team.roster })
+    .select({ id: team.id, name: team.name, slots: listSlotsProjection })
     .from(team)
     .where(eq(team.userId, userId))
     .orderBy(desc(team.createdAt), team.id);

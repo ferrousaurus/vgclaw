@@ -1,5 +1,5 @@
 import classes from "#vgclaw/components/teams/TeamsIndex.module.css";
-import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
+import type { TeamListRoster, TeamListSlot } from "#vgclaw/lib/teams/server.ts";
 import { Dex } from "@pkmn/dex";
 import { Sprites } from "@pkmn/img";
 import { Link } from "@tanstack/react-router";
@@ -7,7 +7,7 @@ import { Link } from "@tanstack/react-router";
 export type TeamListItem = {
   id: string;
   name: string;
-  roster: Roster;
+  slots: TeamListRoster;
 };
 
 export type DeleteTarget = {
@@ -16,13 +16,13 @@ export type DeleteTarget = {
   speciesSummary: string;
 };
 
-function getSpeciesName(slot: NonNullable<RosterSlot>): string {
+function getSpeciesName(slot: TeamListSlot): string {
   const species = Dex.species.get(slot.id);
   return species.exists ? species.name : slot.id;
 }
 
-function getPopulatedSlots(roster: Roster): NonNullable<RosterSlot>[] {
-  return roster.filter((slot): slot is NonNullable<RosterSlot> => slot !== null);
+function getPopulatedSlots(slots: TeamListRoster): TeamListSlot[] {
+  return slots.filter((slot): slot is TeamListSlot => slot !== null);
 }
 
 function TrashIcon() {
@@ -42,7 +42,7 @@ export default function TeamCard({
   isDeleting: boolean;
   onDelete: (target: DeleteTarget) => void;
 }>) {
-  const populatedSlots = getPopulatedSlots(team.roster);
+  const populatedSlots = getPopulatedSlots(team.slots);
   const teamName = team.name.trim() || "Untitled Team";
   const speciesSummary =
     populatedSlots.length > 0
@@ -89,7 +89,7 @@ export default function TeamCard({
 
       <div className={classes.teamCardBody}>
         <div className={classes.miniRoster} aria-hidden="true">
-          {team.roster.map((slot, slotIdx) => {
+          {team.slots.map((slot, slotIdx) => {
             const sprite = slot
               ? Sprites.getPokemon(slot.id, {
                   gen: "gen5",
