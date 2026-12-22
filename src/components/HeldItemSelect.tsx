@@ -35,16 +35,22 @@ export default function HeldItemSelect(props: HeldItemSelectProps) {
   const heldItems = useQuery({
     ...itemAttributeRetrieveOptions({ path: { id: "holdable" } }),
     select: (data) => data.items,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
   // Battle-activated items, including berries, have a separate holdable attribute.
   const activeHeldItems = useQuery({
     ...itemAttributeRetrieveOptions({ path: { id: "holdable-active" } }),
     select: (data) => data.items,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
   // PokeAPI lists Mega Stones separately, without the holdable attribute.
   const megaStones = useQuery({
     ...itemCategoryRetrieveOptions({ path: { id: "mega-stones" } }),
     select: (data) => data.items,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
 
   const selectedValue = props.value === undefined ? props.defaultValue : props.value;

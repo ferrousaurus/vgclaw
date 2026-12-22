@@ -11,6 +11,8 @@ export default function PokemonSelect({ excludedSpecies = [], ...props }: Pokemo
   const { isPending, isError, error, data } = useQuery({
     ...pokedexRetrieveOptions({ path: { id: "champions" } }),
     select: getChampionsSpeciesOptions,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
 
   if (isPending) {
