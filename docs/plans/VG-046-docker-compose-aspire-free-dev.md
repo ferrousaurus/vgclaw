@@ -188,7 +188,7 @@ host.
   and OpenRouter values. The Vite starter sections are unchanged.
 - **Plan and spec.** Both files are copied into the lane at `docs/plans/` and
   `docs/specs/` so the completion record travels with the branch.
-- **Ticket.** `docs/tickets/46-docker-compose-aspire-free-dev.md` is set to
+- **Ticket.** `docs/tickets/accepted/46-docker-compose-aspire-free-dev.md` is set to
   `in-progress` and names the two pending checks.
 - **Runtime files untouched.** `apphost.mts`, `mise.toml`, `package.json`, and
   `drizzle.config.ts` are unchanged.

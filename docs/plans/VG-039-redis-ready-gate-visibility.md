@@ -12,7 +12,7 @@ still not ready when the budget elapses falls back to the direct bounded
 fetch. Every Redis status transition is logged once, the ready path is
 unchanged, and cache failures still never fail the caller. Mirrors the
 ticket's Resolution and Verification sections
-(`docs/tickets/39-redis-ready-gate-visibility.md:25-29`).
+(`docs/tickets/accepted/39-redis-ready-gate-visibility.md:25-29`).
 
 ## Current behavior
 

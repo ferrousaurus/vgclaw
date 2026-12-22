@@ -38,7 +38,7 @@ VG-008. **Verified:** 2026-12-21.
 ## Required end state
 
 Mirror of the ticket's Resolution and Verification sections
-(`docs/tickets/08-explicit-auth-endpoint-hardening.md`):
+(`docs/tickets/accepted/08-explicit-auth-endpoint-hardening.md`):
 
 1. `rateLimit` is set explicitly, with a lower window/max on the OAuth callback paths
    (ticket Resolution, first item).

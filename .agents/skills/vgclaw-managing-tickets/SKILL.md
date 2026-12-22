@@ -1,11 +1,11 @@
 ---
 name: vgclaw-managing-tickets
-description: Create, update, and triage work tickets in docs/tickets/ for VGClaw. Use when writing or editing a ticket, choosing frontmatter values, filing a report without duplicates, or moving a ticket through its lifecycle states (grooming, defined, in-progress, completed, accepted). Documents the frontmatter schema, the required Description and Acceptance Criteria sections, triage and calibration rubrics, and the acceptance rule: accepted is the developer's manual review, and the AI flips it only on the developer's explicit instruction.
+description: Create, update, and triage work tickets in docs/tickets/<status>/ for VGClaw — one subdirectory per lifecycle state (grooming, defined, in-progress, completed, accepted). Use when writing or editing a ticket, choosing frontmatter values, filing a report without duplicates, or moving a ticket through its lifecycle states. Documents the frontmatter schema, the required Description and Acceptance Criteria sections, triage and calibration rubrics, and the acceptance rule: accepted is the developer's manual review, and the AI flips it only on the developer's explicit instruction.
 ---
 
 # VGClaw Ticket Management
 
-Tickets are the unit of planned work. Each ticket is one Markdown file in `docs/tickets/`, named `NN-slug.md` where `NN` is the zero-padded ticket number (for example, `01-chat-rate-limiting-and-spend-caps.md` is VG-001). When creating a ticket, use the next unused number.
+Tickets are the unit of planned work. Each ticket is one Markdown file at `docs/tickets/<status>/NN-slug.md`: the subdirectory is the ticket's current lifecycle state, and `NN` is the zero-padded ticket number (for example, `docs/tickets/accepted/01-chat-rate-limiting-and-spend-caps.md` is VG-001). When creating a ticket, use the next unused number and create the file in `docs/tickets/grooming/`.
 
 ## Frontmatter schema
 
@@ -55,7 +55,7 @@ Tickets are documentation. Write every ticket — new or edited, including the f
 
 Before writing a new ticket, look for an existing one:
 
-- Search `docs/tickets/` for the area and the symptom — grep the frontmatter `files` paths and the body text. A report that matches an open ticket becomes a `related` reference on that ticket, not a new file.
+- Search all of `docs/tickets/` — across every status subdirectory, recursively — for the area and the symptom: grep the frontmatter `files` paths and the body text. A report that matches an open ticket becomes a `related` reference on that ticket, not a new file.
 - If a new report supersedes or invalidates an old ticket, link both through `related` and tell the developer. Never delete or close a ticket on your own.
 
 Calibrate the frontmatter against the current list, not in isolation:
@@ -76,7 +76,9 @@ Calibrate the frontmatter against the current list, not in isolation:
 4. `completed` — the implementation is done and every verification step in the ticket's plan passed.
 5. `accepted` — the developer has manually reviewed the completed work. This is the end of the line.
 
-Historical note: tickets written before this lifecycle used `status: open`; read `open` as `defined`.
+The same five states name the subdirectories of `docs/tickets/`: `grooming/`, `defined/`, `in-progress/`, `completed/`, and `accepted/`. A ticket file always sits in the subdirectory matching its frontmatter `status`. Every status change is also a move: update the frontmatter `status` and `git mv` the file into the matching subdirectory in the same change — create the subdirectory first when no ticket has reached that state yet — so the status field and the path never disagree.
+
+Historical note: tickets written before this lifecycle used `status: open`; read `open` as `defined`. Tickets written before the subdirectory sort sat directly in `docs/tickets/`.
 
 ### What you may and may not do with status
 

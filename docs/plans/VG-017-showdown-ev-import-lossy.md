@@ -40,7 +40,7 @@ As spec'd and verified 2026-12-21 in `docs/specs/VG-017-showdown-ev-import-lossy
 1. **Settle the open decision: Document, not Reject.** The spec left
    reject-vs-document open; this plan chooses Document. Why the evidence
    supports it: the ticket's own problem statement says users paste
-   248/176/116 spreads constantly (`docs/tickets/17-showdown-ev-import-lossy.md:19`),
+   248/176/116 spreads constantly (`docs/tickets/accepted/17-showdown-ev-import-lossy.md:19`),
    and two of those three values are non-canonical — 248 and 176 are not of the
    form `8n-4`, only 116 is — so rejecting would fail the most common import
    flow the ticket describes. Flooring is also the only representable mapping:
@@ -48,7 +48,7 @@ As spec'd and verified 2026-12-21 in `docs/specs/VG-017-showdown-ev-import-lossy
    `src/lib/teams/roster.ts:28`), so a 248 EV has no exact storage, and
    flooring it to 31 points is the nearest-representable conversion rather than
    corruption. The harm the ticket names is drift "without warning"
-   (`docs/tickets/17-showdown-ev-import-lossy.md:19`); the warning fixes exactly
+   (`docs/tickets/accepted/17-showdown-ev-import-lossy.md:19`); the warning fixes exactly
    that while keeping imports working. Reject would change the accepted input
    surface for every real spread; Document changes copy and tests only.
 2. **Update the import modal hint** in
@@ -119,7 +119,7 @@ Date: 2026-12-21. Executed in the `VG-017-showdown-ev-import-lossy` worktree
 - `src/lib/teams/showdown.test.ts`: new test "floors non-canonical EVs on
   import and exports the rounded value" imports `Pikachu` with `EVs: 248 HP`,
   asserts `hp: 31`, and asserts `exportRoster` shows `EVs: 244 HP`.
-- `docs/tickets/17-showdown-ev-import-lossy.md`: status moved from `defined`
+- `docs/tickets/accepted/17-showdown-ev-import-lossy.md`: status moved from `defined`
   to `in-progress`, then to `completed`.
 - `docs/plans/VG-017-showdown-ev-import-lossy.md` and
   `docs/specs/VG-017-showdown-ev-import-lossy.md`: copied from the main
@@ -136,12 +136,12 @@ present here, so expect sibling overlap in that file on merge.
 
 All commands ran in the worktree directory.
 
-| Command | Exit status |
-| --- | --- |
-| `pnpm install` | 0 |
-| `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/teams/showdown.test.ts` | 0 (13 tests passed, 0 failed) |
-| `pnpm exec oxlint src/lib/teams/showdown.ts src/lib/teams/showdown.test.ts src/components/teams/TeamEditorImportModal.tsx` | 0 |
-| `pnpm exec oxfmt src/lib/teams/showdown.ts src/lib/teams/showdown.test.ts src/components/teams/TeamEditorImportModal.tsx` | 0 |
+| Command                                                                                                                    | Exit status                   |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `pnpm install`                                                                                                             | 0                             |
+| `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/teams/showdown.test.ts`                                         | 0 (13 tests passed, 0 failed) |
+| `pnpm exec oxlint src/lib/teams/showdown.ts src/lib/teams/showdown.test.ts src/components/teams/TeamEditorImportModal.tsx` | 0                             |
+| `pnpm exec oxfmt src/lib/teams/showdown.ts src/lib/teams/showdown.test.ts src/components/teams/TeamEditorImportModal.tsx`  | 0                             |
 
 ### Pending manual check
 

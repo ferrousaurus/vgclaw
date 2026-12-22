@@ -18,7 +18,7 @@ VG-011's plan and executes it. **Verified:** 2026-12-21.
   import with no options: no error listener, no retry strategy.
 - **Empty URL retries forever.** With a missing or empty `REDIS_URL`, ioredis
   retries an invalid connection indefinitely
-  (`docs/tickets/11-redis-client-resilience.md:19`).
+  (`docs/tickets/accepted/11-redis-client-resilience.md:19`).
 - **Errors are unhandled events.** With no `error` listener, connection errors
   surface as unhandled error events, not logs (same source).
 - **Every importer is dynamic.** `src/lib/http-cache.ts:233`,
@@ -33,7 +33,7 @@ VG-011's plan and executes it. **Verified:** 2026-12-21.
 
 ## Required end state
 
-Mirrors `docs/tickets/11-redis-client-resilience.md:25-32` (verification
+Mirrors `docs/tickets/accepted/11-redis-client-resilience.md:25-32` (verification
 wording repaired 2026-12-21):
 
 - **Fail fast on a missing or empty URL.** Constructing the client without
@@ -61,8 +61,8 @@ wording repaired 2026-12-21):
   (`src/lib/http-cache.ts:233`, `src/lib/health.ts:51`,
   `src/routes/api/status.ts:53`).
 - **Stay inside the ticket's files.** VG-039 owns the ready-gate bypass
-  (`docs/tickets/39-redis-ready-gate-visibility.md:21`) and VG-040 owns the
-  operation timeout (`docs/tickets/40-redis-op-timeout-large-bodies.md:20`).
+  (`docs/tickets/accepted/39-redis-ready-gate-visibility.md:21`) and VG-040 owns the
+  operation timeout (`docs/tickets/defined/40-redis-op-timeout-large-bodies.md:20`).
   Do not pre-implement them.
 - **No boot-time import is added.** A process exit at boot would need an eager
   import somewhere, working against the lazy-probe design
@@ -70,7 +70,7 @@ wording repaired 2026-12-21):
 
 ## Verification
 
-Mirrors `docs/tickets/11-redis-client-resilience.md:31-32` (repaired) and
+Mirrors `docs/tickets/accepted/11-redis-client-resilience.md:31-32` (repaired) and
 `docs/specs/00-priority-9-plus.md` §8:
 
 - **Focused test.** A new test proves the fail-fast path: a missing or empty

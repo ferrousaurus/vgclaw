@@ -39,7 +39,7 @@ VG-012. **Verified:** 2026-12-21.
 ## Required end state
 
 Mirror of the ticket's Resolution and Verification sections
-(`docs/tickets/12-pin-oauth-callback-and-required-api-key.md`):
+(`docs/tickets/accepted/12-pin-oauth-callback-and-required-api-key.md`):
 
 1. `callbackURL` is a fixed same-origin path (the ticket suggests `/`) instead of
    `globalThis.location.href` (Resolution, first item; mirrors Verification, first

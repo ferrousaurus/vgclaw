@@ -9,7 +9,7 @@ For a resolved slot, the analysis tool reports `baseSpeed` and `computedSpeed`
 from the same `baseStats.spe` source stat: the `types.length > 0` ternary on
 `baseSpeed` is gone, and a focused test pins the relationship between the two
 numbers. Mirrors the ticket's Resolution and Verification
-(`docs/tickets/18-base-speed-computed-speed-consistency.md:22-25`).
+(`docs/tickets/accepted/18-base-speed-computed-speed-consistency.md:22-25`).
 
 ## Current behavior
 
@@ -94,7 +94,7 @@ Date: 2026-12-21. Branch: `VG-018-base-speed-computed-speed-consistency`. Worktr
 
 - `src/lib/teams/advisor-tools/analysis-members.ts`: `computeMemberSpeed` now reports `baseSpeed` as `speciesResolved.entry.baseStats.spe` directly, with the `types.length > 0` ternary removed. The Mega path, the formula note, and the unknown-nature handling are unchanged.
 - `src/lib/teams/advisor-tools/legality-analysis.test.ts`: the existing doubles assertion for slot 0 now also reads `speed.baseSpeed` and `speed.spePoints` and checks that `baseSpeed` equals `pokemonByKey.Venusaur.baseStats.spe` and that `computedSpeed` equals `Math.floor((baseSpeed + 20 + spePoints) * 1)` for the fixture's neutral Hardy nature.
-- `docs/tickets/18-base-speed-computed-speed-consistency.md`: set from `defined` to `in-progress`, then to `completed`.
+- `docs/tickets/accepted/18-base-speed-computed-speed-consistency.md`: set from `defined` to `in-progress`, then to `completed`.
 
 ### Deviations
 
@@ -106,5 +106,5 @@ Date: 2026-12-21. Branch: `VG-018-base-speed-computed-speed-consistency`. Worktr
 
 - `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/teams/advisor-tools/legality-analysis.test.ts src/lib/teams/advisor-tools/reliability.test.ts` — exit 0; 10 tests passed, 0 failed.
 - `pnpm exec oxlint src/lib/teams/advisor-tools/analysis-members.ts src/lib/teams/advisor-tools/legality-analysis.test.ts` — exit 0.
-- `pnpm exec oxfmt src/lib/teams/advisor-tools/analysis-members.ts src/lib/teams/advisor-tools/legality-analysis.test.ts docs/plans/VG-018-base-speed-computed-speed-consistency.md docs/specs/VG-018-base-speed-computed-speed-consistency.md docs/tickets/18-base-speed-computed-speed-consistency.md` — exit 0.
+- `pnpm exec oxfmt src/lib/teams/advisor-tools/analysis-members.ts src/lib/teams/advisor-tools/legality-analysis.test.ts docs/plans/VG-018-base-speed-computed-speed-consistency.md docs/specs/VG-018-base-speed-computed-speed-consistency.md docs/tickets/accepted/18-base-speed-computed-speed-consistency.md` — exit 0.
 - Pending manual check: in `pnpm dev`, analyze a fully resolved team and confirm `speedTiers` rows show `baseSpeed` consistent with each `computedSpeed`.

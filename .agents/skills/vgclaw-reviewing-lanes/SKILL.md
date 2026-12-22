@@ -10,7 +10,7 @@ Execution ends with lanes waiting for review: a worktree holding a branch, a pla
 ## Finding lanes awaiting review
 
 - Call `opencode.worktree_list` and match each lane to its ticket by name (`VG-NNN-slug`).
-- Cross-check `docs/tickets/` for tickets at `completed` — including completed work without a worktree (merged earlier, or executed before the worktree flow). All of it is review backlog.
+- Cross-check `docs/tickets/completed/` for tickets awaiting review — including completed work without a worktree (merged earlier, or executed before the worktree flow). All of it is review backlog.
 - A lane whose ticket is still `in-progress`, or that has uncommitted changes, is not ready for review — send it back to vgclaw-executing-plan.
 
 ## Presenting a lane
@@ -30,13 +30,13 @@ Only after the developer states they have reviewed the lane and approves it:
 
 1. Merge in dependency order — a lane whose ticket lists another open lane in `dependencies` merges after that lane.
 2. Merge from the main checkout, not from inside the lane, into the branch the developer names (default: the main branch). If both sides changed the same lines, ask; never pick a winner silently.
-3. After the merge lands, set the ticket's status to `accepted` in the main checkout.
+3. After the merge lands, set the ticket's status to `accepted` in the main checkout and `git mv` the file to `docs/tickets/accepted/`.
 4. Remove the worktree with `opencode.worktree_remove`. Use `force` only if the developer explicitly accepts losing uncommitted changes.
 5. Record in your report: acceptance was the developer's decision, made on their instruction, with the date.
 
 ## If the developer rejects a lane
 
-Follow their direction: send the ticket back to `in-progress` with notes for the executing lane, or back to `defined` if the plan itself was wrong. Leave the worktree in place while it still holds the only copy of the work. If your verification re-run fails during review, say so — the lane is not acceptable no matter what its completion log claims.
+Follow their direction: send the ticket back to `in-progress` (moving the file to `docs/tickets/in-progress/`) with notes for the executing lane, or back to `defined` (moving the file to `docs/tickets/defined/`) if the plan itself was wrong. Leave the worktree in place while it still holds the only copy of the work. If your verification re-run fails during review, say so — the lane is not acceptable no matter what its completion log claims.
 
 ## Rules
 

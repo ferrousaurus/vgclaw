@@ -10,7 +10,7 @@ The server validates `X-Model` against a server-side allowlist seeded with
 `invalid_model` before any database write; a missing header falls back to the
 default model. Mirrors the approved spec
 `docs/specs/VG-002-model-header-allowlist.md` and the ticket's verification
-at `docs/tickets/02-model-header-allowlist.md:30-32`.
+at `docs/tickets/accepted/02-model-header-allowlist.md:30-32`.
 
 ## Current behavior
 
@@ -86,7 +86,7 @@ Executed 2026-12-21 on branch `VG-002-model-header-allowlist`.
 - Added `src/lib/chats/model.ts`. It creates a zod validator over a `Set` of approved model ids. A missing `X-Model` header falls back to the default model. An unlisted value returns a pre-stream JSON response with HTTP status 400 and the body `{"error":"invalid_model"}`. A listed value is accepted as the typed model for `openRouterText`.
 - Updated `src/routes/api/chat.ts`. The server allowlist is one constant, `APPROVED_CHAT_MODELS = [ENV.OPENROUTER_DEFAULT_MODEL]`. Model resolution now runs before `saveOwnedTeamChat`, so a rejected model causes no database write. The old `as` cast is gone. The client and the stream shape are unchanged.
 - Added `src/lib/chats/model.test.ts` with three tests: unlisted header returns HTTP 400 with `invalid_model`; missing header uses the default; listed header is accepted.
-- Updated the ticket status in `docs/tickets/02-model-header-allowlist.md` from `defined` to `in-progress`, then to `completed`.
+- Updated the ticket status in `docs/tickets/accepted/02-model-header-allowlist.md` from `defined` to `in-progress`, then to `completed`.
 
 ### Deviations
 

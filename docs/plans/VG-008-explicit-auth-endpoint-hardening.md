@@ -10,7 +10,7 @@ The `betterAuth` config in `src/lib/auth.ts` pins its own `rateLimit`,
 non-GET auth request carrying a foreign origin is rejected and sign-in with
 Discord still works from the app origin in dev and in a prod build. Mirrors the
 ticket's Resolution and Verification sections
-(`docs/tickets/08-explicit-auth-endpoint-hardening.md:29-34`).
+(`docs/tickets/accepted/08-explicit-auth-endpoint-hardening.md:29-34`).
 
 ## Current behavior
 

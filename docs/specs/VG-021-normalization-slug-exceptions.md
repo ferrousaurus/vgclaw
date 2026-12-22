@@ -22,7 +22,7 @@ the ticket. **Verified:** 2026-12-21.
   `[a-z0-9]` to a hyphen, and trims edge hyphens. `"Nidoran♀"` therefore derives
   `nidoran` — the ♀ glyph is not ASCII — while the real PokeAPI slugs are `nidoran-f`
   and `nidoran-m` (the live API evidence lives in the related ticket VG-003,
-  [03-pokeapi-species-slug-mismatch.md:21-28](file:///Users/jordanrust/source/ferrousaurus/vgclaw/docs/tickets/03-pokeapi-species-slug-mismatch.md#L21-L28)).
+  [03-pokeapi-species-slug-mismatch.md:21-28](file:///Users/jordanrust/source/ferrousaurus/vgclaw/docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md#L21-L28)).
   A wrong slug returns `pokeapi_resource_not_found`
   ([normalization-pokeapi.ts:96-103](file:///Users/jordanrust/source/ferrousaurus/vgclaw/src/lib/teams/advisor-tools/normalization-pokeapi.ts#L96-L103)),
   so the tool reports a structured failure rather than wrong data — which is why the
@@ -98,4 +98,4 @@ the ticket. **Verified:** 2026-12-21.
   `https://pokeapi.co/api/v2/pokemon-species/nidoran-f` and
   `https://pokeapi.co/api/v2/pokemon-species/nidoran-m` directly and confirm both
   return 200 — the same live-API method VG-003 used
-  ([03-pokeapi-species-slug-mismatch.md:28](file:///Users/jordanrust/source/ferrousaurus/vgclaw/docs/tickets/03-pokeapi-species-slug-mismatch.md#L28)).
+  ([03-pokeapi-species-slug-mismatch.md:28](file:///Users/jordanrust/source/ferrousaurus/vgclaw/docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md#L28)).

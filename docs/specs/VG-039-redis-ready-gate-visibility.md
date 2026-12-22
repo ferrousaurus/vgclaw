@@ -43,7 +43,7 @@ VG-039. **Verified:** 2026-12-21.
 ## Required end state
 
 Mirror of the ticket's Resolution and Verification sections
-(`docs/tickets/39-redis-ready-gate-visibility.md`):
+(`docs/tickets/accepted/39-redis-ready-gate-visibility.md`):
 
 1. The cache no longer hard-gates on `status === "ready"`: while the connection is
    being established (ioredis `connecting`/`reconnecting`), get and set commands are

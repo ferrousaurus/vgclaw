@@ -130,7 +130,7 @@ reopening converge on server truth (`src/components/chat/TeamChats.tsx:256-265`)
 - `src/components/chat/ChatDetailHeader.test.tsx`: New suite. It checks that Back is enabled while streaming, that the wait hint is gone, that clicking Back calls `stop` before `onBack` during a run, and that clicking Back when idle does not call `stop`.
 - `package.json`, `pnpm-lock.yaml`: Added `jsdom` and `@types/jsdom` as devDependencies.
 - `docs/plans/VG-026-back-navigation-during-streaming.md`, `docs/specs/VG-026-back-navigation-during-streaming.md`: Copied from the main checkout and committed with the work.
-- `docs/tickets/26-back-navigation-during-streaming.md`: Status set to `in-progress`, then to `completed`.
+- `docs/tickets/accepted/26-back-navigation-during-streaming.md`: Status set to `in-progress`, then to `completed`.
 
 **Deviations from the plan and why**
 
@@ -146,12 +146,12 @@ reopening converge on server truth (`src/components/chat/TeamChats.tsx:256-265`)
 
 **Verification evidence**
 
-| Command | Exit status |
-| --- | --- |
-| `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/stream.test.ts src/lib/chats/history.test.ts src/components/chat/ChatDetailHeader.test.tsx` | 0 (14 tests passed, 0 failed) |
-| `pnpm lint` | 0 |
-| `pnpm build` | 0 (with the placeholder `.env.local`) |
-| `pnpm exec oxlint src/components/chat/TeamChatsDetailView.tsx src/components/chat/ChatSession.tsx src/components/chat/ChatDetailHeader.test.tsx` | 0 |
-| `pnpm exec oxfmt src/components/chat/TeamChatsDetailView.tsx src/components/chat/ChatSession.tsx src/components/chat/ChatDetailHeader.test.tsx` | 0 |
+| Command                                                                                                                                                      | Exit status                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/stream.test.ts src/lib/chats/history.test.ts src/components/chat/ChatDetailHeader.test.tsx` | 0 (14 tests passed, 0 failed)         |
+| `pnpm lint`                                                                                                                                                  | 0                                     |
+| `pnpm build`                                                                                                                                                 | 0 (with the placeholder `.env.local`) |
+| `pnpm exec oxlint src/components/chat/TeamChatsDetailView.tsx src/components/chat/ChatSession.tsx src/components/chat/ChatDetailHeader.test.tsx`             | 0                                     |
+| `pnpm exec oxfmt src/components/chat/TeamChatsDetailView.tsx src/components/chat/ChatSession.tsx src/components/chat/ChatDetailHeader.test.tsx`              | 0                                     |
 
 **Manual runtime check (pending the developer's accept review):** navigate back during a live stream; confirm the run stops, the partial transcript is preserved on reopen, and no error appears. Also confirm a stalled stream no longer traps the user.

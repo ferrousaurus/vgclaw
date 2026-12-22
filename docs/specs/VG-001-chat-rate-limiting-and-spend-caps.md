@@ -27,7 +27,7 @@ closed when Redis itself is unreachable.
   input), resolves the model (:89-93, VG-002's allowlist), and starts
   generation at :109. No rate-limiting code exists anywhere in `src/` (grep
   re-verified 2026-12-21;
-  `docs/tickets/01-chat-rate-limiting-and-spend-caps.md:25`).
+  `docs/tickets/accepted/01-chat-rate-limiting-and-spend-caps.md:25`).
 - **Citation drift.** The ticket cited `src/routes/api/chat.ts:31-49` and
   `src/lib/redis/client.ts:4`; VG-002's accepted merge shifted the handler
   region to :38-56 and VG-011's accepted merge replaced the client module
@@ -51,7 +51,7 @@ closed when Redis itself is unreachable.
 
 ## Required end state
 
-Mirrors `docs/tickets/01-chat-rate-limiting-and-spend-caps.md:27-36` with
+Mirrors `docs/tickets/accepted/01-chat-rate-limiting-and-spend-caps.md:27-36` with
 the developer's 2026-12-21 edits:
 
 - **Per-user caps from the database.** Each user's rate, spend, and
@@ -111,7 +111,7 @@ the developer's 2026-12-21 edits:
 
 ## Verification
 
-Mirrors `docs/tickets/01-chat-rate-limiting-and-spend-caps.md:33-36` and
+Mirrors `docs/tickets/accepted/01-chat-rate-limiting-and-spend-caps.md:33-36` and
 `docs/specs/00-priority-9-plus.md` §8:
 
 - **Focused unit tests (new).** Bucket math at the defaults and at a

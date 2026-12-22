@@ -9,7 +9,7 @@ The one-stage planning skill is gone. Two skills — vgclaw-ticket-to-spec and
 vgclaw-spec-to-plan — carry a defined ticket through a reviewable spec to an
 executable plan, and every pointer that named the old pipeline names the right
 stage of the new one. Mirrors the Acceptance Criteria at
-`docs/tickets/47-replace-planning-skill-with-spec-pipeline.md:44-51`.
+`docs/tickets/accepted/47-replace-planning-skill-with-spec-pipeline.md:44-51`.
 
 ## Current behavior
 
@@ -22,7 +22,7 @@ stage of the new one. Mirrors the Acceptance Criteria at
 - **Three pointers route work into the old skill**, all in
   `.agents/skills/vgclaw-executing-plan/SKILL.md`: line 10 (missing plan),
   line 26 (code drift), line 45 (wrong plan mid-execution) — quoted in the
-  ticket's Evidence at `docs/tickets/47-replace-planning-skill-with-spec-pipeline.md:37-39`.
+  ticket's Evidence at `docs/tickets/accepted/47-replace-planning-skill-with-spec-pipeline.md:37-39`.
 - **The program plan's Plan step cites the old template.**
   `docs/plans/00-all-tickets.md:60-62`.
 - **A fifth pointer the ticket predates.** The priority-9+ program spec's

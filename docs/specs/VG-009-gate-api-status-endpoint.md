@@ -41,7 +41,7 @@ VG-009. **Verified:** 2026-12-21.
 ## Required end state
 
 Mirror of the ticket's Resolution and Verification sections
-(`docs/tickets/09-gate-api-status-endpoint.md`):
+(`docs/tickets/accepted/09-gate-api-status-endpoint.md`):
 
 1. Anonymous GET `/api/status` is rejected with 401 (no session) or 403 (authenticated
    but not admin) (ticket Verification, first bullet; Resolution, "behind

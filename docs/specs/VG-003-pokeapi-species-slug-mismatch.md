@@ -40,14 +40,14 @@ VG-003's plan and executes it. **Verified:** 2026-12-21.
   `nidoran-f`, `nidoran-m`, `ho-oh`, `zygarde-10`, `type-null`, `jangmo-o`.
 - **PokeAPI confirms the mismatch.** `mrmime`, `nidoranf`, `hooh`, and
   `zygarde10` return 404; the hyphenated slugs return 200 (live check,
-  Dec 2026, `docs/tickets/03-pokeapi-species-slug-mismatch.md:28`). The move
+  Dec 2026, `docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md:28`). The move
   and ability selects for these species therefore permanently show an error
   placeholder.
 
 ## Required end state
 
 Mirrors the repaired Resolution
-(`docs/tickets/03-pokeapi-species-slug-mismatch.md:31-33`, repaired
+(`docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md:31-33`, repaired
 2026-12-21):
 
 - **Derive the API id for every species.** `getPokemonApiId` derives the API
@@ -74,16 +74,16 @@ Mirrors the repaired Resolution
   same ids).
 - **Flabébé stays correct.** @pkmn stores it in NFD-decomposed form; the
   derivation strips the combining marks and yields `flabebe`, which PokeAPI
-  accepts (`docs/tickets/03-pokeapi-species-slug-mismatch.md:23`).
+  accepts (`docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md:23`).
 - **Related, not blocking.** VG-024 (friendly copy for failed selects) runs
   after this ticket, so the permanent 404s disappear before the placeholder
   copy is written. VG-021 fixes the same slug class on the advisor's fallback
   path, where the model supplies display names like "Nidoran♀" that need an
-  exception table (`docs/tickets/21-normalization-slug-exceptions.md:20`).
+  exception table (`docs/tickets/accepted/21-normalization-slug-exceptions.md:20`).
 
 ## Verification
 
-Mirrors `docs/tickets/03-pokeapi-species-slug-mismatch.md:35-37` and
+Mirrors `docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md:35-37` and
 `docs/specs/00-priority-9-plus.md` §8:
 
 - **Regression test.** A new test enumerates the punctuation-named species

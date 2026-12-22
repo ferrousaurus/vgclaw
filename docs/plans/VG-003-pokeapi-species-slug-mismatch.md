@@ -10,7 +10,7 @@ every species — not only regional forms — so the move and ability selects fo
 punctuation-named species load instead of 404ing. Option values and both
 select components do not change. Mirrors the approved spec
 `docs/specs/VG-003-pokeapi-species-slug-mismatch.md` and the ticket's
-verification at `docs/tickets/03-pokeapi-species-slug-mismatch.md:35-37`.
+verification at `docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md:35-37`.
 
 ## Current behavior
 
@@ -88,7 +88,7 @@ worktree.
   Zygarde-10%, Type: Null, Jangmo-o, Hakamo-o, Kommo-o), the plain controls
   `pikachu` and `flabebe`, and the Paldean Tauros breed suffix
   (`taurospaldeacombat` → `tauros-paldea-combat-breed`).
-- `docs/tickets/03-pokeapi-species-slug-mismatch.md`: status moved from
+- `docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md`: status moved from
   `defined` to `in-progress`, then to `completed`. Line references to
   `champions-species.ts` were refreshed after the two removed lines shifted
   the function to lines 21-29 and the derivation to lines 23-26.
@@ -102,12 +102,12 @@ the known class derive the expected PokeAPI slug.
 
 All commands ran in the worktree directory.
 
-| Command | Exit status |
-| --- | --- |
-| `pnpm install` | 0 |
+| Command                                                                                                                                                                                                           | Exit status                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `pnpm install`                                                                                                                                                                                                    | 0                             |
 | `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/teams/champions-species.test.ts src/components/PokemonMoveSelect.test.tsx src/components/PokemonAbilitySelect.test.tsx src/lib/pokeapi/bridge.test.ts` | 0 (19 tests passed, 0 failed) |
-| `pnpm lint` | 0 |
-| `pnpm exec oxfmt src/lib/teams/champions-species.ts src/lib/teams/champions-species.test.ts` | 0 |
+| `pnpm lint`                                                                                                                                                                                                       | 0                             |
+| `pnpm exec oxfmt src/lib/teams/champions-species.ts src/lib/teams/champions-species.test.ts`                                                                                                                      | 0                             |
 
 ### Pending manual check
 

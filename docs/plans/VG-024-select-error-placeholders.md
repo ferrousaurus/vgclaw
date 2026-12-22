@@ -44,7 +44,7 @@ every cited line matches the code today.
   item selects; `PokemonSelect` keeps `data={[]}` with no selected option).
 - **Permanent failures are real.** For punctuation-named species the PokeAPI
   lookup 404s — VG-003 (status `accepted`,
-  `docs/tickets/03-pokeapi-species-slug-mismatch.md`) fixes the slug
+  `docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md`) fixes the slug
   derivation. Until that fix ships in the deployed client, these selects show
   the error placeholder permanently.
 
@@ -57,14 +57,14 @@ every cited line matches the code today.
    - `getSelectRetryHandlers(retry: () => void)` returning an object with
      `onClick: () => retry()` and
      `onKeyDown: (event) => { if (event.key === "Enter") retry(); }`.
-   Why these two handlers, grounded in the installed Mantine 9.9.1 source:
-   `Select` accepts `onClick` as a named prop and calls it on the input after
-   toggling the dropdown (`Select.mjs:174-177` in
-   `node_modules/@mantine/core`), so every pointer/tap activation retries; a
-   non-searchable select renders a read-only input, and Enter on such an input
-   does not synthesize a click, so `onKeyDown` gives keyboard users the same
-   recovery. `onKeyDown` is not a destructured Select prop, so it reaches the
-   input through the `...others` spread (`Select.mjs:31,142`).
+     Why these two handlers, grounded in the installed Mantine 9.9.1 source:
+     `Select` accepts `onClick` as a named prop and calls it on the input after
+     toggling the dropdown (`Select.mjs:174-177` in
+     `node_modules/@mantine/core`), so every pointer/tap activation retries; a
+     non-searchable select renders a read-only input, and Enter on such an input
+     does not synthesize a click, so `onKeyDown` gives keyboard users the same
+     recovery. `onKeyDown` is not a destructured Select prop, so it reaches the
+     input through the `...others` spread (`Select.mjs:31,142`).
 
 2. **Wire the four components.** In each, add `refetch` to the `useQuery`
    destructure and, in the `isError` branch, replace the
@@ -77,13 +77,13 @@ every cited line matches the code today.
      three underlying queries:
      `() => { heldItems.refetch(); activeHeldItems.refetch(); megaStones.refetch(); }`.
    - `src/components/PokemonSelect.tsx:20-22` — same single-query shape.
-   The `error` variable becomes unused in the ability, move, and item
-   components — remove it from the destructuring so lint stays clean. Keep the
-   pending branches and the `withSelected*` selected-value fallback in `data`
-   untouched (spec constraint: keep the selected-value fallback). Why spread
-   rather than a wrapper component: the four sites already pass Mantine
-   `Select` props through, and the handlers are plain props on the same
-   element.
+     The `error` variable becomes unused in the ability, move, and item
+     components — remove it from the destructuring so lint stays clean. Keep the
+     pending branches and the `withSelected*` selected-value fallback in `data`
+     untouched (spec constraint: keep the selected-value fallback). Why spread
+     rather than a wrapper component: the four sites already pass Mantine
+     `Select` props through, and the handlers are plain props on the same
+     element.
 
 3. **Extend the three existing suites' error assertions.** In
    `src/components/PokemonAbilitySelect.test.tsx:144`,

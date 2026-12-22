@@ -286,7 +286,7 @@ Each stamp completes the shared filename prefix
     against the stills (periwinkle `#8484F8`, paper `#FCFCFC`, ink
     `#707070`, shadow `#C8C8C8`, active-choice red `#E80018`); the amber
     `#C57B00` claim is confirmed and kept.
-  - `docs/tickets/62-emerald-theme-game-ui-restyle.md`: status
+  - `docs/tickets/accepted/62-emerald-theme-game-ui-restyle.md`: status
     `defined` → `in-progress` → `completed`.
   - `docs/plans/VG-062-emerald-theme-game-ui-restyle.md`: this log, plus two
     plan-body updates under "Decisions settled at planning" and the

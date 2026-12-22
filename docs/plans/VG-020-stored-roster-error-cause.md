@@ -10,7 +10,7 @@ carries its underlying cause — network failure, unknown reference, or kind
 mismatch — via `error.cause`, the only caller logs it server-side, the
 user-facing message keeps its current conservative shape, and a unit test
 distinguishes two causes. Mirrors the ticket's Resolution and Verification
-(`docs/tickets/20-stored-roster-error-cause.md:22-25`).
+(`docs/tickets/accepted/20-stored-roster-error-cause.md:22-25`).
 
 ## Current behavior
 

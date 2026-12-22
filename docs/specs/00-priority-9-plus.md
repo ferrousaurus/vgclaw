@@ -57,23 +57,23 @@ written — the pipeline you chose in decision D2.
 
 "Priority" reads the frontmatter `priority` field in `docs/tickets/`. Exactly
 four tickets carry 9 or higher. Frontmatter verified 2026-12-21 in
-`docs/tickets/01-chat-rate-limiting-and-spend-caps.md`,
-`docs/tickets/02-model-header-allowlist.md`,
-`docs/tickets/03-pokeapi-species-slug-mismatch.md`, and
-`docs/tickets/04-throttled-transcript-persistence.md`.
+`docs/tickets/accepted/01-chat-rate-limiting-and-spend-caps.md`,
+`docs/tickets/accepted/02-model-header-allowlist.md`,
+`docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md`, and
+`docs/tickets/accepted/04-throttled-transcript-persistence.md`.
 
-| Ticket | Work | Priority | Urgency | Severity | Effort | Status |
-| --- | --- | --- | --- | --- | --- | --- |
-| VG-001 | Per-user rate limit, spend cap, and stream cap on /api/chat | 10 | 9 | high | M | defined |
-| VG-002 | Validate the X-Model header against a server allowlist | 10 | 9 | high | S | defined |
-| VG-003 | Fix the PokeAPI species-slug mismatch | 9 | 9 | high | S | defined |
-| VG-004 | Throttle chat transcript persistence | 9 | 7 | high | M | defined |
-| VG-011 | Make the Redis client fail fast and observable | 3 | 2 | low | S | defined |
+| Ticket | Work                                                        | Priority | Urgency | Severity | Effort | Status  |
+| ------ | ----------------------------------------------------------- | -------- | ------- | -------- | ------ | ------- |
+| VG-001 | Per-user rate limit, spend cap, and stream cap on /api/chat | 10       | 9       | high     | M      | defined |
+| VG-002 | Validate the X-Model header against a server allowlist      | 10       | 9       | high     | S      | defined |
+| VG-003 | Fix the PokeAPI species-slug mismatch                       | 9        | 9       | high     | S      | defined |
+| VG-004 | Throttle chat transcript persistence                        | 9        | 7       | high     | M      | defined |
+| VG-011 | Make the Redis client fail fast and observable              | 3        | 2       | low      | S      | defined |
 
 VG-011 joins the batch by your decision D1: the rate limiter in VG-001 builds
 on the hardened client, and both cite `src/lib/redis/client.ts:4`
-(`docs/tickets/11-redis-client-resilience.md:12`,
-`docs/tickets/01-chat-rate-limiting-and-spend-caps.md:13`).
+(`docs/tickets/accepted/11-redis-client-resilience.md:12`,
+`docs/tickets/accepted/01-chat-rate-limiting-and-spend-caps.md:13`).
 
 All five are `status: defined` with empty `dependencies`, so each is
 plannable today.
@@ -107,7 +107,7 @@ You answered six questions before this spec was written:
   and `.agents/skills/` untracked and `AGENTS.md` modified. Execution
   worktrees cannot see untracked files, so Step 0 is a hard prerequisite.
 - **VG-046 collision.** Two files claim `id: VG-046`:
-  `docs/tickets/46-docker-compose-aspire-free-dev.md` and
+  `docs/tickets/accepted/46-docker-compose-aspire-free-dev.md` and
   `docs/tickets/46-replace-planning-skill-with-spec-pipeline.md`. Nothing
   else in the repo references either id (grep verified). Step 0 renumbers
   the newer spec-pipeline file to VG-047.
@@ -125,7 +125,7 @@ Run Step 0 once, before any lane starts:
 
 1. **Renumber the colliding ticket.** Rename
    `docs/tickets/46-replace-planning-skill-with-spec-pipeline.md` to
-   `docs/tickets/47-replace-planning-skill-with-spec-pipeline.md` and change
+   `docs/tickets/accepted/47-replace-planning-skill-with-spec-pipeline.md` and change
    its `id:` line to `VG-047`
    (`docs/tickets/46-replace-planning-skill-with-spec-pipeline.md:2`).
    Renumbering normally breaks the never-renumber rule in
@@ -184,7 +184,7 @@ the per-ticket specs follow.
 
 - **VG-002 allowlist:** one entry — `ENV.OPENROUTER_DEFAULT_MODEL`
   (`.env.schema:11`). The shipped client sends nothing else
-  (`docs/tickets/02-model-header-allowlist.md:20`), so behavior is
+  (`docs/tickets/accepted/02-model-header-allowlist.md:20`), so behavior is
   unchanged. Add model ids later by editing the server-side allowlist.
 - **VG-001 caps are per-user database values (developer edit, 2026-12-21):**
   the three numbers below are the defaults for a user with no override;
@@ -193,7 +193,7 @@ the per-ticket specs follow.
 - **VG-001 rate:** 10 requests per minute per user, as a token bucket with
   capacity 10 refilled at 10 per minute, keyed on `access.id` and checked
   before body parsing
-  (`docs/tickets/01-chat-rate-limiting-and-spend-caps.md:29`). Chat is
+  (`docs/tickets/accepted/01-chat-rate-limiting-and-spend-caps.md:29`). Chat is
   human-paced: a burst of 10 is tolerated; more than 10 per minute is a
   script.
 - **VG-001 spend cap:** $5.00 per user per day on OpenRouter. The default
@@ -208,11 +208,11 @@ the per-ticket specs follow.
 Three lanes, disjoint write scopes. Different lanes run in parallel
 worktrees; one ticket at a time inside a lane.
 
-| Lane | Write scope | Queue in run order | Starts |
-| --- | --- | --- | --- |
-| A — chat server | `src/routes/api/chat.ts`, `src/lib/chats/*`, `src/components/chat/ChatSession.tsx` (VG-002 only) | VG-002 → VG-001 → VG-004 | VG-002 immediately |
-| R — Redis | `src/lib/redis/client.ts` | VG-011 | immediately |
-| G — species and selects | `src/lib/teams/champions-species.ts`, `src/components/PokemonMoveSelect.tsx`, `src/components/PokemonAbilitySelect.tsx` | VG-003 | any time |
+| Lane                    | Write scope                                                                                                             | Queue in run order       | Starts             |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------ |
+| A — chat server         | `src/routes/api/chat.ts`, `src/lib/chats/*`, `src/components/chat/ChatSession.tsx` (VG-002 only)                        | VG-002 → VG-001 → VG-004 | VG-002 immediately |
+| R — Redis               | `src/lib/redis/client.ts`                                                                                               | VG-011                   | immediately        |
+| G — species and selects | `src/lib/teams/champions-species.ts`, `src/components/PokemonMoveSelect.tsx`, `src/components/PokemonAbilitySelect.tsx` | VG-003                   | any time           |
 
 **One cross-lane rule:** VG-001 starts only after VG-011 has completed and
 merged, because the rate limiter builds on the hardened client
@@ -221,11 +221,11 @@ merged, because the rate limiter builds on the hardened client
 **In-lane order, Lane A:** VG-002 first because it is effort S and
 independent. VG-001 next, once VG-011 lands. VG-004 last because it rewrites
 the `persistChatStream` call sites the first two tickets edit around
-(`docs/tickets/04-throttled-transcript-persistence.md:12-14`).
+(`docs/tickets/accepted/04-throttled-transcript-persistence.md:12-14`).
 
 **No other shared files.** VG-002 cites
 `src/components/chat/ChatSession.tsx`
-(`docs/tickets/02-model-header-allowlist.md:13`); no other ticket in this
+(`docs/tickets/accepted/02-model-header-allowlist.md:13`); no other ticket in this
 batch touches `src/components/chat/*`, so no conflict arises. Whether VG-002
 needs that file at all is an §11 open point.
 
@@ -241,24 +241,24 @@ for it.
 - **VG-011:** a new unit test for the client's fail-fast construction and
   retry caps. Runtime check: boot with every env var except `REDIS_URL` and
   confirm a clear exit instead of a hang
-  (`docs/tickets/11-redis-client-resilience.md:31`).
+  (`docs/tickets/accepted/11-redis-client-resilience.md:31`).
 - **VG-002:** a new route test asserting HTTP 400 for an unlisted `X-Model`,
   following the existing pattern in `src/routes/api/status.test.ts`.
 - **VG-001:** new unit tests for the limiter — bucket math, and keying on
   the session user, not the IP. Runtime check: burst requests from a test
   account and confirm the 429 with a retry window
-  (`docs/tickets/01-chat-rate-limiting-and-spend-caps.md:35`). This needs
+  (`docs/tickets/accepted/01-chat-rate-limiting-and-spend-caps.md:35`). This needs
   the Aspire stack per `README.md`.
 - **VG-003:** a new regression test enumerating the punctuation-named
   species; existing suites `src/components/PokemonMoveSelect.test.tsx`,
   `src/components/PokemonAbilitySelect.test.tsx`, and
   `src/lib/pokeapi/bridge.test.ts`. Manual check: open the move select for
   Nidoran♀ in a running app
-  (`docs/tickets/03-pokeapi-species-slug-mismatch.md:36-37`).
+  (`docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md:36-37`).
 - **VG-004:** a new instrumented test asserting at most one save per 500 ms
   window plus one final flush; existing suites `src/lib/chats/stream.test.ts`
   (RUN_FINISHED ordering) and `src/lib/chats/history.test.ts`
-  (`docs/tickets/04-throttled-transcript-persistence.md:34-35`).
+  (`docs/tickets/accepted/04-throttled-transcript-persistence.md:34-35`).
 
 ## 9. Risks and rollback
 
@@ -307,4 +307,4 @@ plan is written (decision D2):
 - **VG-004 — throttle strategy:** a plain 500 ms window, or part/tool
   boundaries as additional flush points.
 - **VG-011 — lazyConnect:** whether to adopt it so the health probe reports
-  honestly at boot (`docs/tickets/11-redis-client-resilience.md:27`).
+  honestly at boot (`docs/tickets/accepted/11-redis-client-resilience.md:27`).

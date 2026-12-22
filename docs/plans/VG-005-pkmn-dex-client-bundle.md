@@ -264,5 +264,5 @@ worktree `vgclaw.worktrees/VG-005-pkmn-dex-client-bundle`.
 - Marker search over `src/` (including `dex-gen9.json`), `dist/client`, and `dist/server` — exit 0; marker found in the normalized `@pkmn/dex` learnsets source and absent from all three locations.
 - `pnpm exec tsx --test --tsconfig tsconfig.app.json src/components/teams/PartySlotCard.test.tsx src/lib/teams/showdown.test.ts src/lib/teams/champions-species.test.ts` — exit 0; 25 tests passed, 0 failed.
 - `pnpm lint` — exit 0; oxlint clean, react-doctor "No issues found".
-- `pnpm exec oxfmt scripts/generate-dex-client-data.ts src/lib/teams/data/dex-gen9.json src/lib/teams/dex-reference.ts src/lib/teams/identifiers.ts src/components/teams/party-slot-helpers.ts src/components/teams/TeamCard.tsx src/lib/teams/champions-species.ts src/lib/teams/showdown.ts docs/tickets/05-pkmn-dex-client-bundle.md docs/plans/VG-005-pkmn-dex-client-bundle.md` — exit 0.
+- `pnpm exec oxfmt scripts/generate-dex-client-data.ts src/lib/teams/data/dex-gen9.json src/lib/teams/dex-reference.ts src/lib/teams/identifiers.ts src/components/teams/party-slot-helpers.ts src/components/teams/TeamCard.tsx src/lib/teams/champions-species.ts src/lib/teams/showdown.ts docs/tickets/accepted/05-pkmn-dex-client-bundle.md docs/plans/VG-005-pkmn-dex-client-bundle.md` — exit 0.
 - Manual step 11 walk-through — skipped; reason recorded above.

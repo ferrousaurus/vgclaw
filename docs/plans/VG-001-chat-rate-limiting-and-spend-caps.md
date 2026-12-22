@@ -137,7 +137,7 @@ Executed 2026-12-21 on branch `VG-001-chat-rate-limiting-and-spend-caps`.
   - `src/lib/chats/limits.test.ts`: defaults and per-user override bucket math, user-id-only keys, concurrency INCR/DECR including error and early-stop paths, spend accumulation and cap rejection, no-reported-usage handling, integer-cent parsing, and `LimiterUnavailable` for each Redis command failure. It seeds varlock the same way as `src/lib/redis/client.test.ts`.
   - `src/lib/admin/chat-caps.test.ts`: both cap functions reject unauthenticated, unapproved, unapproved-admin, and approved non-admin callers without touching storage; also covers admin success, defaults, overrides, ambiguous handles, and missing users.
   - `src/lib/db/schema.test.ts`: checks the `user_chat_caps` integer columns and that the migration folder holds `migration.sql` and `snapshot.json` together.
-- Updated the ticket status in `docs/tickets/01-chat-rate-limiting-and-spend-caps.md` from `defined` to `in-progress`, then to `completed`.
+- Updated the ticket status in `docs/tickets/accepted/01-chat-rate-limiting-and-spend-caps.md` from `defined` to `in-progress`, then to `completed`.
 
 ### Deviations
 
@@ -151,6 +151,6 @@ Executed 2026-12-21 on branch `VG-001-chat-rate-limiting-and-spend-caps`.
 - `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/chats/limits.test.ts src/lib/db/schema.test.ts src/lib/chats/stream.test.ts src/lib/chats/history.test.ts src/lib/admin/chat-caps.test.ts` — exit 0; 36 tests passed, 0 failed.
 - `pnpm lint` — exit 0.
 - `pnpm build` with non-secret placeholder values for `REDIS_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DISCORD_CLIENT_ID`, and `DISCORD_CLIENT_SECRET` — exit 0. The first run failed on a test type error (TS2559); the type cast was fixed in the lane and the build re-ran with exit 0.
-- `pnpm exec oxfmt src/components/utils/AdminModal.module.css src/components/utils/AdminModal.tsx src/lib/account-access.ts src/lib/admin/chat-caps.test.ts src/lib/admin/chat-caps.ts src/lib/admin/server.ts src/lib/chats/caps.ts src/lib/chats/limits.test.ts src/lib/chats/limits.ts src/lib/db/schema.test.ts src/lib/db/schema.ts src/routes/api/chat.ts docs/tickets/01-chat-rate-limiting-and-spend-caps.md` — exit 0.
+- `pnpm exec oxfmt src/components/utils/AdminModal.module.css src/components/utils/AdminModal.tsx src/lib/account-access.ts src/lib/admin/chat-caps.test.ts src/lib/admin/chat-caps.ts src/lib/admin/server.ts src/lib/chats/caps.ts src/lib/chats/limits.test.ts src/lib/chats/limits.ts src/lib/db/schema.test.ts src/lib/db/schema.ts src/routes/api/chat.ts docs/tickets/accepted/01-chat-rate-limiting-and-spend-caps.md` — exit 0.
 - Migration check: `drizzle/20261221172135_futuristic_morlocks/` contains both `migration.sql` and `snapshot.json`, and both files are in the lane commit.
 - Runtime checks are pending developer run with the Aspire stack: burst 10 requests and confirm the 11th returns 429 with a retry window; confirm keying on the session user, not the IP; confirm an admin-set cap override takes effect on that user's next request. These were not attempted in this lane.

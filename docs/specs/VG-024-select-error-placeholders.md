@@ -38,7 +38,7 @@ plans and executes the ticket. **Verified:** 2026-12-21.
   same pattern in the move, item, and species selects).
 - **Permanent failures are real.** For punctuation-named species the PokeAPI lookup 404s — VG-003
   (status `accepted`) documents this and fixes the slug derivation
-  (`docs/tickets/03-pokeapi-species-slug-mismatch.md`). Until that fix ships in the deployed
+  (`docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md`). Until that fix ships in the deployed
   client, these selects show the error placeholder permanently.
 
 ## Required end state

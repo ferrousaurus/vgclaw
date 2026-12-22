@@ -10,7 +10,7 @@ clear named error, logs connection errors through an `error` listener, and
 bounds reconnection with a `retryStrategy`; eager connect stays (no
 `lazyConnect`). Mirrors the approved spec
 `docs/specs/VG-011-redis-client-resilience.md` and the ticket's verification
-at `docs/tickets/11-redis-client-resilience.md:31-32` (wording repaired
+at `docs/tickets/accepted/11-redis-client-resilience.md:31-32` (wording repaired
 2026-12-21).
 
 ## Current behavior
@@ -43,8 +43,8 @@ every importer loads it dynamically
    unhealthy forever while Redis is up. Eager connect keeps the probe honest.
 5. **Stay inside the ticket's files.** Only `src/lib/redis/client.ts` and a
    new test change. VG-039 owns the ready-gate bypass and VG-040 owns the
-   operation timeout (`docs/tickets/39-redis-ready-gate-visibility.md:21`,
-   `docs/tickets/40-redis-op-timeout-large-bodies.md:20`) — do not
+   operation timeout (`docs/tickets/accepted/39-redis-ready-gate-visibility.md:21`,
+   `docs/tickets/defined/40-redis-op-timeout-large-bodies.md:20`) — do not
    pre-implement them.
 6. **Add the focused test.** A new `src/lib/redis/client.test.ts` sets a
    dummy `REDIS_URL` in `process.env` before dynamically importing the
@@ -120,7 +120,7 @@ Date: 2026-12-21. Branch: `VG-011-redis-client-resilience`.
   errors (the first try plus three retries) from the dummy port, each logged
   once and never as an unhandled error.
 - `pnpm lint` — exit 0.
-- `pnpm exec oxfmt src/lib/redis/client.ts src/lib/redis/client.test.ts docs/tickets/11-redis-client-resilience.md docs/plans/VG-011-redis-client-resilience.md`
+- `pnpm exec oxfmt src/lib/redis/client.ts src/lib/redis/client.test.ts docs/tickets/accepted/11-redis-client-resilience.md docs/plans/VG-011-redis-client-resilience.md`
   — exit 0.
 
 ### Pending manual checks

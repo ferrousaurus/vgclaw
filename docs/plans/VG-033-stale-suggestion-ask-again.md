@@ -145,11 +145,12 @@ All changes run in the ticket's worktree. No database involvement.
 
 **What changed.** Stale suggestion options now carry an "Ask again" button inside the suggestion group. The button has its own accessible name (`Ask again: re-suggest {option label} for Slot {slot}`) alongside the visible "Ask again" text. Clicking it builds `Re-suggest {option label} for slot {slot}` through the exported pure helper `buildAskAgainPrompt(group, optionIndex)` and calls the optional `onAskAgain` prop. It never calls `sendMessage`, no change touches `isActionable`, `handleAttemptApply`, or state evaluation in `advisor-suggest.ts`, and the action stays enabled while the option button is disabled. Only stale options render the action; `ready`, `already-matches`, the forced no-controls unavailable state, and legacy version-1 unavailable groups render none. `Chat` passes `onAskAgain` down through `ChatMessage`, and `seedInputAndFocus` writes the prompt into the chat input and focuses it by `inputId`.
 
-**Files changed.** `src/components/chat/SuggestionButtons.tsx` (new prop and stale-only action), `src/components/chat/suggestion-button-values.ts` (exported `buildAskAgainPrompt`), `src/components/chat/index.tsx` (callback thread-through and input seed/focus), `src/components/chat/Chat.module.css` (small `.suggestionAskAgain` styling using existing UI tokens), `src/components/chat/SuggestionButtons.test.tsx` (prompt helper and stale-only scope tests), `docs/plans/VG-033-stale-suggestion-ask-again.md`, `docs/specs/VG-033-stale-suggestion-ask-again.md`, `docs/tickets/33-stale-suggestion-ask-again.md` (status), and the plan/spec copies described below.
+**Files changed.** `src/components/chat/SuggestionButtons.tsx` (new prop and stale-only action), `src/components/chat/suggestion-button-values.ts` (exported `buildAskAgainPrompt`), `src/components/chat/index.tsx` (callback thread-through and input seed/focus), `src/components/chat/Chat.module.css` (small `.suggestionAskAgain` styling using existing UI tokens), `src/components/chat/SuggestionButtons.test.tsx` (prompt helper and stale-only scope tests), `docs/plans/VG-033-stale-suggestion-ask-again.md`, `docs/specs/VG-033-stale-suggestion-ask-again.md`, `docs/tickets/accepted/33-stale-suggestion-ask-again.md` (status), and the plan/spec copies described below.
 
 **Deviations and why.**
+
 - `buildAskAgainPrompt` lives in `suggestion-button-values.ts` rather than `SuggestionButtons.tsx`. The plan allowed either location; `pnpm lint` (which runs react-doctor) rejected the non-component export from the component file with `react-doctor/only-export-components`.
-- The focus helper is a module-level `seedInputAndFocus` in `index.tsx` and uses `document.querySelector(\`[id="${inputId}"]\`)` instead of `document.getElementById`. The browser call stays inside the callback; extracting the helper avoided oxlint's `max-lines-per-function` (the `Chat` function had reached 151 lines against a 150 limit), and `querySelector` avoids `unicorn/prefer-query-selector`.
+- The focus helper is a module-level `seedInputAndFocus` in `index.tsx` and uses `document.querySelector(\`[id="${inputId}"]\`)`instead of`document.getElementById`. The browser call stays inside the callback; extracting the helper avoided oxlint's `max-lines-per-function`(the`Chat`function had reached 151 lines against a 150 limit), and`querySelector`avoids`unicorn/prefer-query-selector`.
 - Added one CSS class for the small action, which the plan implied but did not name.
 - A gitignored `.env.local` with placeholder (non-secret) varlock values was created in the worktree so `pnpm build` could pass; it is not committed.
 - The plan and spec were copied from the main checkout into the worktree (they were untracked there) and committed with the work.
@@ -157,6 +158,7 @@ All changes run in the ticket's worktree. No database involvement.
 **Merge-review note.** This worktree branches from `main`, so the sibling chat changes (VG-023, VG-026, VG-034) are not present here. This plan was written against `main` and was executed against `main`; the reviewer should expect overlap in `src/components/chat/index.tsx` and `SuggestionButtons.tsx` when merging with those lanes.
 
 **Verification evidence.**
+
 - `pnpm exec tsx --test --tsconfig tsconfig.app.json src/components/chat/SuggestionButtons.test.tsx` — exit 0 (11 tests pass).
 - `pnpm exec oxlint` on the changed component/helper/test files — exit 0.
 - `pnpm exec oxfmt` on the changed files — exit 0.

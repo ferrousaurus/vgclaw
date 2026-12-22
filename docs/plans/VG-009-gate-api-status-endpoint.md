@@ -9,7 +9,7 @@ GET `/api/status` is behind the admin gate: anonymous callers get 401 (no
 session) or 403 (authenticated but not admin), admins get today's unchanged
 200/503 readiness payload, and GET `/api/health` stays public with 200 for
 liveness probes. Mirrors the ticket's Resolution and Verification sections
-(`docs/tickets/09-gate-api-status-endpoint.md:24-27`). The spec settles the
+(`docs/tickets/accepted/09-gate-api-status-endpoint.md:24-27`). The spec settles the
 design on the admin gate, not the internal-only port/token alternative.
 
 ## Current behavior

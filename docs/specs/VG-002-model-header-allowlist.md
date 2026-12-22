@@ -33,7 +33,7 @@ VG-002's plan and executes it. **Verified:** 2026-12-21.
 
 ## Required end state
 
-Mirrors `docs/tickets/02-model-header-allowlist.md:26-32` and decision D3:
+Mirrors `docs/tickets/accepted/02-model-header-allowlist.md:26-32` and decision D3:
 
 - **Allowlist, reject with 400.** The server validates `X-Model` against a zod
   enum of approved model ids. An unlisted value returns HTTP 400 with a JSON
@@ -66,7 +66,7 @@ Mirrors `docs/tickets/02-model-header-allowlist.md:26-32` and decision D3:
 
 ## Verification
 
-Mirrors `docs/tickets/02-model-header-allowlist.md:30-32` and
+Mirrors `docs/tickets/accepted/02-model-header-allowlist.md:30-32` and
 `docs/specs/00-priority-9-plus.md` §8:
 
 - **Focused test.** A new test proves the three outcomes: unlisted `X-Model`

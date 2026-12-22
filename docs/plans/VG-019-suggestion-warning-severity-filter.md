@@ -118,7 +118,7 @@ All changes run in the ticket's worktree. No database involvement.
 - `src/lib/teams/advisor-tools/suggest.ts`: option warnings now skip issues whose severity is `error`. The dedupe, the 400-character slice, and the 16-entry cap stay the same. Warnings still show `warning`, `incomplete`, and `unknown` issues.
 - `docs/ai-advisor-tools.md`: the shared suggestion contract now states that option warnings carry only non-error advisories and never re-present a pre-existing error as a new warning.
 - `src/lib/teams/advisor-tools/suggest-options.test.ts`: added a test where slot 1 (Venusaur) starts with a real learnset error ("Fake Out" is not in its reference learnset) and slot 2 (Whimsicott) shares its Leftovers item, which triggers a warning. Changing Venusaur's nature returns a ready option whose warnings leave out the learnset error and keep the duplicate-item warning.
-- `docs/tickets/19-suggestion-warning-severity-filter.md`: status set to `completed`.
+- `docs/tickets/accepted/19-suggestion-warning-severity-filter.md`: status set to `completed`.
 
 **Deviations:** None from the plan's steps. The new test also adds a second slot with a duplicate held item so it proves a non-error warning still shows; the plan only required proving the error is left out.
 

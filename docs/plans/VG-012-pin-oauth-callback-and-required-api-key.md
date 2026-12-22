@@ -11,7 +11,7 @@ session intact — and a missing `OPENROUTER_API_KEY` fails `pnpm dev` at boot
 with a clear varlock message instead of failing chat later. The modal's error
 handling still surfaces `DISCORD_SIGN_IN_ERROR`. Mirrors the ticket's
 Resolution and Verification sections
-(`docs/tickets/12-pin-oauth-callback-and-required-api-key.md:29-34`).
+(`docs/tickets/accepted/12-pin-oauth-callback-and-required-api-key.md:29-34`).
 
 ## Current behavior
 

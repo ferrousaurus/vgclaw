@@ -10,7 +10,8 @@ the spec; vgclaw-spec-to-plan then turns the approved spec into the plan.
 
 ## Preconditions
 
-1. The ticket's status is `defined` (a legacy `open` ticket counts as
+1. The ticket's status is `defined` (the file sits at
+   `docs/tickets/defined/NN-slug.md`; a legacy `open` ticket counts as
    `defined`; a `grooming` ticket does not). If the ticket is still
    `grooming`, finish it first using vgclaw-managing-tickets.
 2. Every id in the ticket's `dependencies` is `completed` or `accepted` —

@@ -64,7 +64,7 @@ citation below matches the lane checkout. No required end state changed.
 ## Required end state
 
 Mirrors the Acceptance Criteria of
-`docs/tickets/48-user-configurable-llm-models.md` unless an item is marked
+`docs/tickets/accepted/48-user-configurable-llm-models.md` unless an item is marked
 **[D]**.
 
 - **Three tables land in one migration.** `src/lib/db/schema.ts` gains a
@@ -86,16 +86,17 @@ Mirrors the Acceptance Criteria of
 - **The resolution matrix is fixed.** Given the caller's rows, resolution
   returns exactly one outcome:
 
-  | Selection | Catalog row status | Grant | Outcome |
-  | --- | --- | --- | --- |
-  | none | — | — | `ENV.OPENROUTER_DEFAULT_MODEL` (`.env.schema:10-11`) |
-  | present | active | present | that model |
-  | present | removed or missing | any | 400 `model_removed` |
-  | present | disabled | any | 400 `model_disabled` |
-  | present | active | absent | 400 `grant_revoked` |
+  | Selection | Catalog row status | Grant   | Outcome                                              |
+  | --------- | ------------------ | ------- | ---------------------------------------------------- |
+  | none      | —                  | —       | `ENV.OPENROUTER_DEFAULT_MODEL` (`.env.schema:10-11`) |
+  | present   | active             | present | that model                                           |
+  | present   | removed or missing | any     | 400 `model_removed`                                  |
+  | present   | disabled           | any     | 400 `model_disabled`                                 |
+  | present   | active             | absent  | 400 `grant_revoked`                                  |
 
   The three codes are distinct machine-readable strings **[D]**, returned
   through the `jsonError` convention (`src/routes/api/chat.ts:38-45`).
+
 - **Removal never silently reverts.** Catalog rows are never hard-deleted;
   remove and disable are status transitions, so grants and selections keep
   their references **[D]**. No cascade or set-null touches a selection.

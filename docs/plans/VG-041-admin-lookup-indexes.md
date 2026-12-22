@@ -10,7 +10,7 @@ list and the Discord promotion match — get their indexes: a partial index on
 `user` filtered to `approved = false` and an index on `account(providerId)`,
 shipped as a committed drizzle migration pair, with `EXPLAIN` confirming both
 queries use them. Mirrors the ticket's Resolution and Verification
-(`docs/tickets/41-admin-lookup-indexes.md:24-28`).
+(`docs/tickets/accepted/41-admin-lookup-indexes.md:24-28`).
 
 ## Current behavior
 
@@ -34,7 +34,7 @@ As spec'd and verified 2026-12-21 in
   `team_userId_idx` (`src/lib/db/schema.ts:137`), and
   `team_chat_teamId_updatedAt_idx` (`src/lib/db/schema.ts:156`).
 - The ticket calls this latent, not urgent: both tables are small today, and
-  the cost grows with user count (`docs/tickets/41-admin-lookup-indexes.md:21`).
+  the cost grows with user count (`docs/tickets/accepted/41-admin-lookup-indexes.md:21`).
 
 ## Implementation steps
 
@@ -63,12 +63,12 @@ As spec'd and verified 2026-12-21 in
    (`src/lib/admin/server.ts:116`), and the join column `account.userId` is
    already indexed (`src/lib/db/schema.ts:99`). A plain (non-partial) index
    matches the ticket's Resolution wording, "an index on account(providerId)"
-   (`docs/tickets/41-admin-lookup-indexes.md:25`), and keeps the index usable
+   (`docs/tickets/accepted/41-admin-lookup-indexes.md:25`), and keeps the index usable
    by future provider-scoped queries.
 3. **Change nothing else.** `listPendingUsers` and `promoteUser` keep their
    current filters, joins, and ordering (`src/lib/admin/server.ts:60-72`,
    `src/lib/admin/server.ts:111-117`); VG-010's audit trail and demotion path
-   are not implemented here (`docs/tickets/10-admin-audit-trail-and-demotion.md`).
+   are not implemented here (`docs/tickets/defined/10-admin-audit-trail-and-demotion.md`).
    Why: the spec constraints — two indexes, nothing more; only the physical
    schema changes.
 4. **Generate and commit the migration as a drizzle pair.** Changing
@@ -118,7 +118,7 @@ As spec'd and verified 2026-12-21 in
 - **Risk: index-name collisions on regeneration.** Drizzle names the migration
   folder by timestamp; if a stale `drizzle/` folder lingers, delete it and
   regenerate so the pair stays consistent.
-- **Follow-up:** VG-010 (`docs/tickets/10-admin-audit-trail-and-demotion.md`)
+- **Follow-up:** VG-010 (`docs/tickets/defined/10-admin-audit-trail-and-demotion.md`)
   owns the audit trail and demotion path; pair it with these indexes when it
   runs, and file anything else discovered as a new ticket.
 
@@ -134,7 +134,7 @@ Completed 2026-12-21.
 - `drizzle/20261222012811_great_lord_hawal/` contains the generated migration
   pair: `migration.sql` with the two `CREATE INDEX` statements and
   `snapshot.json`.
-- `docs/tickets/41-admin-lookup-indexes.md` moved from `defined` to
+- `docs/tickets/accepted/41-admin-lookup-indexes.md` moved from `defined` to
   `in-progress`, then to `completed` after verification passed.
 
 `listPendingUsers` and `promoteUser` did not change.

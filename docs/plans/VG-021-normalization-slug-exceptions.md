@@ -21,7 +21,7 @@ bound in the same commit.
   hyphen, and trims edge hyphens. `"Nidoran♀"` therefore derives `nidoran` — the ♀
   glyph is not ASCII — while the real PokeAPI slugs are `nidoran-f` and `nidoran-m`
   (live-API evidence in VG-003,
-  `docs/tickets/03-pokeapi-species-slug-mismatch.md:21-28`). A wrong slug returns
+  `docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md:21-28`). A wrong slug returns
   `pokeapi_resource_not_found`
   (`normalization-pokeapi.ts:96-103`), so the tool reports a structured failure rather
   than wrong data — which is why the ticket's severity is low.
@@ -62,14 +62,14 @@ fixed that path.
    `nidoran` today, so a slug-keyed table could not disambiguate ♀ from ♂. The ♀/♂
    glyphs (U+2640/U+2641) have no Unicode decomposition, so the key is stable
    regardless of the package's NFD name storage (the NFD note in
-   `docs/tickets/03-pokeapi-species-slug-mismatch.md:23` affects accented letters
+   `docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md:23` affects accented letters
    only, as Flabébé shows). The table holds exactly two entries — the ticket scopes it
    to gendered names, not a general Unicode rewrite of the derivation.
 
 2. **Export `derivePokeApiSlug` for direct testing.** Change the declaration at
    `normalization-pokeapi.ts:35` to export it. Why: the spec leaves the testing route
    open and its verification text demands two assertions — direct equality
-   (`derivePokeApiSlug("Nidoran♀") === "nidoran-f"`) *and* the slug reaching the
+   (`derivePokeApiSlug("Nidoran♀") === "nidoran-f"`) _and_ the slug reaching the
    resolver. The direct assertion needs the export; the repo already exports and
    directly tests this same shape of helper (`getPokemonApiId`,
    `champions-species.ts:21-29`, `champions-species.test.ts:22-26`). The public-path
@@ -105,7 +105,7 @@ fixed that path.
   `https://pokeapi.co/api/v2/pokemon-species/nidoran-f` and
   `https://pokeapi.co/api/v2/pokemon-species/nidoran-m` directly and confirm both
   return 200 — the same live-API method VG-003 used
-  (`docs/tickets/03-pokeapi-species-slug-mismatch.md:28`).
+  (`docs/tickets/accepted/03-pokeapi-species-slug-mismatch.md:28`).
 
 ## Rollback and risks
 
@@ -131,7 +131,7 @@ fixed that path.
   - `src/lib/teams/advisor-tools/normalization-pokeapi.ts`: exported `derivePokeApiSlug` and added a two-entry exception table keyed on the lowercased name (`"nidoran♀"` → `"nidoran-f"`, `"nidoran♂"` → `"nidoran-m"`). The function checks the table first and otherwise runs the existing ASCII pipeline unchanged.
   - `src/lib/teams/advisor-tools/normalization-pokeapi.test.ts` (new): direct equality assertions on `derivePokeApiSlug` for `"Nidoran♀"` and `"Nidoran♂"`, plus a recording-stub assertion through `createReferenceResolver` proving an unknown move named `"Nidoran♀"` reaches the PokeAPI resolver with `{ kind: "move", slug: "nidoran-f" }` (and `"Nidoran♂"` with `nidoran-m`).
   - `docs/ai-advisor-tools.md`: added one sentence to the bounded-fallback bullet recording the slug exception table beside the bounded URL identifier translation bound.
-  - `docs/tickets/21-normalization-slug-exceptions.md`: status set to `in-progress`, then to `completed`.
+  - `docs/tickets/accepted/21-normalization-slug-exceptions.md`: status set to `in-progress`, then to `completed`.
   - `docs/plans/VG-021-normalization-slug-exceptions.md` and `docs/specs/VG-021-normalization-slug-exceptions.md`: copied from the main checkout and committed with the work.
 - **Deviations:** none from the plan's steps. The table is a `Map` rather than a plain object, which still satisfies "constant map keyed by the lowercased name" and avoids prototype-key lookups. The optional manual live-API check was run: both URLs returned HTTP 200.
 - **Merge note (sibling lane overlap):** this branch starts from main, so it does not include sibling lanes' `docs/ai-advisor-tools.md` edits (VG-013, VG-018, VG-019). The merge reviewer should expect an overlap in that file and keep both sides.

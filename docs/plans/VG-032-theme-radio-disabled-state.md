@@ -58,14 +58,14 @@ every cited line matches the code today.
      readers natively; while loading, the advisory treatment continues to
      apply. The `checked={isSelected}` control and the
      `role="radiogroup"` wrapper (166-176) are untouched.
-   Why: a natively disabled radio cannot receive focus, so arrow keys neither
-   move the selection nor move focus into the group; disabled radios are also
-   skipped in tab order while saving, which is the intended inertness. The
-   close button, Escape, and outside-click guards (106-112, 128-133) and the
-   saving indicator and `aria-busy` flag (135, 178-183) stay as they are. No
-   CSS changes — `.themeCardDisabled` keeps applying through
-   `selectionDisabled` — so `docs/ui-elements.md`'s no-geometry, no-color
-   bounds hold.
+     Why: a natively disabled radio cannot receive focus, so arrow keys neither
+     move the selection nor move focus into the group; disabled radios are also
+     skipped in tab order while saving, which is the intended inertness. The
+     close button, Escape, and outside-click guards (106-112, 128-133) and the
+     saving indicator and `aria-busy` flag (135, 178-183) stay as they are. No
+     CSS changes — `.themeCardDisabled` keeps applying through
+     `selectionDisabled` — so `docs/ui-elements.md`'s no-geometry, no-color
+     bounds hold.
 
 3. **Export `ThemeCard` for the suite.** Add `export` to the `ThemeCard`
    function (53). Why: the save case is not reachable through the modal in the
@@ -84,11 +84,11 @@ every cited line matches the code today.
    - Saving state (`selectionDisabled: true`, `isSaving: true`): the markup
      contains `disabled=""` (native inertness) and the
      `themeCardDisabled` class, keeping the disabled look.
-   Decision (settled): no arrow-key simulation in the suite — the harness
-   renders static markup and dispatches no events; native `disabled` makes
-   arrow keys unreachable by construction, and the manual keyboard check
-   covers the behavior end to end, as the spec's Verification section scopes
-   it.
+     Decision (settled): no arrow-key simulation in the suite — the harness
+     renders static markup and dispatches no events; native `disabled` makes
+     arrow keys unreachable by construction, and the manual keyboard check
+     covers the behavior end to end, as the spec's Verification section scopes
+     it.
 
 ## Verification
 
@@ -129,7 +129,7 @@ every cited line matches the code today.
 - **What changed:**
   - `src/components/utils/ThemeModal.tsx`: `ThemeCardProps` now takes `isSaving`, the modal passes `isSaving` to each `ThemeCard`, the radio input sets native `disabled={isSaving || undefined}` while keeping `aria-disabled`, `checked`, and the existing handlers, and `ThemeCard` is exported for the test.
   - `src/components/utils/ThemeModal.test.tsx`: new suite with three static-markup checks. Ready state has no disabled markers. Loading state has `aria-disabled="true"` and no native `disabled`. Saving state has native `disabled=""` and the `themeCardDisabled` class.
-  - `docs/tickets/32-theme-radio-disabled-state.md`: status changed from `defined` to `in-progress`, then to `completed`.
+  - `docs/tickets/accepted/32-theme-radio-disabled-state.md`: status changed from `defined` to `in-progress`, then to `completed`.
 - **Deviations:**
   - The test file registers Node module hooks to stub `.css` imports and `ThemeProvider.tsx`. Without the hooks, plain `tsx` fails on the CSS module extension, and importing `ThemeModal.tsx` loads `ThemeProvider` and its database/varlock runtime. `ThemeCard` uses neither the CSS file nor `ThemeProvider` at render time, so the stubs leave the asserted markup unchanged. This replaces the direct import assumed in step 4.
   - A gitignored `.env.local` file with non-secret placeholder values was created in the worktree so `pnpm build` can pass varlock validation. It is not committed.
@@ -139,4 +139,3 @@ every cited line matches the code today.
   - `pnpm build` → exit 0. The first run exited 1 because required varlock variables were empty; the build passed after adding the placeholder `.env.local`.
   - `pnpm exec oxfmt src/components/utils/ThemeModal.tsx src/components/utils/ThemeModal.test.tsx` → exit 0.
   - Manual keyboard check (arrows, Tab order, escape/outside-click/close guards, recovery when save settles) → pending the developer's accept review; it cannot be run from a worktree.
-
