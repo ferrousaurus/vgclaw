@@ -21,7 +21,8 @@ export type ChatSession = ReturnType<typeof useChat> & {
   threadId: string;
 };
 
-const ChatSessionContext = createContext<ChatSession | null>(null);
+// react-doctor-disable-next-line react-doctor/only-export-components -- exported as a test seam so ChatDetailHeader's suite can inject a stub session; useChatSession remains the only production reader
+export const ChatSessionContext = createContext<ChatSession | null>(null);
 
 export function useChatSession(): ChatSession {
   const session = useContext(ChatSessionContext);

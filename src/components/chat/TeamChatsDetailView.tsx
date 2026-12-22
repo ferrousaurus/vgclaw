@@ -8,7 +8,7 @@ import {
 import classes from "#vgclaw/components/chat/TeamChats.module.css";
 import type { TeamSuggestionControls } from "#vgclaw/lib/teams/advisor-suggest.ts";
 import type { UIMessage } from "@tanstack/ai-react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 type DetailChat = {
   id: string;
@@ -19,9 +19,8 @@ type DetailChat = {
 // Detail-view header. Lives inside the ChatSessionProvider so the Back button
 // reads streaming state straight from the chat session: loading state has one
 // owner and no callback mirroring.
-function ChatDetailHeader({ title, onBack }: { title: string; onBack: () => void }) {
-  const { isLoading } = useChatSession();
-  const streamingHintId = useId();
+export function ChatDetailHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  const { isLoading, stop } = useChatSession();
   const backButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // Focus Back when a chat opens (the list-return focus is handled in TeamChats).
@@ -29,30 +28,27 @@ function ChatDetailHeader({ title, onBack }: { title: string; onBack: () => void
     backButtonRef.current?.focus();
   }, []);
 
-  return (
-    <>
-      <div className={classes.subBar}>
-        <button
-          ref={backButtonRef}
-          type="button"
-          className={`${classes.subBarButton} ${classes.backButton}`}
-          disabled={isLoading}
-          aria-describedby={isLoading ? streamingHintId : undefined}
-          onClick={onBack}
-        >
-          ← Back
-        </button>
-        <h3 className={classes.subBarTitle} title={title}>
-          {title}
-        </h3>
-      </div>
+  function handleBack() {
+    if (isLoading) {
+      stop();
+    }
+    onBack();
+  }
 
-      {isLoading && (
-        <div id={streamingHintId} className={classes.streamingHint} role="status">
-          Reply in progress — wait or click Stop before going back.
-        </div>
-      )}
-    </>
+  return (
+    <div className={classes.subBar}>
+      <button
+        ref={backButtonRef}
+        type="button"
+        className={`${classes.subBarButton} ${classes.backButton}`}
+        onClick={handleBack}
+      >
+        ← Back
+      </button>
+      <h3 className={classes.subBarTitle} title={title}>
+        {title}
+      </h3>
+    </div>
   );
 }
 
