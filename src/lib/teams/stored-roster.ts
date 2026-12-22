@@ -37,9 +37,10 @@ export async function normalizeStoredRoster(
         }
         try {
           return await lookup;
-        } catch {
+        } catch (error) {
           throw new RosterNormalizationError(
             `Slot ${index + 1}: unable to resolve the saved ${field}. Its reference data may be unavailable or unsupported. The team was not changed.`,
+            { cause: error },
           );
         }
       };

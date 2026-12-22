@@ -173,6 +173,48 @@ test("unresolved or unsafe saved references fail without clearing or fetching ar
   await assert.rejects(() => normalizeStoredRoster([]), RosterNormalizationError);
 });
 
+test("normalization failures keep a conservative message and expose the underlying cause", async () => {
+  const unknownRoster = importRoster("Feraligatr");
+  assert.ok(unknownRoster[0]);
+  unknownRoster[0].item = { id: "Not An Item" };
+  const networkRoster = importRoster("Feraligatr");
+  assert.ok(networkRoster[0]);
+  networkRoster[0].item = { id: "https://pokeapi.co/api/v2/item/211/" };
+
+  const catchFailure = async (
+    roster: typeof unknownRoster,
+    resolver?: PokeApiResourceResolver,
+  ): Promise<RosterNormalizationError> => {
+    try {
+      await normalizeStoredRoster(roster, resolver);
+      assert.fail("Expected roster normalization to reject.");
+    } catch (error) {
+      assert.ok(error instanceof RosterNormalizationError);
+      return error;
+    }
+  };
+
+  const unknownError = await catchFailure(unknownRoster);
+  assert.equal(unknownError.name, "Error");
+  assert.match(unknownError.message, /Slot 1: unable to resolve the saved held item/);
+  assert.ok(unknownError.cause instanceof Error);
+  assert.equal(unknownError.cause.message, "Unknown saved reference.");
+
+  // eslint-disable-next-line eslint/require-await -- PokeApiResourceResolver contract requires a Promise
+  const networkDown: PokeApiResourceResolver = async () => {
+    throw new Error("network down");
+  };
+  const networkError = await catchFailure(networkRoster, networkDown);
+  assert.equal(networkError.name, "Error");
+  assert.match(networkError.message, /Slot 1: unable to resolve the saved held item/);
+  assert.ok(networkError.cause instanceof Error);
+  assert.equal(networkError.cause.message, "network down");
+  assert.notEqual(
+    unknownError.cause instanceof Error ? unknownError.cause.message : null,
+    networkError.cause instanceof Error ? networkError.cause.message : null,
+  );
+});
+
 test("repeated legacy URLs share one lookup while preserving move positions", async () => {
   const roster = importRoster("Feraligatr\n- Waterfall");
   assert.ok(roster[0]);
