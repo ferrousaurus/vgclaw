@@ -167,7 +167,6 @@ function collectMemberWeather(
 function computeMemberSpeed(
   slot: InspectedSlot,
   speciesResolved: ResolvedSpecies | null,
-  types: string[],
   resolvedNature: ReturnType<typeof dex.natures.get> | null,
   natureModifier: number,
 ) {
@@ -177,7 +176,7 @@ function computeMemberSpeed(
     if (resolvedNature?.exists && slot.nature?.status === "resolved") {
       speedStatus = "computed";
       speed = {
-        baseSpeed: types.length > 0 ? speciesResolved.entry.baseStats.spe : 0,
+        baseSpeed: speciesResolved.entry.baseStats.spe,
         spePoints: slot.statPoints.spe,
         nature: slot.nature.id,
         natureModifier,
@@ -271,7 +270,6 @@ function buildResolvedMember(
   const { speed, speedStatus } = computeMemberSpeed(
     slot,
     speciesResolved,
-    types,
     resolvedNature,
     natureModifier,
   );
