@@ -91,11 +91,13 @@ export function createLookupToolDefinition(
     description:
       "Look up one Pokémon species, move, ability, or held item in the package-backed Pokémon Champions reference dataset (@pkmn/dex and @pkmn/mods/champions), or run a bounded search (max 20 results). " +
       "Exact lookups accept local names/Dex ids or strict PokeAPI resource URLs; unknown move/ability/item references may use bounded PokeAPI backup details, while species stay package-only. Unknown references are reported as unknown or not in the reference dataset. " +
+      "An exact lookup stays exact whenever query is present: search filters (types, category, learnsMove, ability, limit) sent with a query are rejected as invalid_input (filters_with_exact_query), not treated as a search. Search filters require a call with no query. " +
       "Search mode accepts optional query plus kind, known type filter (species/move), move category, species learnsMove/ability filters, and optional regulation tag; unknown filters are reported and never guessed. " +
       "Package data records no historical regulation tags; membership and current regulation validity are always unknown. Read-only.",
     inputSchema: z.strictObject({
       query: z.string().min(1).max(300).optional().meta({
-        description: "Exact name/Dex id/PokeAPI URL, or optional search text in search mode",
+        description:
+          "Exact name/Dex id/PokeAPI URL; or search text only when no search filter fields are present",
       }),
       kind: z
         .enum(["species", "move", "ability", "item"])
