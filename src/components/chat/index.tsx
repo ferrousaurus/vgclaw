@@ -8,6 +8,7 @@ import SuggestionButtons, {
   type AppliedSuggestionAck,
 } from "#vgclaw/components/chat/SuggestionButtons.tsx";
 import { extractMessageDisplayItems } from "#vgclaw/components/chat/suggestion-button-values.ts";
+import { isAnchoredToBottom } from "#vgclaw/components/chat/scroll-anchor.ts";
 import {
   getSuggestionState,
   type SuggestionGroup,
@@ -16,7 +17,7 @@ import {
 import { chatModelOf } from "#vgclaw/lib/chats/attribution.ts";
 import { Typography } from "@mantine/core";
 import type { UIMessage } from "@tanstack/ai-react";
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -171,6 +172,80 @@ function ChatMessage({
   );
 }
 
+type ChatLogProps = {
+  logRef: RefObject<HTMLDivElement | null>;
+  anchored: boolean;
+  onScroll: () => void;
+  onJumpToLatest: () => void;
+  messages: readonly UIMessage[];
+  isLoading: boolean;
+  hasError: boolean;
+  emptyHint: string | undefined;
+  teamAdvisor?: TeamAdvisorContext;
+  teamSuggestions?: TeamSuggestionControls;
+  lastApplied: AppliedSuggestionAck | null;
+  onAttemptApply: (toolCallId: string, group: SuggestionGroup, optionIndex: number) => void;
+};
+
+function ChatLog({
+  logRef,
+  anchored,
+  onScroll,
+  onJumpToLatest,
+  messages,
+  isLoading,
+  hasError,
+  emptyHint,
+  teamAdvisor,
+  teamSuggestions,
+  lastApplied,
+  onAttemptApply,
+}: Readonly<ChatLogProps>) {
+  return (
+    <div className={classes.logWrapper}>
+      <div
+        ref={logRef}
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions text"
+        aria-label="Chat messages"
+        tabIndex={0}
+        className={classes.messages}
+        onScroll={onScroll}
+      >
+        {messages.length === 0 && emptyHint ? (
+          <p className={classes.emptyHint}>{emptyHint}</p>
+        ) : (
+          messages.map((message) => (
+            <ChatMessage
+              key={message.id}
+              message={message}
+              isLoading={isLoading}
+              hasError={hasError}
+              teamAdvisor={teamAdvisor}
+              teamSuggestions={teamSuggestions}
+              lastApplied={lastApplied}
+              onAttemptApply={onAttemptApply}
+            />
+          ))
+        )}
+
+        {isLoading && (
+          <div className={classes.streamingNotice} role="status">
+            Replying...
+          </div>
+        )}
+      </div>
+
+      {!anchored && messages.length > 0 && (
+        <button type="button" className={classes.jumpToLatest} onClick={onJumpToLatest}>
+          Jump to latest ↓
+        </button>
+      )}
+    </div>
+  );
+}
+
 type ChatNoticesProps = {
   confirmedAppliedAck: AppliedSuggestionAck | null;
   saveStatus: TeamSuggestionControls["saveStatus"] | undefined;
@@ -280,6 +355,9 @@ export default function Chat({
   const [lastAppliedAttempt, setLastAppliedAttempt] = useState<AppliedSuggestionAck | null>(null);
   const inputId = useId();
   const logRef = useRef<HTMLDivElement>(null);
+  // Default to anchored; the ref mirrors the state for the follow effect.
+  const anchoredRef = useRef(true);
+  const [anchored, setAnchored] = useState(true);
 
   // The chat session (messages, streaming state, send/stop) is owned by the
   // enclosing ChatSessionProvider, so loading state has a single owner instead
@@ -352,46 +430,48 @@ export default function Chat({
     setInput("");
   }
 
+  function handleLogScroll() {
+    const log = logRef.current;
+    if (log === null) {
+      return;
+    }
+    const next = isAnchoredToBottom(log.scrollTop, log.clientHeight, log.scrollHeight);
+    anchoredRef.current = next;
+    setAnchored(next);
+  }
+
+  function handleJumpToLatest() {
+    const log = logRef.current;
+    if (log !== null) {
+      log.scrollTop = log.scrollHeight;
+    }
+    anchoredRef.current = true;
+    setAnchored(true);
+  }
+
   useEffect(() => {
-    if (logRef.current) {
-      logRef.current.scrollTop = logRef.current.scrollHeight;
+    const log = logRef.current;
+    if (anchoredRef.current && log) {
+      log.scrollTop = log.scrollHeight;
     }
   }, [messages, isLoading]);
 
   return (
     <div className={className ? `${classes.root} ${className}` : classes.root}>
-      <div
-        ref={logRef}
-        role="log"
-        aria-live="polite"
-        aria-relevant="additions text"
-        aria-label="Chat messages"
-        tabIndex={0}
-        className={classes.messages}
-      >
-        {messages.length === 0 && emptyHint ? (
-          <p className={classes.emptyHint}>{emptyHint}</p>
-        ) : (
-          messages.map((message) => (
-            <ChatMessage
-              key={message.id}
-              message={message}
-              isLoading={isLoading}
-              hasError={Boolean(error)}
-              teamAdvisor={teamAdvisor}
-              teamSuggestions={teamSuggestions}
-              lastApplied={confirmedAppliedAck}
-              onAttemptApply={handleAttemptApply}
-            />
-          ))
-        )}
-
-        {isLoading && (
-          <div className={classes.streamingNotice} role="status">
-            Replying...
-          </div>
-        )}
-      </div>
+      <ChatLog
+        logRef={logRef}
+        anchored={anchored}
+        onScroll={handleLogScroll}
+        onJumpToLatest={handleJumpToLatest}
+        messages={messages}
+        isLoading={isLoading}
+        hasError={Boolean(error)}
+        emptyHint={emptyHint}
+        teamAdvisor={teamAdvisor}
+        teamSuggestions={teamSuggestions}
+        lastApplied={confirmedAppliedAck}
+        onAttemptApply={handleAttemptApply}
+      />
 
       <ChatNotices
         confirmedAppliedAck={confirmedAppliedAck}

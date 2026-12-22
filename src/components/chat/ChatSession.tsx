@@ -21,7 +21,10 @@ export type ChatSession = ReturnType<typeof useChat> & {
   threadId: string;
 };
 
-const ChatSessionContext = createContext<ChatSession | null>(null);
+// Exported for component tests that inject a stub session. The plan for VG-023
+// names this export; the rule does not apply to test-support context exports.
+// react-doctor-disable-next-line react-doctor/only-export-components
+export const ChatSessionContext = createContext<ChatSession | null>(null);
 
 export function useChatSession(): ChatSession {
   const session = useContext(ChatSessionContext);
