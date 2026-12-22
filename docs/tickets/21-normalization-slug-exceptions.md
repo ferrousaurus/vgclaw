@@ -7,7 +7,7 @@ severity: low
 priority: 3
 urgency: 3
 effort: S
-status: defined
+status: completed
 files:
   - src/lib/teams/advisor-tools/normalization.ts:43-47
   - docs/ai-advisor-tools.md

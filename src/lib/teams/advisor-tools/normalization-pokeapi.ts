@@ -32,7 +32,16 @@ export function safeInput(input: string): string {
   return input.length > 200 ? `${input.slice(0, 200)}…` : input;
 }
 
-function derivePokeApiSlug(name: string): string {
+const pokeApiSlugExceptions = new Map<string, string>([
+  ["nidoran♀", "nidoran-f"],
+  ["nidoran♂", "nidoran-m"],
+]);
+
+export function derivePokeApiSlug(name: string): string {
+  const exception = pokeApiSlugExceptions.get(name.toLowerCase());
+  if (exception !== undefined) {
+    return exception;
+  }
   return name
     .toLowerCase()
     .replaceAll(/['.]/g, "")
