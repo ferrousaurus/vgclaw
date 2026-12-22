@@ -3,6 +3,10 @@ import { readBoundedResponseText } from "#vgclaw/lib/teams/advisor-tools/http-bo
 export const httpCacheKeyPrefix = "vgclaw:http-cache";
 export const redisOperationTimeoutMs = 250;
 
+export function isRedisQueueable(status: string): boolean {
+  return status === "connecting" || status === "reconnecting";
+}
+
 const utf8Encoder = new TextEncoder();
 
 export type HttpCacheRedis = {
@@ -71,11 +75,23 @@ function isPositiveInteger(value: number): boolean {
   return Number.isInteger(value) && value > 0;
 }
 
+async function ignoreLateRejection(operationPromise: Promise<unknown>): Promise<void> {
+  try {
+    await operationPromise;
+  } catch {
+    // A queued command can fail after the timeout wins; the caller already fell back.
+  }
+}
+
 async function withRedisTimeout<T>(operation: () => Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    const operationPromise = operation();
+    // A queued command can reject after the timeout wins the race; keep that late
+    // rejection from becoming an unhandled rejection.
+    void ignoreLateRejection(operationPromise);
     return await Promise.race([
-      operation(),
+      operationPromise,
       // eslint-disable-next-line promise/avoid-new -- setTimeout rejects this timeout promise from a callback.
       new Promise<never>((_resolve, reject) => {
         timer = setTimeout(
@@ -165,7 +181,7 @@ export async function fetchCachedHttpResponse(
   const key = httpCacheKey(options.provider, options.url);
   const { redis } = deps;
 
-  if (redis.status === "ready") {
+  if (redis.status === "ready" || isRedisQueueable(redis.status)) {
     try {
       const raw = await withRedisTimeout(() => redis.get(key));
       if (raw !== null) {
@@ -242,7 +258,7 @@ export async function fetchCachedHttpResponse(
 
     const cacheable = isPositiveInteger(options.expirySeconds) && isCacheableEntry(options, result);
 
-    if (cacheable && redis.status === "ready") {
+    if (cacheable && (redis.status === "ready" || isRedisQueueable(redis.status))) {
       const entry: StoredCacheEntry = {
         version: 1,
         statusCode: result.statusCode,

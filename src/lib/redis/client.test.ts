@@ -11,7 +11,7 @@ process.env.__VARLOCK_ENV = JSON.stringify({
   settings: {},
 });
 
-const { createRedisClient } = await import("#vgclaw/lib/redis/client.ts");
+const { attachStatusLogging, createRedisClient } = await import("#vgclaw/lib/redis/client.ts");
 
 const assertNamesRedisUrl = (fn: () => unknown) => {
   let thrown: unknown;
@@ -35,4 +35,48 @@ test("createRedisClient constructs a client when a Redis URL is present", () => 
   const client = createRedisClient(dummyRedisUrl);
   assert.equal(client.status, "connecting");
   client.disconnect();
+});
+
+class FakeStatusEmitter {
+  listeners = new Map<string, (() => void)[]>();
+
+  on(event: string, listener: () => void) {
+    const existing = this.listeners.get(event) ?? [];
+    existing.push(listener);
+    this.listeners.set(event, existing);
+    return this;
+  }
+
+  emit(event: string) {
+    for (const listener of this.listeners.get(event) ?? []) {
+      listener();
+    }
+  }
+}
+
+test("attachStatusLogging logs each status transition once without connection details", () => {
+  const emitter = new FakeStatusEmitter();
+  const infos: unknown[][] = [];
+  const warns: unknown[][] = [];
+  const originalInfo = console.info;
+  const originalWarn = console.warn;
+  console.info = (...args: unknown[]) => {
+    infos.push(args);
+  };
+  console.warn = (...args: unknown[]) => {
+    warns.push(args);
+  };
+  try {
+    attachStatusLogging(emitter);
+    emitter.emit("connecting");
+    emitter.emit("ready");
+    emitter.emit("reconnecting");
+    emitter.emit("end");
+  } finally {
+    console.info = originalInfo;
+    console.warn = originalWarn;
+  }
+  assert.deepEqual(infos, [["[redis] connecting"], ["[redis] ready"]]);
+  assert.deepEqual(warns, [["[redis] reconnecting"], ["[redis] end"]]);
+  assert.equal(JSON.stringify({ infos, warns }).includes(dummyRedisUrl), false);
 });

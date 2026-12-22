@@ -4,6 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   fetchCachedHttpResponse,
   httpCacheKey,
+  isRedisQueueable,
   redisOperationTimeoutMs,
   type HttpCacheOptions,
   type HttpCacheRedis,
@@ -336,7 +337,7 @@ test("http response cache falls back safely on invalid cached JSON and Redis fai
   assert.equal(fetches, 2);
 
   const offlineRedis = new FakeRedis();
-  offlineRedis.status = "reconnecting";
+  offlineRedis.status = "end";
   const offline = await fetchCachedHttpResponse(baseOptions, {
     redis: offlineRedis,
     fetchImpl,
@@ -476,7 +477,7 @@ test("http response cache bounds stalled Redis commands and rechecks ready statu
     // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
     fetchImpl: (async () => {
       statusChangingFetches += 1;
-      statusChangingRedis.status = "reconnecting";
+      statusChangingRedis.status = "end";
       return new Response("{}", {
         status: 200,
         headers: { "content-type": "application/json" },
@@ -486,4 +487,82 @@ test("http response cache bounds stalled Redis commands and rechecks ready statu
   assert.equal(statusChanging.ok, true);
   assert.equal(statusChangingFetches, 1);
   assert.equal(statusChangingRedis.setCalls.length, 0);
+});
+
+test("http response cache serves a queued cache hit while Redis is connecting", async () => {
+  const { redis, deps, fetchCount } = createRefetchHarness();
+  redis.status = "connecting";
+  assert.equal(isRedisQueueable("reconnecting"), true);
+  assert.equal(isRedisQueueable("end"), false);
+  redis.entries.set(httpCacheKey("pokeapi", baseOptions.url), {
+    value: JSON.stringify({
+      version: 1,
+      statusCode: 200,
+      body: '{"cached":true}',
+      contentType: "application/json",
+      fetchedAt: "2026-12-15T00:00:00.000Z",
+    }),
+    expiresAt: 9999,
+  });
+  const result = await fetchCachedHttpResponse(baseOptions, deps);
+  assert.equal(result.ok, true);
+  if (!result.ok) {
+    return;
+  }
+  assert.equal(result.cacheHit, true);
+  assert.equal(result.body, '{"cached":true}');
+  assert.equal(fetchCount(), 0);
+  assert.equal(redis.getCalls.length, 1);
+  assert.equal(redis.setCalls.length, 0);
+});
+
+test("http response cache bounds queued reads and contains late rejections while connecting", async () => {
+  const stalled = createRefetchHarness();
+  stalled.redis.status = "connecting";
+  let getAttempts = 0;
+  stalled.redis.get = () => {
+    getAttempts += 1;
+    // eslint-disable-next-line promise/avoid-new -- never-settling promise simulates a queued GET during connect
+    return new Promise<string | null>(() => {});
+  };
+  const start = Date.now();
+  const fallback = await fetchCachedHttpResponse(baseOptions, stalled.deps);
+  const elapsed = Date.now() - start;
+  assert.equal(fallback.ok, true);
+  if (!fallback.ok) {
+    return;
+  }
+  assert.equal(fallback.cacheHit, false);
+  assert.equal(stalled.fetchCount(), 1);
+  assert.equal(getAttempts, 1);
+  assert.equal(stalled.redis.setCalls.length, 1);
+  assert.ok(elapsed >= redisOperationTimeoutMs - 10, `fallback happened after ${elapsed}ms`);
+  assert.ok(elapsed < redisOperationTimeoutMs * 4, `fallback took ${elapsed}ms`);
+
+  const late = createRefetchHarness();
+  late.redis.status = "connecting";
+  let rejectQueuedGet: ((error: Error) => void) | undefined;
+  late.redis.get = () =>
+    // eslint-disable-next-line promise/avoid-new -- rejects only after the timeout has won
+    new Promise<string | null>((_resolve, reject) => {
+      rejectQueuedGet = reject;
+    });
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => unhandled.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    const result = await fetchCachedHttpResponse(baseOptions, late.deps);
+    assert.equal(result.ok, true);
+    if (!result.ok) {
+      return;
+    }
+    assert.equal(result.cacheHit, false);
+    assert.equal(late.fetchCount(), 1);
+    assert.ok(rejectQueuedGet);
+    rejectQueuedGet(new Error("queued Redis read failed late"));
+    await delay(10);
+    assert.deepEqual(unhandled, []);
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
 });
