@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { pokemonRetrieveOptions } from "#vgclaw/clients/pokeapi/@tanstack/react-query.gen.ts";
 import type { PokemonDetail } from "#vgclaw/clients/pokeapi/types.gen.ts";
 import PokemonAbilitySelect from "#vgclaw/components/PokemonAbilitySelect.tsx";
+import { SELECT_ERROR_PLACEHOLDER } from "#vgclaw/components/select-retry.ts";
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -141,7 +142,8 @@ test("ability selection stays visible on error", async () => {
     .catch(() => {});
 
   const html = render(client, <PokemonAbilitySelect pokemon="pikachu" value="overgrow" />);
-  assert.ok(html.includes("Error: Error: offline"));
+  assert.ok(html.includes(SELECT_ERROR_PLACEHOLDER.replaceAll("'", "&#x27;")));
+  assert.ok(!html.includes("Error: Error: offline"));
   assert.ok(html.includes('value="Overgrow"'));
   assert.equal(hiddenInputValue(html), "overgrow");
   client.clear();

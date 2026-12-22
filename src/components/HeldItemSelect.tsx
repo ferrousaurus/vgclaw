@@ -3,6 +3,10 @@ import {
   itemCategoryRetrieveOptions,
 } from "#vgclaw/clients/pokeapi/@tanstack/react-query.gen.ts";
 import { getRosterReference, isRosterId } from "#vgclaw/lib/teams/identifiers.ts";
+import {
+  getSelectRetryHandlers,
+  SELECT_ERROR_PLACEHOLDER,
+} from "#vgclaw/components/select-retry.ts";
 import { Select, type SelectProps } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 
@@ -51,9 +55,17 @@ export default function HeldItemSelect(props: HeldItemSelectProps) {
   const selected = getSelectedItem(selectedValue);
 
   if (heldItems.isError || activeHeldItems.isError || megaStones.isError) {
-    const error = heldItems.error ?? activeHeldItems.error ?? megaStones.error;
     return (
-      <Select {...props} data={withSelectedItem([], selected)} placeholder={`Error: ${error}`} />
+      <Select
+        {...props}
+        data={withSelectedItem([], selected)}
+        placeholder={SELECT_ERROR_PLACEHOLDER}
+        {...getSelectRetryHandlers(() => {
+          heldItems.refetch();
+          activeHeldItems.refetch();
+          megaStones.refetch();
+        })}
+      />
     );
   }
 

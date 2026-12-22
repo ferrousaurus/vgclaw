@@ -7,7 +7,7 @@ severity: high
 priority: 8
 urgency: 8
 effort: S
-status: defined
+status: completed
 files:
   - src/components/PokemonAbilitySelect.tsx:53
   - src/components/PokemonMoveSelect.tsx:58
