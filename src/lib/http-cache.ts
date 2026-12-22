@@ -61,6 +61,8 @@ type StoredCacheEntry = {
   fetchedAt: string;
 };
 
+const inFlight = new Map<string, Promise<HttpCacheResult>>();
+
 export function httpCacheKey(provider: string, url: string): string {
   return `${httpCacheKeyPrefix}:${provider}:${url}`;
 }
@@ -188,70 +190,84 @@ export async function fetchCachedHttpResponse(
     }
   }
 
-  let response: Response;
-  try {
-    response = await fetchImpl(options.url, {
-      method: "GET",
-      headers: options.headers ?? {},
-      redirect: "error",
-      signal: AbortSignal.timeout(options.timeoutMs),
-    });
-  } catch (error) {
-    const name = error instanceof Error ? error.name : "";
-    return {
-      ok: false,
-      reason: name === "TimeoutError" || name === "AbortError" ? "timeout" : "network_error",
-    };
-  }
-  if (response.redirected) {
-    return { ok: false, reason: "redirect_blocked" };
-  }
-  if (!response.ok) {
-    return { ok: false, reason: "http_error", statusCode: response.status };
+  const existing = inFlight.get(key);
+  if (existing !== undefined) {
+    return await existing;
   }
 
-  const contentType = response.headers.get("content-type");
-  if (!matchesContentType(contentType, options.contentTypeIncludes)) {
-    return { ok: false, reason: "unexpected_content_type" };
-  }
-
-  const textResult = await readBoundedResponseText(response, options.maxBytes);
-  if (textResult.status === "too_large") {
-    return { ok: false, reason: "response_too_large" };
-  }
-  if (textResult.status === "read_failed") {
-    return { ok: false, reason: "response_read_failed" };
-  }
-
-  const result = {
-    ok: true as const,
-    statusCode: response.status,
-    body: textResult.text,
-    contentType,
-    fetchedAt: now().toISOString(),
-    cacheHit: false,
-  };
-
-  const cacheable = isPositiveInteger(options.expirySeconds) && isCacheableEntry(options, result);
-
-  if (cacheable && redis.status === "ready") {
-    const entry: StoredCacheEntry = {
-      version: 1,
-      statusCode: result.statusCode,
-      body: result.body,
-      contentType: result.contentType,
-      fetchedAt: result.fetchedAt,
-    };
+  const missPromise = (async (): Promise<HttpCacheResult> => {
+    let response: Response;
     try {
-      await withRedisTimeout(() =>
-        redis.set(key, JSON.stringify(entry), "EX", options.expirySeconds),
-      );
-    } catch {
-      // Cache write failures or slow commands must not fail the fetched response.
+      response = await fetchImpl(options.url, {
+        method: "GET",
+        headers: options.headers ?? {},
+        redirect: "error",
+        signal: AbortSignal.timeout(options.timeoutMs),
+      });
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "";
+      return {
+        ok: false,
+        reason: name === "TimeoutError" || name === "AbortError" ? "timeout" : "network_error",
+      };
     }
-  }
+    if (response.redirected) {
+      return { ok: false, reason: "redirect_blocked" };
+    }
+    if (!response.ok) {
+      return { ok: false, reason: "http_error", statusCode: response.status };
+    }
 
-  return result;
+    const contentType = response.headers.get("content-type");
+    if (!matchesContentType(contentType, options.contentTypeIncludes)) {
+      return { ok: false, reason: "unexpected_content_type" };
+    }
+
+    const textResult = await readBoundedResponseText(response, options.maxBytes);
+    if (textResult.status === "too_large") {
+      return { ok: false, reason: "response_too_large" };
+    }
+    if (textResult.status === "read_failed") {
+      return { ok: false, reason: "response_read_failed" };
+    }
+
+    const result = {
+      ok: true as const,
+      statusCode: response.status,
+      body: textResult.text,
+      contentType,
+      fetchedAt: now().toISOString(),
+      cacheHit: false,
+    };
+
+    const cacheable = isPositiveInteger(options.expirySeconds) && isCacheableEntry(options, result);
+
+    if (cacheable && redis.status === "ready") {
+      const entry: StoredCacheEntry = {
+        version: 1,
+        statusCode: result.statusCode,
+        body: result.body,
+        contentType: result.contentType,
+        fetchedAt: result.fetchedAt,
+      };
+      try {
+        await withRedisTimeout(() =>
+          redis.set(key, JSON.stringify(entry), "EX", options.expirySeconds),
+        );
+      } catch {
+        // Cache write failures or slow commands must not fail the fetched response.
+      }
+    }
+
+    return result;
+  })();
+
+  inFlight.set(key, missPromise);
+  try {
+    return await missPromise;
+  } finally {
+    inFlight.delete(key);
+  }
 }
 
 export function loadDefaultRedis(): Promise<HttpCacheRedis> {
