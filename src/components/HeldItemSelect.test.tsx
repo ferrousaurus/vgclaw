@@ -9,6 +9,7 @@ import type { PokemonDetail } from "#vgclaw/clients/pokeapi/types.gen.ts";
 import HeldItemSelect from "#vgclaw/components/HeldItemSelect.tsx";
 import PokemonAbilitySelect from "#vgclaw/components/PokemonAbilitySelect.tsx";
 import PokemonMoveSelect from "#vgclaw/components/PokemonMoveSelect.tsx";
+import { SELECT_ERROR_PLACEHOLDER } from "#vgclaw/components/select-retry.ts";
 import { importRoster } from "#vgclaw/lib/teams/showdown.ts";
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -232,7 +233,8 @@ test("held item selection stays visible on error", async () => {
     .catch(() => {});
 
   const html = render(client, <HeldItemSelect value="leftovers" searchable clearable />);
-  assert.ok(html.includes("Error: Error: offline"));
+  assert.ok(html.includes(SELECT_ERROR_PLACEHOLDER.replaceAll("'", "&#x27;")));
+  assert.ok(!html.includes("Error: Error: offline"));
   assert.ok(html.includes('value="Leftovers"'));
   assert.equal(hiddenInputValue(html), "leftovers");
   client.clear();

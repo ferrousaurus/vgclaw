@@ -1,6 +1,10 @@
 import { pokemonRetrieveOptions } from "#vgclaw/clients/pokeapi/@tanstack/react-query.gen.ts";
 import { getPokemonApiId } from "#vgclaw/lib/teams/champions-species.ts";
 import { getRosterReference, isRosterId } from "#vgclaw/lib/teams/identifiers.ts";
+import {
+  getSelectRetryHandlers,
+  SELECT_ERROR_PLACEHOLDER,
+} from "#vgclaw/components/select-retry.ts";
 import { Select, type SelectProps } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 
@@ -32,7 +36,7 @@ function withSelectedAbility(options: AbilityOption[], selected: AbilityOption |
 }
 
 export default function PokemonAbilitySelect({ pokemon, ...props }: PokemonAbilitySelectProps) {
-  const { isPending, isError, error, data } = useQuery({
+  const { isPending, isError, refetch, data } = useQuery({
     ...pokemonRetrieveOptions({ path: { id: getPokemonApiId(pokemon) } }),
     select: (d) => {
       const options = new Map<string, AbilityOption>();
@@ -56,7 +60,12 @@ export default function PokemonAbilitySelect({ pokemon, ...props }: PokemonAbili
 
   if (isError) {
     return (
-      <Select {...props} data={withSelectedAbility([], selected)} placeholder={`Error: ${error}`} />
+      <Select
+        {...props}
+        data={withSelectedAbility([], selected)}
+        placeholder={SELECT_ERROR_PLACEHOLDER}
+        {...getSelectRetryHandlers(refetch)}
+      />
     );
   }
 
