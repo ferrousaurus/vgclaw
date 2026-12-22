@@ -1565,3 +1565,28 @@
     gap: 8px;
   }
 }
+
+/* Coarse-pointer hit areas for the slot gender and shiny buttons */
+@media (pointer: coarse) {
+  .slotTraitsGroup {
+    gap: 20px;
+  }
+
+  .slotHeaderRow {
+    gap: 12px;
+  }
+
+  .partySlot {
+    gap: 12px;
+  }
+
+  .slotTraitsButton {
+    position: relative;
+  }
+
+  .slotTraitsButton::before {
+    content: "";
+    position: absolute;
+    inset: -8px -9px;
+  }
+}
