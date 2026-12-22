@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import {
   fetchCachedHttpResponse,
   httpCacheKey,
@@ -58,15 +59,34 @@ const baseOptions: HttpCacheOptions = {
   headers: { accept: "application/json" },
 };
 
-function createRefetchHarness() {
+function createDeferred() {
+  let complete!: () => void;
+  // eslint-disable-next-line promise/avoid-new -- deferred gate lets the test release a held fetch
+  const promise = new Promise<void>((resolve) => {
+    complete = resolve;
+  });
+  return { promise, resolve: complete };
+}
+
+function createRefetchHarness(
+  options: { holdFirstFetch?: boolean; failFirstFetch?: boolean } = {},
+) {
   const redis = new FakeRedis();
   let fetches = 0;
   let nowMs = Date.parse("2026-12-15T00:00:00.000Z");
   const capturedInits: (RequestInit | undefined)[] = [];
-  // eslint-disable-next-line eslint/require-await -- stub typed as typeof fetch must return a Promise
+  const firstFetchGate = createDeferred();
   const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
     fetches += 1;
     capturedInits.push(init);
+    if (fetches === 1) {
+      if (options.failFirstFetch) {
+        throw new TypeError("network down");
+      }
+      if (options.holdFirstFetch) {
+        await firstFetchGate.promise;
+      }
+    }
     return Response.json(
       { fetch: fetches },
       {
@@ -80,6 +100,7 @@ function createRefetchHarness() {
     capturedInits,
     deps: { redis, fetchImpl, now: () => new Date(nowMs) },
     fetchCount: () => fetches,
+    releaseFirstFetch: () => firstFetchGate.resolve(),
     advance(seconds: number) {
       redis.advance(seconds);
       nowMs += seconds * 1000;
@@ -149,6 +170,54 @@ test("http response cache namespaces full URLs, uses configured EX seconds, and 
     redis.setCalls.filter((call) => call.key === httpCacheKey("pokeapi", baseOptions.url)).length,
     2,
   );
+});
+
+test("http response cache shares one upstream fetch across concurrent misses", async () => {
+  const harness = createRefetchHarness({ holdFirstFetch: true });
+  const first = fetchCachedHttpResponse(baseOptions, harness.deps);
+  const second = fetchCachedHttpResponse(baseOptions, harness.deps);
+  await delay(0);
+  assert.equal(harness.fetchCount(), 1);
+  harness.releaseFirstFetch();
+  const [firstResult, secondResult] = await Promise.all([first, second]);
+  assert.equal(harness.fetchCount(), 1);
+  assert.equal(harness.redis.setCalls.length, 1);
+  assert.ok(firstResult.ok && firstResult.body === '{"fetch":1}' && !firstResult.cacheHit);
+  assert.ok(secondResult.ok && secondResult.body === '{"fetch":1}' && !secondResult.cacheHit);
+});
+
+test("http response cache does not cache a failed fetch for later callers", async () => {
+  const harness = createRefetchHarness({ failFirstFetch: true });
+  const first = await fetchCachedHttpResponse(baseOptions, harness.deps);
+  assert.deepEqual(first, { ok: false, reason: "network_error" });
+  assert.equal(harness.fetchCount(), 1);
+  const retried = await fetchCachedHttpResponse(baseOptions, harness.deps);
+  assert.equal(harness.fetchCount(), 2);
+  assert.ok(retried.ok && retried.body === '{"fetch":2}' && !retried.cacheHit);
+});
+
+test("http response cache reads Redis before joining the in-flight map", async () => {
+  const harness = createRefetchHarness({ holdFirstFetch: true });
+  const miss = fetchCachedHttpResponse(baseOptions, harness.deps);
+  await delay(0);
+  assert.equal(harness.fetchCount(), 1);
+  harness.redis.entries.set(httpCacheKey("pokeapi", baseOptions.url), {
+    value: JSON.stringify({
+      version: 1,
+      statusCode: 200,
+      body: '{"from":"redis"}',
+      contentType: "application/json",
+      fetchedAt: "2026-12-15T00:00:00.000Z",
+    }),
+    expiresAt: 9999,
+  });
+  const hit = await fetchCachedHttpResponse(baseOptions, harness.deps);
+  assert.equal(harness.fetchCount(), 1);
+  assert.ok(hit.ok && hit.cacheHit && hit.body === '{"from":"redis"}');
+  harness.releaseFirstFetch();
+  const missResult = await miss;
+  assert.equal(harness.fetchCount(), 1);
+  assert.ok(missResult.ok && !missResult.cacheHit);
 });
 
 test("http response cache never caches redirects, upstream errors, oversize reads, or timeouts", async () => {
