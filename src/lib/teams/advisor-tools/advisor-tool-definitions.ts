@@ -308,10 +308,14 @@ export function createAnalysisToolDefinition(metaSchema: MetaSchema) {
     name: "analyze_team_structure",
     description:
       "Analyze the server-bound current team from actual confirmed moves, abilities, items, types, and SP/natures. " +
+      "Takes no arguments: call it with an empty argument object; the validated team snapshot is already bound on the server. " +
       "Returns role hypotheses, speed tiers, archetype hypotheses, pair evidence, win-condition hypotheses, and gaps. " +
       "Doubles runs guarded bring-four analysis only when at least 4 slots are populated; singles reports hazards/pivots/status instead. " +
       "No battle simulation or computed damage; unknown/partial references are reported explicitly. Read-only.",
-    inputSchema: z.strictObject({}),
+    // Non-strict on purpose: some models cannot emit an empty argument object
+    // and invent keys instead. Stripping them lets the call succeed against
+    // the server-bound snapshot rather than looping on validation errors.
+    inputSchema: z.object({}),
     outputSchema: analysisOutputSchema,
   });
   return { definition, outputSchema: analysisOutputSchema };

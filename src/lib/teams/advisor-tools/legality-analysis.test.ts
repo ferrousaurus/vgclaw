@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { itemsByKey, pokemonByKey, rulesetScope } from "#vgclaw/lib/teams/advisor-tools/data.ts";
 import { analyzeTeamStructure } from "#vgclaw/lib/teams/advisor-tools/analysis.ts";
+import {
+  createAnalysisToolDefinition,
+  createMetaSchema,
+} from "#vgclaw/lib/teams/advisor-tools/advisor-tool-definitions.ts";
 import { checkTeamLegality } from "#vgclaw/lib/teams/advisor-tools/legality.ts";
 import {
   createFakeResolver,
@@ -347,5 +351,19 @@ test("analyze_team_structure uses actual moves and gates doubles bring-four vs s
   const unknownReferences = unresolved.unknownReferences as { slot: number; field: string }[];
   assert.ok(
     unknownReferences.some((reference) => reference.slot === 1 && reference.field === "moves[1]"),
+  );
+});
+
+test("analyze_team_structure takes no arguments and strips extra keys a model sends", () => {
+  const { definition } = createAnalysisToolDefinition(createMetaSchema());
+  assert.deepEqual(definition.inputSchema.parse({}), {});
+  // Free-tier models have been observed calling this tool with invented keys
+  // (battleFormat, roster, slot) instead of an empty argument object. The
+  // schema strips unknown keys so the call still returns the server-bound
+  // analysis instead of looping on validation errors until the chat's
+  // iteration cap ends the run with no advice text.
+  assert.deepEqual(
+    definition.inputSchema.parse({ battleFormat: "doubles", roster: "[]", slot: "1" }),
+    {},
   );
 });
