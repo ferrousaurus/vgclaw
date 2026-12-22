@@ -54,6 +54,8 @@ export default function PokemonMoveSelect({
       }
       return [...options.values()];
     },
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
 
   const selectedValue = props.value === undefined ? props.defaultValue : props.value;

@@ -17,6 +17,7 @@ export function accountStatusOptions(userId: string | null) {
     queryKey: queryKeys.accountStatus(userId),
     queryFn: () => getAccountStatus(),
     retry: 1,
+    refetchOnWindowFocus: false,
   });
 }
 

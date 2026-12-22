@@ -222,6 +222,27 @@ test("held item selection stays visible while loading", () => {
   client.clear();
 });
 
+test("held item reference queries freeze client-side cache policy", () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: 30_000, retry: false, retryOnMount: false } },
+  });
+  seedItems(client, { holdable: [leftovers] });
+
+  render(client, <HeldItemSelect value="leftovers" searchable clearable />);
+
+  for (const options of [
+    itemAttributeRetrieveOptions({ path: { id: "holdable" } }),
+    itemAttributeRetrieveOptions({ path: { id: "holdable-active" } }),
+    itemCategoryRetrieveOptions({ path: { id: "mega-stones" } }),
+  ]) {
+    const query = client.getQueryCache().find({ queryKey: options.queryKey });
+    assert.ok(query, "the rendered select must register its reference queries");
+    assert.equal(query.options.staleTime, Infinity);
+    assert.equal(query.options.refetchOnWindowFocus, false);
+  }
+  client.clear();
+});
+
 test("held item selection stays visible on error", async () => {
   const client = createClient();
   const options = itemAttributeRetrieveOptions({ path: { id: "holdable" } });

@@ -37,6 +37,8 @@ export default function SpeciesSpriteSelect({
   const { isPending, isError, data } = useQuery({
     ...pokedexRetrieveOptions({ path: { id: "champions" } }),
     select: getChampionsSpeciesOptions,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
 
   const excludedSpeciesSet = new Set(excludedSpecies);

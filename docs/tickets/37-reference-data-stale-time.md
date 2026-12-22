@@ -7,7 +7,7 @@ severity: medium
 priority: 6
 urgency: 6
 effort: S
-status: defined
+status: completed
 files:
   - src/router.tsx:16
   - src/lib/queries.ts:8-14
