@@ -1,4 +1,5 @@
 import RootComponent from "#vgclaw/components/utils/Root.tsx";
+import { getThemeCookiePreference } from "#vgclaw/lib/theme/server.ts";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext } from "@tanstack/react-router";
 
@@ -9,6 +10,7 @@ import "#vgclaw/styles/themes.css";
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
+  loader: () => getThemeCookiePreference(),
   head: () => ({
     links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
     meta: [

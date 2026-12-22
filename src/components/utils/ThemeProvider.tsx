@@ -138,6 +138,7 @@ export function useTheme(): ThemeContextValue {
 export type ThemeProviderProps = PropsWithChildren<{
   getPreference?: () => Promise<{ theme: ThemeId }>;
   setPreference?: (input: { data: { theme: ThemeId } }) => Promise<{ theme: ThemeId }>;
+  initialTheme?: ThemeId;
   sessionOverride?: {
     userId: string | null;
     isPending?: boolean;
@@ -147,6 +148,7 @@ export type ThemeProviderProps = PropsWithChildren<{
 type ThemeAccountScopeProps = PropsWithChildren<{
   userId: string | null;
   isSessionPending: boolean;
+  initialTheme?: ThemeId;
   fetchThemePreference: () => Promise<{ theme: ThemeId }>;
   saveThemePreference: (input: { data: { theme: ThemeId } }) => Promise<{ theme: ThemeId }>;
 }>;
@@ -155,6 +157,7 @@ function ThemeAccountScope({
   children,
   userId,
   isSessionPending,
+  initialTheme,
   fetchThemePreference,
   saveThemePreference,
 }: Readonly<ThemeAccountScopeProps>) {
@@ -211,7 +214,9 @@ function ThemeAccountScope({
   const isPreferenceReady = isSignedIn && themeQuery.isSuccess;
 
   const persistedTheme: ThemeId =
-    isSignedIn && themeQuery.isSuccess ? parseThemeId(themeQuery.data.theme) : DEFAULT_THEME_ID;
+    isSignedIn && themeQuery.isSuccess
+      ? parseThemeId(themeQuery.data.theme)
+      : (initialTheme ?? DEFAULT_THEME_ID);
 
   const activeTheme: ThemeId = isSignedIn && optimisticTheme ? optimisticTheme : persistedTheme;
 
@@ -299,6 +304,7 @@ export default function ThemeProvider({
   children,
   getPreference,
   setPreference,
+  initialTheme,
   sessionOverride,
 }: Readonly<ThemeProviderProps>) {
   const sessionResult = authClient.useSession();
@@ -318,6 +324,7 @@ export default function ThemeProvider({
       key={userId ?? "anon"}
       userId={userId}
       isSessionPending={isSessionPending}
+      initialTheme={initialTheme}
       fetchThemePreference={fetchThemePreference}
       saveThemePreference={saveThemePreference}
     >

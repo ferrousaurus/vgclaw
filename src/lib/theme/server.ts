@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeaders } from "@tanstack/react-start/server";
+import { getCookie, getRequestHeaders, setCookie } from "@tanstack/react-start/server";
 import { eq } from "drizzle-orm";
 import { auth } from "#vgclaw/lib/auth.ts";
 import db from "#vgclaw/lib/db/client.ts";
@@ -8,6 +8,7 @@ import {
   createThemePreferenceService,
   themePreferenceInputSchema,
 } from "#vgclaw/lib/theme/preference.ts";
+import { parseThemeId, THEME_COOKIE_NAME } from "#vgclaw/lib/themes.ts";
 
 const themePreferences = createThemePreferenceService({
   getSession: (headers) => auth.api.getSession({ headers }),
@@ -29,10 +30,28 @@ const themePreferences = createThemePreferenceService({
   },
 });
 
-export const getThemePreference = createServerFn({ method: "GET" }).handler(() =>
-  themePreferences.get(getRequestHeaders()),
-);
+export const getThemePreference = createServerFn({ method: "GET" }).handler(async () => {
+  const result = await themePreferences.get(getRequestHeaders());
+  setCookie(THEME_COOKIE_NAME, result.theme, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
+  return result;
+});
 
 export const setThemePreference = createServerFn({ method: "POST" })
   .validator(themePreferenceInputSchema)
-  .handler(({ data }) => themePreferences.set(getRequestHeaders(), data));
+  .handler(async ({ data }) => {
+    const result = await themePreferences.set(getRequestHeaders(), data);
+    setCookie(THEME_COOKIE_NAME, result.theme, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+    return result;
+  });
+
+export const getThemeCookiePreference = createServerFn({ method: "GET" }).handler(() => ({
+  theme: parseThemeId(getCookie(THEME_COOKIE_NAME)),
+}));

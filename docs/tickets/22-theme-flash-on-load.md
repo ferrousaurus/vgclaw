@@ -7,7 +7,7 @@ severity: high
 priority: 8
 urgency: 7
 effort: M
-status: defined
+status: in-progress
 files:
   - src/components/utils/ThemeProvider.tsx:119-135
   - src/lib/theme/server.ts:32-34
@@ -32,3 +32,7 @@ Persist the theme in a cookie, set `data-theme` during SSR from that cookie (rea
 ## Verification
 
 - Set a red-blue account, hard-reload, and confirm the first paint is already red-blue (no swap visible; check with a paint screenshot or CSS transition disabled).
+
+## Pending verification
+
+- **Developer runtime check pending:** Automated plan checks passed on 2026-12-21. The browser check needs a running dev server and a signed-in red-blue account. Sign in with a red-blue account and hard-reload to confirm the first paint is red-blue. Also check that `vgclaw_theme` is set after saving a theme and after a signed-in load. Check that a red-blue account saved before this ticket becomes flash-free from its next visit onward.
