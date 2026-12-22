@@ -206,8 +206,38 @@ export function getType(idOrName: string): NamedReference {
   return toNamed(resolve(typeIndex, idOrName));
 }
 
-function asDataEntry<T extends { exists: boolean }>(entry: T): T | undefined {
-  return entry.exists ? entry : undefined;
+function toShowdownNamed(entry: NamedReference, name: string): NamedReference {
+  if (entry.exists) {
+    return entry;
+  }
+  const id = toID(name);
+  return { exists: false, id, name: id };
+}
+
+function toShowdownNature(entry: NatureReference, name: string): NatureReference {
+  if (entry.exists) {
+    return entry;
+  }
+  const id = toID(name);
+  return { exists: false, id, name: id, plus: undefined, minus: undefined };
+}
+
+function toShowdownSpecies(entry: SpeciesReference, name: string): SpeciesReference {
+  if (entry.exists) {
+    return entry;
+  }
+  const id = toID(name);
+  return {
+    exists: false,
+    id,
+    name: id,
+    baseSpecies: id,
+    baseStats: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+    gender: undefined,
+    forme: "",
+    battleOnly: undefined,
+    otherFormes: undefined,
+  };
 }
 
 let showdownData: Data | undefined;
@@ -215,11 +245,11 @@ let showdownData: Data | undefined;
 export function getShowdownData(): Data {
   showdownData ??= {
     gen: 9,
-    abilities: { get: (name) => asDataEntry(getAbility(name)) },
-    items: { get: (name) => asDataEntry(getItem(name)) },
-    moves: { get: (name) => asDataEntry(getMove(name)) },
-    natures: { get: (name) => asDataEntry(getNature(name)) },
-    species: { get: (name) => asDataEntry(getSpecies(name)) },
+    abilities: { get: (name) => toShowdownNamed(getAbility(name), name) },
+    items: { get: (name) => toShowdownNamed(getItem(name), name) },
+    moves: { get: (name) => toShowdownNamed(getMove(name), name) },
+    natures: { get: (name) => toShowdownNature(getNature(name), name) },
+    species: { get: (name) => toShowdownSpecies(getSpecies(name), name) },
   };
   return showdownData;
 }
