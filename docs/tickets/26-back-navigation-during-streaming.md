@@ -7,7 +7,7 @@ severity: high
 priority: 7
 urgency: 6
 effort: S
-status: defined
+status: completed
 files:
   - src/components/chat/TeamChats.tsx:92-99
 related: [VG-022, VG-045]
