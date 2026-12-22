@@ -14,7 +14,44 @@ Signed-in users, including accounts pending admin approval, can switch between *
 
 VGClaw stores your selection in the `user.theme` Postgres column instead of browser `localStorage`. Reloading the page or signing in on another device reads that preference from your account in the database.
 
-Apply the database migration that adds `user.theme` before starting an app build that uses it. Running `pnpm dev` starts Aspire, which runs `drizzle-kit generate` and `drizzle-kit migrate` automatically before starting Vite. If you start the app without Aspire, run `pnpm db:migrate` against your database first.
+Apply the database migration that adds `user.theme` before starting an app build that uses it. Running `pnpm dev` starts Aspire, which runs `drizzle-kit generate` and `drizzle-kit migrate` automatically before starting Vite. If you start the app without Aspire, see [Run without Aspire](#run-without-aspire) to start Postgres and Redis with Compose and run `pnpm db:migrate` before starting Vite.
+
+## Run without Aspire
+
+`pnpm dev` starts Aspire, which is macOS-only. On any machine with Docker, start the backing services with Compose and keep the app and migrations on the host.
+
+1. **Start Postgres and Redis.** Run `docker compose up -d`. To also start PgAdmin and RedisInsight, run `docker compose --profile tools up -d`; PgAdmin listens on `http://localhost:5050` and RedisInsight listens on `http://localhost:5540`.
+
+2. **Add the connection values to `.env.local`.** The credentials are local development defaults only:
+
+   - `DATABASE_URL=postgres://postgres:postgres@localhost:5432/db`
+   - `REDIS_URL=redis://localhost:6379`
+
+   If a host port is already in use, change the host side of the port mapping in `docker-compose.yml` and update these URLs to match.
+
+3. **Generate `BETTER_AUTH_SECRET`.** Run this command and put the output in `.env.local`:
+
+   ```sh
+   LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 64
+   ```
+
+   The result is at least 48 characters long, with uppercase, lowercase, and numeric characters and no special characters, matching the secret Aspire generates.
+
+4. **Set `BETTER_AUTH_URL`.** Add `BETTER_AUTH_URL=http://localhost:5173` to `.env.local`.
+
+5. **Run the migrations, then start the app.** Export `DATABASE_URL` in your shell first, because `drizzle-kit` does not read `.env*` files and `drizzle.config.ts` fails at load time without it:
+
+   ```sh
+   export DATABASE_URL=postgres://postgres:postgres@localhost:5432/db
+   pnpm db:migrate
+   pnpm vite:dev
+   ```
+
+   Unlike `pnpm db:migrate`, `pnpm vite:dev` loads `.env.local` through varlock.
+
+6. **Add the remaining required values.** Sign-in needs `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`, which [Set up Discord sign-in](#set-up-discord-sign-in) describes, including the `http://localhost:5173/api/auth/callback/discord` redirect. Chat needs `OPENROUTER_API_KEY`.
+
+`docker compose down` stops the services and keeps the Postgres data in the `pgdata` volume. `docker compose down -v` stops the services and deletes the data.
 
 ## React + TypeScript + Vite
 
