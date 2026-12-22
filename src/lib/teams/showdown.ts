@@ -1,4 +1,12 @@
-import { Dex } from "@pkmn/dex";
+import {
+  getAbility,
+  getItem,
+  getMove,
+  getNature,
+  getShowdownData,
+  getSpecies,
+  getType,
+} from "#vgclaw/lib/teams/dex-reference.ts";
 import { Team, Teams, type PokemonSet } from "@pkmn/sets";
 import {
   maxStatPoints,
@@ -34,7 +42,8 @@ export function exportRoster(roster: Roster): string {
       sets.push(exportSlot(slot, index + 1, seenBaseSpecies));
     }
   });
-  return new Team<Partial<PokemonSet>>(sets, dex).export(dex);
+  const data = getShowdownData();
+  return new Team<Partial<PokemonSet>>(sets, data).export(data);
 }
 
 /**
@@ -60,7 +69,7 @@ export function importRoster(text: string): Roster {
   }
   const normalized = text.replaceAll(/\r\n?/g, "\n");
   // @pkmn/sets treats a single line as packed team data; extra newlines force set text parsing.
-  const teams = Teams.importTeams(`${normalized}\n\n`, dex);
+  const teams = Teams.importTeams(`${normalized}\n\n`, getShowdownData());
   if (teams.length > 1) {
     throw new Error(`Showdown text contains ${teams.length} teams; only one team is allowed.`);
   }
@@ -97,7 +106,6 @@ export function importRoster(text: string): Roster {
 type PopulatedSlot = NonNullable<RosterSlot>;
 type StatKey = (typeof statKeys)[number];
 
-const dex = Dex.forGen(9);
 const statKeys = ["hp", "atk", "def", "spa", "spd", "spe"] as const;
 const statLabels: Record<StatKey, string> = {
   hp: "HP",
@@ -113,7 +121,7 @@ function exportSlot(
   slotNumber: number,
   seenBaseSpecies: Set<string>,
 ): Partial<PokemonSet> {
-  const species = dex.species.get(slot.id);
+  const species = getSpecies(slot.id);
   if (!species.exists) {
     throw new Error(`Slot ${slotNumber}: unknown species ${quote(slot.id)}.`);
   }
@@ -129,14 +137,14 @@ function exportSlot(
   if (/[\r\n]/.test(slot.nickname)) {
     throw new Error(`Slot ${slotNumber}: nickname must not contain a line break.`);
   }
-  const nature = dex.natures.get(slot.nature);
+  const nature = getNature(slot.nature);
   if (!nature.exists) {
     throw new Error(`Slot ${slotNumber}: unknown nature ${quote(slot.nature)}.`);
   }
 
   let abilityName = "";
   if (slot.ability !== null) {
-    const ability = dex.abilities.get(slot.ability.id);
+    const ability = getAbility(slot.ability.id);
     if (!ability.exists) {
       throw new Error(`Slot ${slotNumber}: unknown ability ${quote(slot.ability.id)}.`);
     }
@@ -144,7 +152,7 @@ function exportSlot(
   }
   let itemName = "";
   if (slot.item !== null) {
-    const item = dex.items.get(slot.item.id);
+    const item = getItem(slot.item.id);
     if (!item.exists) {
       throw new Error(`Slot ${slotNumber}: unknown item ${quote(slot.item.id)}.`);
     }
@@ -157,7 +165,7 @@ function exportSlot(
     if (moveSlot === null) {
       continue;
     }
-    const move = dex.moves.get(moveSlot.id);
+    const move = getMove(moveSlot.id);
     if (!move.exists) {
       throw new Error(`Slot ${slotNumber}: unknown move ${quote(moveSlot.id)}.`);
     }
@@ -195,7 +203,7 @@ function importAbility(set: Partial<PokemonSet>, setNumber: number): { id: strin
   if (abilityName === "") {
     return null;
   }
-  const entry = dex.abilities.get(abilityName);
+  const entry = getAbility(abilityName);
   if (!entry.exists) {
     throw new Error(`Set ${setNumber}: unknown ability ${quote(abilityName)}.`);
   }
@@ -207,7 +215,7 @@ function importItem(set: Partial<PokemonSet>, setNumber: number): { id: string }
   if (itemName === "") {
     return null;
   }
-  const entry = dex.items.get(itemName);
+  const entry = getItem(itemName);
   if (!entry.exists) {
     throw new Error(`Set ${setNumber}: unknown item ${quote(itemName)}.`);
   }
@@ -217,7 +225,7 @@ function importItem(set: Partial<PokemonSet>, setNumber: number): { id: string }
 function importNatureId(set: Partial<PokemonSet>, setNumber: number): string {
   const natureName = typeof set.nature === "string" ? set.nature.trim() : "";
   const effectiveNatureName = natureName === "" ? "hardy" : natureName;
-  const nature = dex.natures.get(effectiveNatureName);
+  const nature = getNature(effectiveNatureName);
   if (!nature.exists) {
     throw new Error(`Set ${setNumber}: unknown nature ${quote(effectiveNatureName)}.`);
   }
@@ -233,7 +241,7 @@ function importMoveIds(set: Partial<PokemonSet>, setNumber: number): { id: strin
   const moves: { id: string }[] = [];
   for (const rawMove of rawMoves) {
     const moveName = typeof rawMove === "string" ? rawMove.trim() : "";
-    const move = dex.moves.get(moveName);
+    const move = getMove(moveName);
     if (!move.exists) {
       throw new Error(`Set ${setNumber}: unknown move ${quote(moveName)}.`);
     }
@@ -252,7 +260,7 @@ function importSet(
   seenBaseSpecies: Set<string>,
 ): PopulatedSlot {
   const speciesName = typeof set.species === "string" ? set.species.trim() : "";
-  const species = dex.species.get(speciesName);
+  const species = getSpecies(speciesName);
   if (!species.exists) {
     throw new Error(`Set ${setNumber}: unknown species ${quote(speciesName)}.`);
   }
@@ -355,13 +363,13 @@ function validateIgnoredMetadata(set: Partial<PokemonSet>, setNumber: number): v
   }
   if (typeof set.teraType === "string" && set.teraType.trim() !== "") {
     const teraType = set.teraType.trim();
-    if (!dex.types.get(teraType).exists) {
+    if (!getType(teraType).exists) {
       throw new Error(`Set ${setNumber}: unknown Tera Type ${quote(teraType)}.`);
     }
   }
   if (typeof set.pokeball === "string" && set.pokeball.trim() !== "") {
     const pokeball = set.pokeball.trim();
-    if (!dex.items.get(pokeball).exists) {
+    if (!getItem(pokeball).exists) {
       throw new Error(`Set ${setNumber}: unknown Pokeball ${quote(pokeball)}.`);
     }
   }
@@ -387,7 +395,7 @@ function normalizeGender(value: string | undefined): "M" | "F" | "N" | null {
 
 function baseSpeciesId(species: { baseSpecies?: string; name: string; id: string }): string {
   const baseName = species.baseSpecies ?? species.name;
-  const base = dex.species.get(baseName);
+  const base = getSpecies(baseName);
   return base.exists ? base.id : species.id;
 }
 
