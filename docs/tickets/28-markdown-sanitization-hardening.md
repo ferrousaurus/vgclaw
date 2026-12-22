@@ -7,9 +7,10 @@ severity: medium
 priority: 5
 urgency: 4
 effort: S
-status: defined
+status: completed
 files:
-  - src/components/chat/index.tsx:150
+  - src/components/chat/Markdown.tsx:66-77
+  - src/components/chat/index.tsx:97-99
 related: [VG-007]
 dependencies: []
 ---

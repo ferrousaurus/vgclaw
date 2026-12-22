@@ -18,8 +18,7 @@ import { chatModelOf } from "#vgclaw/lib/chats/attribution.ts";
 import { Typography } from "@mantine/core";
 import type { UIMessage } from "@tanstack/ai-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "#vgclaw/components/chat/Markdown.tsx";
 
 export type { TeamAdvisorContext, TeamChatRef } from "#vgclaw/components/chat/ChatSession.tsx";
 
@@ -99,9 +98,7 @@ function ChatMessage({
                 </div>
               ) : (
                 <Typography className={classes.messageBody}>
-                  <Markdown remarkPlugins={[remarkGfm]} skipHtml>
-                    {item.parts.join("\n\n")}
-                  </Markdown>
+                  <Markdown>{item.parts.join("\n\n")}</Markdown>
                 </Typography>
               )}
             </div>
