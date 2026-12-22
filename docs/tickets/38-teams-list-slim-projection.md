@@ -7,7 +7,7 @@ severity: medium
 priority: 5
 urgency: 4
 effort: S
-status: completed
+status: accepted
 files:
   - src/lib/teams/server.ts:61-65
 related: [VG-005]

@@ -7,7 +7,7 @@ severity: low
 priority: 2
 urgency: 2
 effort: S
-status: completed
+status: accepted
 files:
   - src/lib/teams/advisor-tools/analysis.ts:179
 related: []

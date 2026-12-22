@@ -7,7 +7,7 @@ severity: medium
 priority: 5
 urgency: 4
 effort: S
-status: completed
+status: accepted
 files:
   - src/components/chat/Markdown.tsx:66-77
   - src/components/chat/index.tsx:97-99

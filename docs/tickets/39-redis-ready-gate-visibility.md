@@ -7,7 +7,7 @@ severity: low
 priority: 3
 urgency: 4
 effort: S
-status: completed
+status: accepted
 files:
   - src/lib/http-cache.ts:149
   - src/lib/http-cache.ts:212

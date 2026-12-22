@@ -7,7 +7,7 @@ severity: low
 priority: 2
 urgency: 2
 effort: S
-status: completed
+status: accepted
 files:
   - docs/ui-elements.md:171
 related: []

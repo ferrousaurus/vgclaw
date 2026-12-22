@@ -7,7 +7,7 @@ severity: medium
 priority: 6
 urgency: 5
 effort: S
-status: completed
+status: accepted
 files:
   - src/lib/auth.ts:8-56
   - src/routes/api/auth/$.ts:7-8

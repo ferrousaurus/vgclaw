@@ -7,7 +7,7 @@ severity: medium
 priority: 5
 urgency: 4
 effort: S
-status: completed
+status: accepted
 files:
   - src/lib/teams/advisor-tools/lookup.ts:49-66
   - docs/ai-advisor-tools.md

@@ -7,7 +7,7 @@ severity: medium
 priority: 5
 urgency: 4
 effort: S
-status: completed
+status: accepted
 files:
   - src/lib/http-cache.ts:110-130
 related: [VG-039, VG-040]

@@ -7,7 +7,7 @@ severity: high
 priority: 8
 urgency: 8
 effort: S
-status: completed
+status: accepted
 files:
   - src/components/chat/index.tsx:452-457
 related: [VG-034]

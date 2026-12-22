@@ -7,7 +7,7 @@ severity: low
 priority: 2
 urgency: 2
 effort: S
-status: completed
+status: accepted
 files:
   - src/lib/db/schema.ts:18-37
   - src/lib/admin/server.ts:50

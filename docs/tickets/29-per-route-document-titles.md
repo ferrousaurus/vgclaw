@@ -7,7 +7,7 @@ severity: medium
 priority: 4
 urgency: 3
 effort: S
-status: completed
+status: accepted
 files:
   - src/routes/__root.tsx:22-24
   - index.html:7
