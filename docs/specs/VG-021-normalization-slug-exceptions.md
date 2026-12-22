@@ -1,0 +1,101 @@
+---
+kind: spec
+ticket: VG-021
+verified: 2026-12-21
+---
+
+# Add slug exceptions for gendered names in the advisor PokeAPI fallback
+
+**Purpose:** review and plan the change that maps gendered names such as "Nidoran♀" to
+their real PokeAPI slugs in the advisor's fallback path, restoring the documented
+bounded identifier-translation bound.
+**Reader:** the developer reviewing this spec, and the session that plans and executes
+the ticket. **Verified:** 2026-12-21.
+
+## Current behavior
+
+- **Citation drift:** the ticket cites `normalization.ts:43-47`; the slug derivation now
+  lives in `normalization-pokeapi.ts`.
+- **The derivation is ASCII-only:** `derivePokeApiSlug`
+  ([normalization-pokeapi.ts:35-41](file:///Users/jordanrust/source/ferrousaurus/vgclaw/src/lib/teams/advisor-tools/normalization-pokeapi.ts#L35-L41))
+  lowercases the name, strips `'` and `.`, maps every other run of characters outside
+  `[a-z0-9]` to a hyphen, and trims edge hyphens. `"Nidoran♀"` therefore derives
+  `nidoran` — the ♀ glyph is not ASCII — while the real PokeAPI slugs are `nidoran-f`
+  and `nidoran-m` (the live API evidence lives in the related ticket VG-003,
+  [03-pokeapi-species-slug-mismatch.md:21-28](file:///Users/jordanrust/source/ferrousaurus/vgclaw/docs/tickets/03-pokeapi-species-slug-mismatch.md#L21-L28)).
+  A wrong slug returns `pokeapi_resource_not_found`
+  ([normalization-pokeapi.ts:96-103](file:///Users/jordanrust/source/ferrousaurus/vgclaw/src/lib/teams/advisor-tools/normalization-pokeapi.ts#L96-L103)),
+  so the tool reports a structured failure rather than wrong data — which is why the
+  ticket's severity is low.
+- **Where the slug is used:** `derivePokeApiSlug` is module-private and has three call
+  sites: deriving the `editorUrl` for a package-backed entry
+  ([normalization-pokeapi.ts:404](file:///Users/jordanrust/source/ferrousaurus/vgclaw/src/lib/teams/advisor-tools/normalization-pokeapi.ts#L404)),
+  deriving the slug for the canonical-editor verification lookup
+  ([normalization-pokeapi.ts:407](file:///Users/jordanrust/source/ferrousaurus/vgclaw/src/lib/teams/advisor-tools/normalization-pokeapi.ts#L407)),
+  and deriving the slug for an unknown-reference backup lookup
+  ([normalization-pokeapi.ts:427](file:///Users/jordanrust/source/ferrousaurus/vgclaw/src/lib/teams/advisor-tools/normalization-pokeapi.ts#L427)).
+- **Reachable surface:** the PokeAPI fallback covers `move`, `ability`, and `item`
+  only; species resolution is synchronous and package-only and never fetches
+  ([ai-advisor-tools.md:42](file:///Users/jordanrust/source/ferrousaurus/vgclaw/docs/ai-advisor-tools.md#L42),
+  [49](file:///Users/jordanrust/source/ferrousaurus/vgclaw/docs/ai-advisor-tools.md#L49)).
+  Gendered names reach the derivation only as move/ability/item references or in URL
+  identifier translation.
+- **The pattern to mirror lives elsewhere:** the Tauros `breed` special case the ticket
+  references is in the editor's species path, not in the advisor fallback —
+  [champions-species.ts:27-28](file:///Users/jordanrust/source/ferrousaurus/vgclaw/src/lib/teams/champions-species.ts#L27-L28)
+  appends `-breed` for Paldean Tauros, with test coverage at
+  [champions-species.test.ts:22-25](file:///Users/jordanrust/source/ferrousaurus/vgclaw/src/lib/teams/champions-species.test.ts#L22-L25).
+  The advisor fallback path has no exception table today.
+- **Doc drift (soft):** the contract promises "bounded … URL identifier translation"
+  for move/ability/item
+  ([ai-advisor-tools.md:49](file:///Users/jordanrust/source/ferrousaurus/vgclaw/docs/ai-advisor-tools.md#L49))
+  but records no exception for names the ASCII derivation cannot translate.
+
+## Required end state
+
+- **Exception table:** the fallback path carries a small slug exception table mapping
+  gendered names to their PokeAPI slugs — `nidoran-f` and `nidoran-m` — mirroring the
+  existing Tauros `breed` pattern in `champions-species.ts` (mirrors the ticket's
+  Resolution section).
+- **Derivation fixed at the unit:** `derivePokeApiSlug("Nidoran♀")` yields `nidoran-f`,
+  and a backup lookup using that slug resolves (mirrors the ticket's Verification
+  section).
+- **Doc note:** `docs/ai-advisor-tools.md` records the exception list alongside the
+  bounded identifier-translation bound, in the same commit as the code change
+  (mirrors the ticket's Resolution section; required by the `vgclaw-advisor-changes`
+  skill).
+
+## Constraints
+
+- **Data bounds stay narrow:** the exception table affects only move/ability/item slug
+  derivation. Species lookups remain synchronous and package-only
+  ([ai-advisor-tools.md:42](file:///Users/jordanrust/source/ferrousaurus/vgclaw/docs/ai-advisor-tools.md#L42)).
+  Never widen a tool's data bounds silently.
+- **Keep the table small and explicit:** the ticket scopes it to gendered names, not a
+  general Unicode rewrite of the derivation.
+- **Generated files stay untouched:** `src/clients/pokeapi/` is generated by
+  `pnpm codegen` and is never edited.
+- **Testing route is a plan decision:** `derivePokeApiSlug` is module-private today
+  ([normalization-pokeapi.ts:35](file:///Users/jordanrust/source/ferrousaurus/vgclaw/src/lib/teams/advisor-tools/normalization-pokeapi.ts#L35)).
+  The plan either tests through the public resolver path
+  (`resolvePokeApiBackedResource`,
+  [normalization-pokeapi.ts:452-470](file:///Users/jordanrust/source/ferrousaurus/vgclaw/src/lib/teams/advisor-tools/normalization-pokeapi.ts#L452-L470))
+  with a stubbed network resolver, or exports the function for direct testing.
+- **One ticket, one problem:** do not touch the editor-side `champions-species.ts`
+  derivation; VG-003 already covers and fixed that path (status `accepted`).
+
+## Verification
+
+- **Focused suites:**
+  `pnpm exec tsx --test --tsconfig tsconfig.app.json src/lib/teams/advisor-tools/package-data-backup.test.ts`
+  (existing backup-path coverage) plus the new test file the plan adds, asserting
+  `derivePokeApiSlug("Nidoran♀") === "nidoran-f"` and that the slug lookup through the
+  resolver receives `nidoran-f`.
+- **Lint and format:** run `pnpm exec oxlint` and `pnpm exec oxfmt` on the changed
+  files only.
+- **Full suite:** `pnpm test` before claiming done.
+- **Manual runtime check:** request
+  `https://pokeapi.co/api/v2/pokemon-species/nidoran-f` and
+  `https://pokeapi.co/api/v2/pokemon-species/nidoran-m` directly and confirm both
+  return 200 — the same live-API method VG-003 used
+  ([03-pokeapi-species-slug-mismatch.md:28](file:///Users/jordanrust/source/ferrousaurus/vgclaw/docs/tickets/03-pokeapi-species-slug-mismatch.md#L28)).
