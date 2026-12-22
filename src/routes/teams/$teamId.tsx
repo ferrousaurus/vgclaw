@@ -12,6 +12,7 @@ import { teamDetailOptions } from "#vgclaw/lib/queries.ts";
 import { applySuggestion } from "#vgclaw/lib/teams/advisor-suggest.ts";
 import type { BattleFormat } from "#vgclaw/lib/teams/format.ts";
 import type { Roster } from "#vgclaw/lib/teams/roster.ts";
+import { getTeamEditorTitle } from "#vgclaw/lib/teams/title.ts";
 import common from "#vgclaw/styles/UiCommon.module.css";
 import { Button } from "@mantine/core";
 import { noop, useQuery } from "@tanstack/react-query";
@@ -255,5 +256,6 @@ export const Route = createFileRoute("/teams/$teamId")({
   // navigation, and a failed prefetch must not break the route.
   loader: ({ context, params }) =>
     context.queryClient.query(teamDetailOptions(params.teamId)).catch(noop), // eslint-disable-line promise/prefer-await-to-then
+  head: ({ match }) => ({ meta: [{ title: getTeamEditorTitle(match.loaderData) }] }),
   component: TeamPage,
 });

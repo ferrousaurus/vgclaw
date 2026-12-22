@@ -16,6 +16,7 @@ import { useState } from "react";
 export const Route = createFileRoute("/teams/")({
   // eslint-disable-next-line promise/prefer-await-to-then -- fire-and-forget loader: the query warms the cache without blocking navigation, and a failed prefetch must not break the route.
   loader: ({ context }) => context.queryClient.query(teamsListOptions()).catch(noop),
+  head: () => ({ meta: [{ title: "Teams · VGClaw" }] }),
   component: TeamsIndexPage,
 });
 
