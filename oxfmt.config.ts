@@ -1,5 +1,5 @@
 import { defineConfig } from "oxfmt";
 
 export default defineConfig({
-  ignorePatterns: [],
+  ignorePatterns: ["src/clients/pokeapi/**", "src/routeTree.gen.ts"],
 });

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // New worktrees are created inside the repo, under ./.worktrees
+  // (gitignored). Lanes created before this still live outside the
+  // project directory — ../vgclaw.worktrees/ and OpenCode's data dir —
+  // so sessions in this checkout keep standing access to those.
+  "worktree": {
+    "directory": ".worktrees"
+  },
+  "permissions": [
+    {
+      "action": "external_directory",
+      "resource": "~/.local/share/opencode/worktree/*",
+      "effect": "allow"
+    }
+  ]
+}
