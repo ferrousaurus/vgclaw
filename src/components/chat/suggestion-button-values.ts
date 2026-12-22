@@ -121,6 +121,12 @@ function buildSuggestItemFromResult(
   };
 }
 
+export function buildAskAgainPrompt(group: SuggestionGroup, optionIndex: number): string {
+  const option = group.options[optionIndex];
+  const label = option === undefined ? "" : option.label;
+  return `Re-suggest ${label} for slot ${group.slot}`;
+}
+
 export function extractMessageDisplayItems(parts: UIMessage["parts"]): MessageDisplayItem[] {
   const resultByCallId = new Map<string, ToolResultPart>();
   const suggestCallById = new Map<string, ToolCallPart>();

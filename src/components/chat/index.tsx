@@ -52,6 +52,7 @@ type ChatMessageProps = {
   teamSuggestions?: TeamSuggestionControls;
   lastApplied: AppliedSuggestionAck | null;
   onAttemptApply: (toolCallId: string, group: SuggestionGroup, optionIndex: number) => void;
+  onAskAgain: (prompt: string) => void;
 };
 
 function ChatMessage({
@@ -62,6 +63,7 @@ function ChatMessage({
   teamSuggestions,
   lastApplied,
   onAttemptApply,
+  onAskAgain,
 }: Readonly<ChatMessageProps>) {
   const isUser = message.role === "user";
   const modelLabel = isUser ? undefined : chatModelOf(message);
@@ -165,6 +167,7 @@ function ChatMessage({
             onAttemptApply={(group, optionIndex) =>
               onAttemptApply(item.toolCallId, group, optionIndex)
             }
+            onAskAgain={onAskAgain}
           />
         );
       })}
@@ -185,6 +188,7 @@ type ChatLogProps = {
   teamSuggestions?: TeamSuggestionControls;
   lastApplied: AppliedSuggestionAck | null;
   onAttemptApply: (toolCallId: string, group: SuggestionGroup, optionIndex: number) => void;
+  onAskAgain: (prompt: string) => void;
 };
 
 function ChatLog({
@@ -200,6 +204,7 @@ function ChatLog({
   teamSuggestions,
   lastApplied,
   onAttemptApply,
+  onAskAgain,
 }: Readonly<ChatLogProps>) {
   return (
     <div className={classes.logWrapper}>
@@ -227,6 +232,7 @@ function ChatLog({
               teamSuggestions={teamSuggestions}
               lastApplied={lastApplied}
               onAttemptApply={onAttemptApply}
+              onAskAgain={onAskAgain}
             />
           ))
         )}
@@ -343,6 +349,11 @@ function ChatComposer({
       )}
     </form>
   );
+}
+
+function seedInputAndFocus(inputId: string, setInput: (value: string) => void, prompt: string) {
+  setInput(prompt);
+  document.querySelector<HTMLInputElement>(`[id="${inputId}"]`)?.focus();
 }
 
 export default function Chat({
@@ -472,6 +483,7 @@ export default function Chat({
         teamSuggestions={teamSuggestions}
         lastApplied={confirmedAppliedAck}
         onAttemptApply={handleAttemptApply}
+        onAskAgain={(prompt) => seedInputAndFocus(inputId, setInput, prompt)}
       />
 
       <ChatNotices

@@ -336,6 +336,35 @@
   box-shadow: none;
 }
 
+.suggestionAskAgain {
+  align-self: flex-end;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 0;
+  border: 2px solid var(--ui-border);
+  background-color: var(--ui-paper-white);
+  box-shadow: var(--ui-bevel-paper);
+  color: var(--ui-ink);
+  font-family: inherit;
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.suggestionAskAgain:hover {
+  background-color: var(--ui-hover-bg);
+  border-color: var(--ui-primary);
+}
+
+.suggestionAskAgain:focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+:global([data-theme="red-blue"]) .suggestionAskAgain {
+  box-shadow: none;
+}
+
 .suggestionCursor {
   width: 12px;
   flex-shrink: 0;

@@ -5,7 +5,8 @@ import {
   type SuggestionState,
   type TeamSuggestionControls,
 } from "#vgclaw/lib/teams/advisor-suggest.ts";
-import { useId } from "react";
+import { buildAskAgainPrompt } from "#vgclaw/components/chat/suggestion-button-values.ts";
+import { Fragment, useId } from "react";
 
 export type SuggestionButtonClasses = Readonly<Record<string, string>>;
 
@@ -25,6 +26,7 @@ export type SuggestionButtonsProps = {
   disabled?: boolean;
   lastApplied?: AppliedSuggestionAck | null;
   onAttemptApply: (group: SuggestionGroup, optionIndex: number) => void;
+  onAskAgain?: (prompt: string) => void;
 };
 
 function getStateLabel(
@@ -66,6 +68,7 @@ export default function SuggestionButtons({
   disabled = false,
   lastApplied,
   onAttemptApply,
+  onAskAgain,
 }: Readonly<SuggestionButtonsProps>) {
   const groupId = useId();
   const hasControls = teamSuggestions !== undefined;
@@ -95,47 +98,58 @@ export default function SuggestionButtons({
         const stateClass = getStateClass(state, classes);
 
         return (
-          <button
-            key={optionIndex}
-            type="button"
-            disabled={!isActionable}
-            className={`${classes.suggestionButton} ${stateClass}`}
-            onClick={() => {
-              if (!isActionable) {
-                return;
-              }
-              onAttemptApply(group, optionIndex);
-            }}
-          >
-            <span className={classes.suggestionCursor} aria-hidden="true">
-              {state === "already-matches" ? "✓" : "▶"}
-            </span>
-            <span className={classes.suggestionContent}>
-              <span className={classes.suggestionHeaderRow}>
-                <span className={classes.suggestionSlotTag}>{`SLOT ${group.slot}`}</span>
-                {stateLabel && <span className={classes.suggestionStateTag}>{stateLabel}</span>}
+          <Fragment key={optionIndex}>
+            <button
+              type="button"
+              disabled={!isActionable}
+              className={`${classes.suggestionButton} ${stateClass}`}
+              onClick={() => {
+                if (!isActionable) {
+                  return;
+                }
+                onAttemptApply(group, optionIndex);
+              }}
+            >
+              <span className={classes.suggestionCursor} aria-hidden="true">
+                {state === "already-matches" ? "✓" : "▶"}
               </span>
-              <span className={classes.suggestionLabel}>{option.label}</span>
-              {option.changes.length > 0 && (
-                <span className={classes.suggestionChanges}>
-                  {option.changes.map((change, changeIndex) => (
-                    <span key={changeIndex} className={classes.suggestionChangeItem}>
-                      {change}
-                    </span>
-                  ))}
+              <span className={classes.suggestionContent}>
+                <span className={classes.suggestionHeaderRow}>
+                  <span className={classes.suggestionSlotTag}>{`SLOT ${group.slot}`}</span>
+                  {stateLabel && <span className={classes.suggestionStateTag}>{stateLabel}</span>}
                 </span>
-              )}
-              {option.warnings.length > 0 && (
-                <span className={classes.suggestionWarnings}>
-                  {option.warnings.map((warning, warningIndex) => (
-                    <span key={warningIndex} className={classes.suggestionWarningItem}>
-                      {`Warning: ${warning}`}
-                    </span>
-                  ))}
-                </span>
-              )}
-            </span>
-          </button>
+                <span className={classes.suggestionLabel}>{option.label}</span>
+                {option.changes.length > 0 && (
+                  <span className={classes.suggestionChanges}>
+                    {option.changes.map((change, changeIndex) => (
+                      <span key={changeIndex} className={classes.suggestionChangeItem}>
+                        {change}
+                      </span>
+                    ))}
+                  </span>
+                )}
+                {option.warnings.length > 0 && (
+                  <span className={classes.suggestionWarnings}>
+                    {option.warnings.map((warning, warningIndex) => (
+                      <span key={warningIndex} className={classes.suggestionWarningItem}>
+                        {`Warning: ${warning}`}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </span>
+            </button>
+            {state === "stale" && (
+              <button
+                type="button"
+                className={classes.suggestionAskAgain}
+                aria-label={`Ask again: re-suggest ${option.label} for Slot ${group.slot}`}
+                onClick={() => onAskAgain?.(buildAskAgainPrompt(group, optionIndex))}
+              >
+                Ask again
+              </button>
+            )}
+          </Fragment>
         );
       })}
     </div>

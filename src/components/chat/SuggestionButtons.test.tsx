@@ -4,6 +4,7 @@ import SuggestionButtons, {
   type SuggestionButtonClasses,
 } from "#vgclaw/components/chat/SuggestionButtons.tsx";
 import {
+  buildAskAgainPrompt,
   extractMessageDisplayItems,
   parseSuggestionOutput,
 } from "#vgclaw/components/chat/suggestion-button-values.ts";
@@ -100,6 +101,7 @@ const testClasses: SuggestionButtonClasses = {
   suggestionButtonApplied: "suggestionButtonApplied",
   suggestionButtonStale: "suggestionButtonStale",
   suggestionButtonUnavailable: "suggestionButtonUnavailable",
+  suggestionAskAgain: "suggestionAskAgain",
   suggestionCursor: "suggestionCursor",
   suggestionContent: "suggestionContent",
   suggestionHeaderRow: "suggestionHeaderRow",
@@ -124,7 +126,9 @@ function renderButtons(
   overrides: {
     teamAdvisor?: AdvisorContext;
     teamSuggestions?: TeamSuggestionControls;
+    disabled?: boolean;
     lastApplied?: { toolCallId: string; optionIndex: number; slot: number; label: string };
+    onAskAgain?: (prompt: string) => void;
   } = {},
 ): string {
   return renderToStaticMarkup(
@@ -136,7 +140,9 @@ function renderButtons(
       ...(overrides.teamSuggestions === undefined
         ? {}
         : { teamSuggestions: overrides.teamSuggestions }),
+      ...(overrides.disabled === undefined ? {} : { disabled: overrides.disabled }),
       ...(overrides.lastApplied === undefined ? {} : { lastApplied: overrides.lastApplied }),
+      ...(overrides.onAskAgain === undefined ? {} : { onAskAgain: overrides.onAskAgain }),
       onAttemptApply: () => {},
     }),
   );
@@ -383,6 +389,81 @@ test("SuggestionButtons disables invalid options with the specific reason", () =
     teamSuggestions: noopControls,
   });
   assert.match(goneHtml, /Feraligatr is no longer in Slot 1\./);
+});
+
+test("buildAskAgainPrompt formats the re-request prompt for the option and slot", () => {
+  assert.equal(
+    buildAskAgainPrompt(sampleGroup, 0),
+    "Re-suggest Replace Feraligatr's Crunch with Dragon Dance. for slot 1",
+  );
+  assert.equal(
+    buildAskAgainPrompt({ ...sampleGroup, slot: 3 }, 1),
+    "Re-suggest Replace Feraligatr's Ice Punch and Crunch. for slot 3",
+  );
+});
+
+test("SuggestionButtons renders Ask again on stale options only", () => {
+  const crunchReplaced: AdvisorContext = {
+    battleFormat: "doubles",
+    roster: makeRoster(makeSlot("feraligatr", ["protect", "liquidation", "icepunch", "taunt"])),
+  };
+  const asked: string[] = [];
+  const recordAskAgain = (prompt: string) => {
+    asked.push(prompt);
+  };
+
+  const staleHtml = renderButtons(sampleGroup, {
+    teamAdvisor: crunchReplaced,
+    teamSuggestions: noopControls,
+    onAskAgain: recordAskAgain,
+  }).replaceAll("&#x27;", "'");
+  assert.match(staleHtml, /No longer has Crunch in Move 4\./);
+  assert.match(staleHtml, />Ask again</);
+  assert.match(
+    staleHtml,
+    /aria-label="Ask again: re-suggest Replace Feraligatr's Crunch with Dragon Dance\. for Slot 1"/,
+  );
+  assert.equal(asked.length, 0);
+
+  // The action ignores the disabled prop while the option button stays disabled.
+  const staleDisabledHtml = renderButtons(sampleGroup, {
+    teamAdvisor: crunchReplaced,
+    teamSuggestions: noopControls,
+    disabled: true,
+    onAskAgain: recordAskAgain,
+  });
+  assert.match(staleDisabledHtml, />Ask again</);
+  assert.equal(asked.length, 0);
+
+  const readyHtml = renderButtons(sampleGroup, {
+    teamAdvisor: baseAdvisor,
+    teamSuggestions: noopControls,
+    onAskAgain: recordAskAgain,
+  });
+  assert.doesNotMatch(readyHtml, /Ask again/);
+
+  const alreadyHtml = renderButtons(sampleGroup, {
+    teamAdvisor: { battleFormat: "doubles", roster: makeRoster(appliedSlot) },
+    teamSuggestions: noopControls,
+    onAskAgain: recordAskAgain,
+  });
+  assert.match(alreadyHtml, /Already matches team/);
+  assert.doesNotMatch(alreadyHtml, /Ask again/);
+
+  const readOnlyHtml = renderButtons(sampleGroup, {
+    teamAdvisor: baseAdvisor,
+    onAskAgain: recordAskAgain,
+  });
+  assert.match(readOnlyHtml, /Unavailable \(read-only\)/);
+  assert.doesNotMatch(readOnlyHtml, /Ask again/);
+
+  const legacyHtml = renderButtons(legacyGroup, {
+    teamAdvisor: baseAdvisor,
+    teamSuggestions: noopControls,
+    onAskAgain: recordAskAgain,
+  });
+  assert.doesNotMatch(legacyHtml, /Ask again/);
+  assert.equal(asked.length, 0);
 });
 
 test("SuggestionButtons renders read-only and legacy suggestions as disabled", () => {
