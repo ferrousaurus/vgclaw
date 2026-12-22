@@ -3,6 +3,7 @@ import type { Data } from "@pkmn/sets";
 
 type StatKey = "hp" | "atk" | "def" | "spa" | "spd" | "spe";
 type NatureStat = Exclude<StatKey, "hp">;
+type Gender = "M" | "F" | "N";
 
 export type StatsTable = Record<StatKey, number>;
 
@@ -12,7 +13,7 @@ export type SpeciesReference = {
   name: string;
   baseSpecies: string;
   baseStats: StatsTable;
-  gender?: string;
+  gender?: Gender;
   forme: string;
   battleOnly?: string | string[];
   otherFormes?: string[] | null;
@@ -74,6 +75,10 @@ function toID(text: string | null | undefined): string {
 
 function toNatureStat(value: string | null): NatureStat | undefined {
   return value !== null && natureStats.has(value) ? (value as NatureStat) : undefined;
+}
+
+function toGender(value: string | null): Gender | undefined {
+  return value === "M" || value === "F" || value === "N" ? value : undefined;
 }
 
 function buildIndex<T extends { id: string }>(entries: readonly T[]): ReadonlyMap<string, T> {
@@ -165,7 +170,7 @@ export function getSpecies(idOrName: string): SpeciesReference {
     name: entry.name,
     baseSpecies: entry.baseSpecies,
     baseStats: entry.baseStats,
-    gender: entry.gender ?? undefined,
+    gender: toGender(entry.gender),
     forme: entry.forme,
     battleOnly: entry.battleOnly ?? undefined,
     otherFormes: entry.otherFormes ?? undefined,

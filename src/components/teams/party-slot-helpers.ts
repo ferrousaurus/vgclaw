@@ -1,6 +1,6 @@
 import { getRosterReference, type RosterReferenceKind } from "#vgclaw/lib/teams/identifiers.ts";
+import { getNature, getSpecies, listNatures } from "#vgclaw/lib/teams/dex-reference.ts";
 import { maxStatPoints, type Roster, type RosterSlot } from "#vgclaw/lib/teams/roster.ts";
-import { Dex } from "@pkmn/dex";
 import { Sprites } from "@pkmn/img";
 
 const slotStatOrder = [
@@ -25,7 +25,7 @@ export type StatKey = (typeof editorStats)[number][0];
 
 const statLabels: Record<string, string> = Object.fromEntries(editorStats);
 
-export const natureOptions = Dex.natures.all().map(({ id, name, plus, minus }) => ({
+export const natureOptions = listNatures().map(({ id, name, plus, minus }) => ({
   value: id,
   label:
     plus && minus ? `${name} (+${statLabels[plus]}, −${statLabels[minus]})` : `${name} (neutral)`,
@@ -49,7 +49,7 @@ export function getOtherMoveIds(moves: PopulatedRosterSlot["moves"], moveIndex: 
 
 export function getOtherSpecies(roster: Roster, slotIndex: number) {
   return roster.flatMap((slot, index) =>
-    slot && index !== slotIndex ? [Dex.species.get(slot.id).baseSpecies] : [],
+    slot && index !== slotIndex ? [getSpecies(slot.id).baseSpecies] : [],
   );
 }
 
@@ -97,7 +97,7 @@ export function createRosterSlot(id: string): PopulatedRosterSlot {
     nature: "hardy",
     nickname: "",
     notes: "",
-    gender: Dex.species.get(id).gender ?? null,
+    gender: getSpecies(id).gender ?? null,
     shiny: false,
     hp: 0,
     atk: 0,
@@ -116,7 +116,7 @@ export function applySlotSpeciesChange(
   if (roster[slotIndex]?.id === id) {
     return roster;
   }
-  if (id !== null && getOtherSpecies(roster, slotIndex).includes(Dex.species.get(id).baseSpecies)) {
+  if (id !== null && getOtherSpecies(roster, slotIndex).includes(getSpecies(id).baseSpecies)) {
     return roster;
   }
 
@@ -126,7 +126,7 @@ export function applySlotSpeciesChange(
 }
 
 export function formatSlotStatSegments(slot: PopulatedRosterSlot): SlotStatSegment[] {
-  const nature = Dex.natures.get(slot.nature);
+  const nature = getNature(slot.nature);
   const plusStat = nature.exists ? nature.plus : undefined;
   const minusStat = nature.exists ? nature.minus : undefined;
 
@@ -151,7 +151,7 @@ export function canChooseGender(species: { exists: boolean; gender?: string }): 
 }
 
 export function getAppearanceMenuOptions(slot: PopulatedRosterSlot) {
-  const speciesExists = Dex.species.get(slot.id).exists;
+  const speciesExists = getSpecies(slot.id).exists;
   return [
     {
       value: "standard" as const,
@@ -181,7 +181,7 @@ export function getAppearanceMenuOptions(slot: PopulatedRosterSlot) {
 }
 
 export function getPartySlotDisplay(slot: PopulatedRosterSlot) {
-  const species = Dex.species.get(slot.id);
+  const species = getSpecies(slot.id);
   const speciesName = species.exists ? species.name : slot.id;
   const displayName = slot.nickname.trim() || speciesName;
 
