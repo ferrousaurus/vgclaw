@@ -7,7 +7,7 @@ severity: medium
 priority: 5
 urgency: 5
 effort: S
-status: defined
+status: completed
 files:
   - src/components/teams/PartySlotCard.tsx:476-486
 related: [VG-034]
