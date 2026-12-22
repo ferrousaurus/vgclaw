@@ -7,7 +7,7 @@ severity: high
 priority: 8
 urgency: 6
 effort: M
-status: defined
+status: in-progress
 files:
   - src/routes/teams/index.tsx:8
   - src/components/teams/PartySlotCard.tsx:25
