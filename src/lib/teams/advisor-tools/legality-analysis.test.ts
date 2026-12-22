@@ -270,9 +270,17 @@ test("analyze_team_structure uses actual moves and gates doubles bring-four vs s
   assert.ok(roleSummary[2].roles.some((role) => role.role === "intimidate"));
   const members = doublesThree.members as {
     slot: number;
-    speed: { computedSpeed: number } | null;
+    speed: { computedSpeed: number; baseSpeed: number; spePoints: number } | null;
   }[];
   assert.equal(members[0].speed?.computedSpeed, 100);
+  const venusaurSpeed = members[0].speed;
+  assert.ok(venusaurSpeed);
+  assert.equal(venusaurSpeed.baseSpeed, pokemonByKey.Venusaur.baseStats.spe);
+  const natureModifier = 1;
+  assert.equal(
+    venusaurSpeed.computedSpeed,
+    Math.floor((venusaurSpeed.baseSpeed + 20 + venusaurSpeed.spePoints) * natureModifier),
+  );
 
   const fourMembers = makeRoster([
     makeSlot("Venusaur"),
