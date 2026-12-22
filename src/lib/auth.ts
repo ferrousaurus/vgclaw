@@ -2,12 +2,14 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { ENV } from "varlock/env";
+import { buildAuthHardening } from "#vgclaw/lib/auth-hardening.ts";
 import db from "#vgclaw/lib/db/client.ts";
 import { account, session, user, verification } from "#vgclaw/lib/db/schema.ts";
 
 export const auth = betterAuth({
   baseURL: ENV.BETTER_AUTH_URL,
   secret: ENV.BETTER_AUTH_SECRET,
+  ...buildAuthHardening(ENV.BETTER_AUTH_URL),
   hooks: {
     // async is deliberate: the security block below throws, and async
     // surfaces that throw as a rejected promise, which is what
