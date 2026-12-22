@@ -7,7 +7,7 @@ severity: medium
 priority: 4
 urgency: 4
 effort: S
-status: defined
+status: completed
 files:
   - src/components/chat/SuggestionButtons.tsx:230
   - src/components/chat/SuggestionButtons.tsx:246
