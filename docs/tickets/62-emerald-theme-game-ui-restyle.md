@@ -7,7 +7,7 @@ severity: low
 priority: 5
 urgency: 3
 effort: M
-status: completed
+status: accepted
 files:
   - src/styles/themes.css:1-194
   - src/lib/themes.ts:18-37
