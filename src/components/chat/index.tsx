@@ -363,6 +363,7 @@ export default function Chat({
       <div
         ref={logRef}
         role="log"
+        aria-busy={isLoading ? true : undefined}
         aria-live="polite"
         aria-relevant="additions text"
         aria-label="Chat messages"

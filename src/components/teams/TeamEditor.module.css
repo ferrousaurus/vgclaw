@@ -1565,3 +1565,16 @@
     gap: 8px;
   }
 }
+
+/* Advisor visibility: CSS mirrors useMediaQuery("(max-width: 1120px)") in use-team-editor.ts. */
+@media (min-width: 1121px) {
+  .advisorFab {
+    display: none;
+  }
+}
+
+@media (max-width: 1120px) {
+  .chatFrame {
+    display: none;
+  }
+}
