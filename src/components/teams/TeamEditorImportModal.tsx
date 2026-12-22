@@ -24,8 +24,9 @@ export default function TeamEditorImportModal({
         </Alert>
 
         <Text className={classes.modalHint}>
-          EVs are converted to editor stat points. Level, IVs, Tera Type, and other unsupported
-          details are not retained.
+          EVs are converted to editor stat points. Non-canonical values are rounded down to the
+          nearest supported stat point (for example, 248 becomes 31). Level, IVs, Tera Type, and
+          other unsupported details are not retained.
         </Text>
 
         <Textarea

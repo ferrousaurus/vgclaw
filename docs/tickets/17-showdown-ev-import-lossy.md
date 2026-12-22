@@ -7,7 +7,7 @@ severity: low
 priority: 4
 urgency: 6
 effort: S
-status: defined
+status: completed
 files:
   - src/lib/teams/showdown.ts:405-421
 related: []
