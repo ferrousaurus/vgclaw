@@ -1,4 +1,5 @@
 import type { PartySlotClasses } from "#vgclaw/components/teams/party-slot-helpers.ts";
+import { useDebouncedDraft } from "#vgclaw/components/teams/use-debounced-draft.ts";
 import { maxNotesLength } from "#vgclaw/lib/teams/notes.ts";
 import { Button, Modal, Stack, Text, Textarea } from "@mantine/core";
 
@@ -23,10 +24,23 @@ export default function SlotNotesModal({
   onNotesChange: (notes: string) => void;
   classes: PartySlotClasses;
 }>) {
+  const {
+    draft: notesDraft,
+    handleDraftChange,
+    flushDraft,
+  } = useDebouncedDraft(slotNotes, onNotesChange);
+
+  // The modal unmounts its content on close, so close commits any keystrokes
+  // still sitting in the draft before the autosave loses sight of them.
+  function commitAndClose() {
+    flushDraft();
+    onClose();
+  }
+
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={commitAndClose}
       title={`${displayName.toUpperCase()} NOTES`}
       size="md"
       centered
@@ -36,20 +50,21 @@ export default function SlotNotesModal({
           label="Pokémon notes"
           placeholder={`Add matchup notes, stat reasoning, or move choices for ${displayName}...`}
           maxLength={maxNotesLength}
-          value={slotNotes}
+          value={notesDraft}
           autosize
           minRows={6}
           maxRows={14}
           classNames={{ input: classes.showdownTextarea, label: classes.fieldLabel }}
+          onBlur={flushDraft}
           onChange={(event) => {
-            onNotesChange(event.currentTarget.value);
+            handleDraftChange(event.currentTarget.value);
           }}
         />
 
         <div className={classes.modalNotesMeta}>
           <Text className={classes.modalHint}>Changes save automatically.</Text>
           <Text className={classes.modalHint}>
-            {slotNotes.length}/{maxNotesLength}
+            {notesDraft.length}/{maxNotesLength}
           </Text>
         </div>
 
@@ -78,7 +93,7 @@ export default function SlotNotesModal({
               </>
             )}
           </div>
-          <Button type="button" variant="default" onClick={onClose}>
+          <Button type="button" variant="default" onClick={commitAndClose}>
             Close
           </Button>
         </div>

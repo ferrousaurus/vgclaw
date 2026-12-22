@@ -1256,8 +1256,16 @@
   max-width: none;
   position: sticky;
   top: calc(var(--app-shell-header-offset, 0px) + 20px);
-  height: min(760px, calc(100dvh - var(--app-shell-header-offset, 0px) - 52px));
-  min-height: 440px;
+  /* The panel's height comes from the viewport, never from its content, so
+     chat length cannot reach the page. Plain height first, then viewport
+     caps: an engine that rejects the dvh line still honors the vh fallback.
+     No min-height — it would override the cap on short viewports and push
+     the panel past the fold. Overflow is clipped so no inner content can
+     ever escape the panel into the page. */
+  height: 760px;
+  max-height: calc(100vh - 108px);
+  max-height: calc(100dvh - var(--app-shell-header-offset, 0px) - 52px);
+  overflow: clip;
 }
 
 .chatBody {
