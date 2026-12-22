@@ -1,3 +1,5 @@
+import type { AccountAccess } from "#vgclaw/lib/account-access.ts";
+import { jsonError } from "#vgclaw/lib/http-error.ts";
 import { createFileRoute } from "@tanstack/react-router";
 
 export type HealthStatus = "healthy" | "unhealthy";
@@ -90,15 +92,30 @@ export const getStatusApiHandler = async ({
   );
 };
 
+export const authorizedStatusApiHandler = (
+  access: AccountAccess | null,
+  options: ReadinessOptions = {},
+) => {
+  if (access === null) {
+    return jsonError(401, "unauthenticated");
+  }
+  if (!access.isAdmin) {
+    return jsonError(403, "forbidden");
+  }
+  return getStatusApiHandler(options);
+};
+
 export const Route = createFileRoute("/api/status")({
   server: {
     handlers: {
-      GET: () =>
-        getStatusApiHandler({
+      GET: async ({ request }) => {
+        const { getAccountAccess } = await import("#vgclaw/lib/account-access.ts");
+        return authorizedStatusApiHandler(await getAccountAccess(request.headers), {
           db: probeDatabase,
           redis: probeRedis,
           timeoutMs: DEFAULT_PROBE_TIMEOUT_MS,
-        }),
+        });
+      },
     },
   },
 });

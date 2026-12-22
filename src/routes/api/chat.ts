@@ -1,5 +1,6 @@
 import { getAccountAccess, type AccountAccess } from "#vgclaw/lib/account-access.ts";
 import { stampChatModelMessages } from "#vgclaw/lib/chats/attribution.ts";
+import { jsonError } from "#vgclaw/lib/http-error.ts";
 import { reconcileChatHistory } from "#vgclaw/lib/chats/history.ts";
 import {
   acquireChatStream,
@@ -30,15 +31,6 @@ import { ENV } from "varlock/env";
 import { z } from "zod";
 
 const teamChatSchema = z.object({ teamId: z.uuid(), chatId: z.uuid() });
-
-const jsonError = (status: number, code: string, headers?: Record<string, string>) =>
-  Response.json(
-    { error: code },
-    {
-      status,
-      headers: { "content-type": "application/json", ...headers },
-    },
-  );
 
 async function releaseLeaseSafely(release: () => Promise<void>): Promise<void> {
   try {
