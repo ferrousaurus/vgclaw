@@ -6,6 +6,14 @@
   min-height: 0;
 }
 
+.logWrapper {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .messages {
   flex: 1;
   min-height: 0;
@@ -20,6 +28,29 @@
 }
 
 .messages:focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+.jumpToLatest {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 0;
+  border: 2px solid var(--ui-border);
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 1.05rem;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  color: var(--ui-ink-light);
+  text-shadow: var(--ui-text-shadow-button);
+  background-color: var(--ui-primary);
+  box-shadow: var(--ui-bevel-primary);
+}
+
+.jumpToLatest:focus-visible {
   outline: 3px solid var(--ui-accent);
   outline-offset: 1px;
 }
