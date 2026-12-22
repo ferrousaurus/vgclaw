@@ -1,8 +1,52 @@
+import type { AccountAccess } from "#vgclaw/lib/account-access.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getStatusApiHandler } from "./status.ts";
+import { authorizedStatusApiHandler, getStatusApiHandler } from "./status.ts";
 
 const ok = () => Promise.resolve("PONG");
+
+const access = (isAdmin: boolean): AccountAccess => ({
+  id: "user-1",
+  isAdmin,
+  approved: true,
+  discordUsername: null,
+  chatCaps: { ratePerMinute: 10, dailySpendCapCents: 500, maxConcurrentStreams: 2 },
+});
+
+test("anonymous caller gets 401 and runs no probes", async () => {
+  let probeCalled = false;
+  const spy = () => {
+    probeCalled = true;
+    return Promise.resolve("PONG");
+  };
+  const response = await authorizedStatusApiHandler(null, { db: spy, redis: spy });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthenticated" });
+  assert.equal(probeCalled, false);
+});
+
+test("authenticated non-admin gets 403 and runs no probes", async () => {
+  let probeCalled = false;
+  const spy = () => {
+    probeCalled = true;
+    return Promise.resolve("PONG");
+  };
+  const response = await authorizedStatusApiHandler(access(false), { db: spy, redis: spy });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "forbidden" });
+  assert.equal(probeCalled, false);
+});
+
+test("admin gets the readiness payload unchanged", async () => {
+  const response = await authorizedStatusApiHandler(access(true), { db: ok, redis: ok });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    status: "healthy",
+    app: "healthy",
+    db: "healthy",
+    redis: "healthy",
+  });
+});
 
 test("readiness is healthy when both probes succeed", async () => {
   const response = await getStatusApiHandler({ db: ok, redis: ok });

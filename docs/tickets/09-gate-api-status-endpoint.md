@@ -7,7 +7,7 @@ severity: low
 priority: 3
 urgency: 2
 effort: S
-status: defined
+status: completed
 files:
   - src/routes/api/status.ts:72-86
   - src/routes/api/health.ts:12-18
