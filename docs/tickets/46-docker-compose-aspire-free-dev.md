@@ -7,7 +7,7 @@ severity: medium
 priority: 5
 urgency: 5
 effort: S
-status: in-progress
+status: accepted
 files:
   - apphost.mts:5-13
   - apphost.mts:15-35

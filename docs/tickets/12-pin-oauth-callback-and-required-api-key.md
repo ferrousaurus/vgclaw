@@ -7,7 +7,7 @@ severity: low
 priority: 3
 urgency: 4
 effort: S
-status: in-progress
+status: accepted
 files:
   - src/components/utils/AuthModal.tsx:14-22
   - .env.schema:7-8

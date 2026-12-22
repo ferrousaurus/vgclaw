@@ -7,7 +7,7 @@ severity: high
 priority: 8
 urgency: 7
 effort: M
-status: in-progress
+status: accepted
 files:
   - src/components/utils/ThemeProvider.tsx:119-135
   - src/lib/theme/server.ts:32-34
