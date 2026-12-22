@@ -145,6 +145,8 @@ export const getTeam = createServerFn({ method: "GET" })
       if (!(error instanceof RosterNormalizationError)) {
         throw error;
       }
+      const causeMessage = error.cause instanceof Error ? error.cause.message : String(error.cause);
+      console.error(`Team roster normalization failed: ${error.message} Cause: ${causeMessage}`);
       return { status: "invalid_roster", message: error.message } as const;
     }
   });

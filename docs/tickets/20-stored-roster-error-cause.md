@@ -7,7 +7,7 @@ severity: low
 priority: 3
 urgency: 2
 effort: S
-status: defined
+status: completed
 files:
   - src/lib/teams/stored-roster.ts:36-41
 related: []
