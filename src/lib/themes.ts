@@ -6,6 +6,8 @@ export type ThemeId = (typeof THEME_IDS)[number];
 
 export const DEFAULT_THEME_ID: ThemeId = "emerald";
 
+export const THEME_COOKIE_NAME = "vgclaw_theme";
+
 export type ThemeDefinition = {
   id: ThemeId;
   label: string;
@@ -56,8 +58,11 @@ export const themes: readonly ThemeDefinition[] = [
   },
 ] as const;
 
-export const isThemeId = (value: unknown): value is ThemeId => typeof value === "string" && (THEME_IDS as readonly string[]).includes(value);
+export const isThemeId = (value: unknown): value is ThemeId =>
+  typeof value === "string" && (THEME_IDS as readonly string[]).includes(value);
 
-export const parseThemeId = (value: unknown): ThemeId => isThemeId(value) ? value : DEFAULT_THEME_ID;
+export const parseThemeId = (value: unknown): ThemeId =>
+  isThemeId(value) ? value : DEFAULT_THEME_ID;
 
-export const getThemeDefinition = (id: ThemeId): ThemeDefinition => themes.find((theme) => theme.id === id) ?? themes[0];
+export const getThemeDefinition = (id: ThemeId): ThemeDefinition =>
+  themes.find((theme) => theme.id === id) ?? themes[0];

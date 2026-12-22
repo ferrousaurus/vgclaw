@@ -15,7 +15,14 @@ import {
   Text,
 } from "@mantine/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { HeadContent, Link, Outlet, Scripts, useLocation } from "@tanstack/react-router";
+import {
+  HeadContent,
+  Link,
+  Outlet,
+  Scripts,
+  useLoaderData,
+  useLocation,
+} from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import AppHeader from "./AppHeader.tsx";
 import Providers from "./Providers.tsx";
@@ -199,14 +206,15 @@ function ProtectedOutlet() {
 }
 
 export default function RootComponent() {
+  const loaderData = useLoaderData({ from: "__root__" });
   return (
-    <html lang="en" {...mantineHtmlProps}>
+    <html lang="en" {...mantineHtmlProps} data-theme={loaderData.theme}>
       <head>
         <HeadContent />
         <ColorSchemeScript />
       </head>
       <body>
-        <Providers>
+        <Providers initialTheme={loaderData.theme}>
           <AppShell header={{ height: 56 }} padding={0}>
             <AppShell.Header>
               <AppHeader />
