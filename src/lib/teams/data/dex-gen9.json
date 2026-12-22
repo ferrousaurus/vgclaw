@@ -49,9 +49,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Venusaur-Mega"
-      ]
+      "otherFormes": ["Venusaur-Mega"]
     },
     {
       "id": "venusaurmega",
@@ -136,10 +134,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Charizard-Mega-X",
-        "Charizard-Mega-Y"
-      ]
+      "otherFormes": ["Charizard-Mega-X", "Charizard-Mega-Y"]
     },
     {
       "id": "charizardmegax",
@@ -241,9 +236,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Blastoise-Mega"
-      ]
+      "otherFormes": ["Blastoise-Mega"]
     },
     {
       "id": "blastoisemega",
@@ -396,9 +389,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Beedrill-Mega"
-      ]
+      "otherFormes": ["Beedrill-Mega"]
     },
     {
       "id": "beedrillmega",
@@ -466,9 +457,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Pidgeot-Mega"
-      ]
+      "otherFormes": ["Pidgeot-Mega"]
     },
     {
       "id": "pidgeotmega",
@@ -502,9 +491,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Rattata-Alola"
-      ]
+      "otherFormes": ["Rattata-Alola"]
     },
     {
       "id": "rattataalola",
@@ -538,10 +525,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Raticate-Alola",
-        "Raticate-Alola-Totem"
-      ]
+      "otherFormes": ["Raticate-Alola", "Raticate-Alola-Totem"]
     },
     {
       "id": "raticatealola",
@@ -965,11 +949,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Raichu-Alola",
-        "Raichu-Mega-X",
-        "Raichu-Mega-Y"
-      ]
+      "otherFormes": ["Raichu-Alola", "Raichu-Mega-X", "Raichu-Mega-Y"]
     },
     {
       "id": "raichualola",
@@ -1037,9 +1017,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Sandshrew-Alola"
-      ]
+      "otherFormes": ["Sandshrew-Alola"]
     },
     {
       "id": "sandshrewalola",
@@ -1073,9 +1051,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Sandslash-Alola"
-      ]
+      "otherFormes": ["Sandslash-Alola"]
     },
     {
       "id": "sandslashalola",
@@ -1228,9 +1204,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Clefable-Mega"
-      ]
+      "otherFormes": ["Clefable-Mega"]
     },
     {
       "id": "clefablemega",
@@ -1264,9 +1238,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Vulpix-Alola"
-      ]
+      "otherFormes": ["Vulpix-Alola"]
     },
     {
       "id": "vulpixalola",
@@ -1300,9 +1272,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Ninetales-Alola"
-      ]
+      "otherFormes": ["Ninetales-Alola"]
     },
     {
       "id": "ninetalesalola",
@@ -1523,9 +1493,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Diglett-Alola"
-      ]
+      "otherFormes": ["Diglett-Alola"]
     },
     {
       "id": "diglettalola",
@@ -1559,9 +1527,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Dugtrio-Alola"
-      ]
+      "otherFormes": ["Dugtrio-Alola"]
     },
     {
       "id": "dugtrioalola",
@@ -1595,10 +1561,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Meowth-Alola",
-        "Meowth-Galar"
-      ]
+      "otherFormes": ["Meowth-Alola", "Meowth-Galar"]
     },
     {
       "id": "meowthalola",
@@ -1666,9 +1629,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Persian-Alola"
-      ]
+      "otherFormes": ["Persian-Alola"]
     },
     {
       "id": "persianalola",
@@ -1770,9 +1731,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Growlithe-Hisui"
-      ]
+      "otherFormes": ["Growlithe-Hisui"]
     },
     {
       "id": "growlithehisui",
@@ -1806,9 +1765,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Arcanine-Hisui"
-      ]
+      "otherFormes": ["Arcanine-Hisui"]
     },
     {
       "id": "arcaninehisui",
@@ -1927,9 +1884,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Alakazam-Mega"
-      ]
+      "otherFormes": ["Alakazam-Mega"]
     },
     {
       "id": "alakazammega",
@@ -2065,9 +2020,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Victreebel-Mega"
-      ]
+      "otherFormes": ["Victreebel-Mega"]
     },
     {
       "id": "victreebelmega",
@@ -2135,9 +2088,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Geodude-Alola"
-      ]
+      "otherFormes": ["Geodude-Alola"]
     },
     {
       "id": "geodudealola",
@@ -2171,9 +2122,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Graveler-Alola"
-      ]
+      "otherFormes": ["Graveler-Alola"]
     },
     {
       "id": "graveleralola",
@@ -2207,9 +2156,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Golem-Alola"
-      ]
+      "otherFormes": ["Golem-Alola"]
     },
     {
       "id": "golemalola",
@@ -2243,9 +2190,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Ponyta-Galar"
-      ]
+      "otherFormes": ["Ponyta-Galar"]
     },
     {
       "id": "ponytagalar",
@@ -2279,9 +2224,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Rapidash-Galar"
-      ]
+      "otherFormes": ["Rapidash-Galar"]
     },
     {
       "id": "rapidashgalar",
@@ -2315,9 +2258,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Slowpoke-Galar"
-      ]
+      "otherFormes": ["Slowpoke-Galar"]
     },
     {
       "id": "slowpokegalar",
@@ -2351,10 +2292,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Slowbro-Mega",
-        "Slowbro-Galar"
-      ]
+      "otherFormes": ["Slowbro-Mega", "Slowbro-Galar"]
     },
     {
       "id": "slowbromega",
@@ -2439,9 +2377,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Farfetch’d-Galar"
-      ]
+      "otherFormes": ["Farfetch’d-Galar"]
     },
     {
       "id": "farfetchdgalar",
@@ -2543,9 +2479,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Grimer-Alola"
-      ]
+      "otherFormes": ["Grimer-Alola"]
     },
     {
       "id": "grimeralola",
@@ -2579,9 +2513,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Muk-Alola"
-      ]
+      "otherFormes": ["Muk-Alola"]
     },
     {
       "id": "mukalola",
@@ -2683,9 +2615,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Gengar-Mega"
-      ]
+      "otherFormes": ["Gengar-Mega"]
     },
     {
       "id": "gengarmega",
@@ -2838,9 +2768,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Voltorb-Hisui"
-      ]
+      "otherFormes": ["Voltorb-Hisui"]
     },
     {
       "id": "voltorbhisui",
@@ -2874,9 +2802,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Electrode-Hisui"
-      ]
+      "otherFormes": ["Electrode-Hisui"]
     },
     {
       "id": "electrodehisui",
@@ -2927,9 +2853,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Exeggutor-Alola"
-      ]
+      "otherFormes": ["Exeggutor-Alola"]
     },
     {
       "id": "exeggutoralola",
@@ -2980,10 +2904,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Marowak-Alola",
-        "Marowak-Alola-Totem"
-      ]
+      "otherFormes": ["Marowak-Alola", "Marowak-Alola-Totem"]
     },
     {
       "id": "marowakalola",
@@ -3102,9 +3023,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Weezing-Galar"
-      ]
+      "otherFormes": ["Weezing-Galar"]
     },
     {
       "id": "weezinggalar",
@@ -3206,9 +3125,7 @@
       "gender": "F",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Kangaskhan-Mega"
-      ]
+      "otherFormes": ["Kangaskhan-Mega"]
     },
     {
       "id": "kangaskhanmega",
@@ -3327,9 +3244,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Starmie-Mega"
-      ]
+      "otherFormes": ["Starmie-Mega"]
     },
     {
       "id": "starmiemega",
@@ -3363,9 +3278,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Mr. Mime-Galar"
-      ]
+      "otherFormes": ["Mr. Mime-Galar"]
     },
     {
       "id": "mrmimegalar",
@@ -3467,9 +3380,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Pinsir-Mega"
-      ]
+      "otherFormes": ["Pinsir-Mega"]
     },
     {
       "id": "pinsirmega",
@@ -3503,11 +3414,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Tauros-Paldea-Combat",
-        "Tauros-Paldea-Blaze",
-        "Tauros-Paldea-Aqua"
-      ]
+      "otherFormes": ["Tauros-Paldea-Combat", "Tauros-Paldea-Blaze", "Tauros-Paldea-Aqua"]
     },
     {
       "id": "taurospaldeacombat",
@@ -3592,9 +3499,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Gyarados-Mega"
-      ]
+      "otherFormes": ["Gyarados-Mega"]
     },
     {
       "id": "gyaradosmega",
@@ -3679,9 +3584,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Eevee-Starter"
-      ]
+      "otherFormes": ["Eevee-Starter"]
     },
     {
       "id": "eeveestarter",
@@ -3868,9 +3771,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Aerodactyl-Mega"
-      ]
+      "otherFormes": ["Aerodactyl-Mega"]
     },
     {
       "id": "aerodactylmega",
@@ -3938,9 +3839,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Articuno-Galar"
-      ]
+      "otherFormes": ["Articuno-Galar"]
     },
     {
       "id": "articunogalar",
@@ -3974,9 +3873,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Zapdos-Galar"
-      ]
+      "otherFormes": ["Zapdos-Galar"]
     },
     {
       "id": "zapdosgalar",
@@ -4010,9 +3907,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Moltres-Galar"
-      ]
+      "otherFormes": ["Moltres-Galar"]
     },
     {
       "id": "moltresgalar",
@@ -4080,9 +3975,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Dragonite-Mega"
-      ]
+      "otherFormes": ["Dragonite-Mega"]
     },
     {
       "id": "dragonitemega",
@@ -4116,10 +4009,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Mewtwo-Mega-X",
-        "Mewtwo-Mega-Y"
-      ]
+      "otherFormes": ["Mewtwo-Mega-X", "Mewtwo-Mega-Y"]
     },
     {
       "id": "mewtwomegax",
@@ -4221,9 +4111,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Meganium-Mega"
-      ]
+      "otherFormes": ["Meganium-Mega"]
     },
     {
       "id": "meganiummega",
@@ -4291,9 +4179,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Typhlosion-Hisui"
-      ]
+      "otherFormes": ["Typhlosion-Hisui"]
     },
     {
       "id": "typhlosionhisui",
@@ -4361,9 +4247,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Feraligatr-Mega"
-      ]
+      "otherFormes": ["Feraligatr-Mega"]
     },
     {
       "id": "feraligatrmega",
@@ -4584,9 +4468,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Pichu-Spiky-eared"
-      ]
+      "otherFormes": ["Pichu-Spiky-eared"]
     },
     {
       "id": "pichuspikyeared",
@@ -4756,9 +4638,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Ampharos-Mega"
-      ]
+      "otherFormes": ["Ampharos-Mega"]
     },
     {
       "id": "ampharosmega",
@@ -4996,9 +4876,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Wooper-Paldea"
-      ]
+      "otherFormes": ["Wooper-Paldea"]
     },
     {
       "id": "wooperpaldea",
@@ -5100,9 +4978,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Slowking-Galar"
-      ]
+      "otherFormes": ["Slowking-Galar"]
     },
     {
       "id": "slowkinggalar",
@@ -5272,9 +5148,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Steelix-Mega"
-      ]
+      "otherFormes": ["Steelix-Mega"]
     },
     {
       "id": "steelixmega",
@@ -5342,9 +5216,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Qwilfish-Hisui"
-      ]
+      "otherFormes": ["Qwilfish-Hisui"]
     },
     {
       "id": "qwilfishhisui",
@@ -5378,9 +5250,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Scizor-Mega"
-      ]
+      "otherFormes": ["Scizor-Mega"]
     },
     {
       "id": "scizormega",
@@ -5431,9 +5301,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Heracross-Mega"
-      ]
+      "otherFormes": ["Heracross-Mega"]
     },
     {
       "id": "heracrossmega",
@@ -5467,9 +5335,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Sneasel-Hisui"
-      ]
+      "otherFormes": ["Sneasel-Hisui"]
     },
     {
       "id": "sneaselhisui",
@@ -5605,9 +5471,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Corsola-Galar"
-      ]
+      "otherFormes": ["Corsola-Galar"]
     },
     {
       "id": "corsolagalar",
@@ -5709,9 +5573,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Skarmory-Mega"
-      ]
+      "otherFormes": ["Skarmory-Mega"]
     },
     {
       "id": "skarmorymega",
@@ -5762,9 +5624,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Houndoom-Mega"
-      ]
+      "otherFormes": ["Houndoom-Mega"]
     },
     {
       "id": "houndoommega",
@@ -6104,9 +5964,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Tyranitar-Mega"
-      ]
+      "otherFormes": ["Tyranitar-Mega"]
     },
     {
       "id": "tyranitarmega",
@@ -6225,9 +6083,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Sceptile-Mega"
-      ]
+      "otherFormes": ["Sceptile-Mega"]
     },
     {
       "id": "sceptilemega",
@@ -6295,9 +6151,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Blaziken-Mega"
-      ]
+      "otherFormes": ["Blaziken-Mega"]
     },
     {
       "id": "blazikenmega",
@@ -6365,9 +6219,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Swampert-Mega"
-      ]
+      "otherFormes": ["Swampert-Mega"]
     },
     {
       "id": "swampertmega",
@@ -6435,9 +6287,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Zigzagoon-Galar"
-      ]
+      "otherFormes": ["Zigzagoon-Galar"]
     },
     {
       "id": "zigzagoongalar",
@@ -6471,9 +6321,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Linoone-Galar"
-      ]
+      "otherFormes": ["Linoone-Galar"]
     },
     {
       "id": "linoonegalar",
@@ -6796,9 +6644,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Gardevoir-Mega"
-      ]
+      "otherFormes": ["Gardevoir-Mega"]
     },
     {
       "id": "gardevoirmega",
@@ -7155,9 +7001,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Sableye-Mega"
-      ]
+      "otherFormes": ["Sableye-Mega"]
     },
     {
       "id": "sableyemega",
@@ -7191,9 +7035,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Mawile-Mega"
-      ]
+      "otherFormes": ["Mawile-Mega"]
     },
     {
       "id": "mawilemega",
@@ -7261,9 +7103,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Aggron-Mega"
-      ]
+      "otherFormes": ["Aggron-Mega"]
     },
     {
       "id": "aggronmega",
@@ -7314,9 +7154,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Medicham-Mega"
-      ]
+      "otherFormes": ["Medicham-Mega"]
     },
     {
       "id": "medichammega",
@@ -7367,9 +7205,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Manectric-Mega"
-      ]
+      "otherFormes": ["Manectric-Mega"]
     },
     {
       "id": "manectricmega",
@@ -7539,9 +7375,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Sharpedo-Mega"
-      ]
+      "otherFormes": ["Sharpedo-Mega"]
     },
     {
       "id": "sharpedomega",
@@ -7626,9 +7460,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Camerupt-Mega"
-      ]
+      "otherFormes": ["Camerupt-Mega"]
     },
     {
       "id": "cameruptmega",
@@ -7832,9 +7664,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Altaria-Mega"
-      ]
+      "otherFormes": ["Altaria-Mega"]
     },
     {
       "id": "altariamega",
@@ -8140,11 +7970,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Castform-Sunny",
-        "Castform-Rainy",
-        "Castform-Snowy"
-      ]
+      "otherFormes": ["Castform-Sunny", "Castform-Rainy", "Castform-Snowy"]
     },
     {
       "id": "castformsunny",
@@ -8246,9 +8072,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Banette-Mega"
-      ]
+      "otherFormes": ["Banette-Mega"]
     },
     {
       "id": "banettemega",
@@ -8333,9 +8157,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Chimecho-Mega"
-      ]
+      "otherFormes": ["Chimecho-Mega"]
     },
     {
       "id": "chimechomega",
@@ -8369,10 +8191,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Absol-Mega",
-        "Absol-Mega-Z"
-      ]
+      "otherFormes": ["Absol-Mega", "Absol-Mega-Z"]
     },
     {
       "id": "absolmega",
@@ -8457,9 +8276,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Glalie-Mega"
-      ]
+      "otherFormes": ["Glalie-Mega"]
     },
     {
       "id": "glaliemega",
@@ -8663,9 +8480,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Salamence-Mega"
-      ]
+      "otherFormes": ["Salamence-Mega"]
     },
     {
       "id": "salamencemega",
@@ -8733,9 +8548,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Metagross-Mega"
-      ]
+      "otherFormes": ["Metagross-Mega"]
     },
     {
       "id": "metagrossmega",
@@ -8820,9 +8633,7 @@
       "gender": "F",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Latias-Mega"
-      ]
+      "otherFormes": ["Latias-Mega"]
     },
     {
       "id": "latiasmega",
@@ -8856,9 +8667,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Latios-Mega"
-      ]
+      "otherFormes": ["Latios-Mega"]
     },
     {
       "id": "latiosmega",
@@ -8892,9 +8701,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Kyogre-Primal"
-      ]
+      "otherFormes": ["Kyogre-Primal"]
     },
     {
       "id": "kyogreprimal",
@@ -8928,9 +8735,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Groudon-Primal"
-      ]
+      "otherFormes": ["Groudon-Primal"]
     },
     {
       "id": "groudonprimal",
@@ -8964,9 +8769,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Rayquaza-Mega"
-      ]
+      "otherFormes": ["Rayquaza-Mega"]
     },
     {
       "id": "rayquazamega",
@@ -9017,11 +8820,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Deoxys-Attack",
-        "Deoxys-Defense",
-        "Deoxys-Speed"
-      ]
+      "otherFormes": ["Deoxys-Attack", "Deoxys-Defense", "Deoxys-Speed"]
     },
     {
       "id": "deoxysattack",
@@ -9276,9 +9075,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Staraptor-Mega"
-      ]
+      "otherFormes": ["Staraptor-Mega"]
     },
     {
       "id": "staraptormega",
@@ -9584,10 +9381,7 @@
       "gender": "F",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Wormadam-Sandy",
-        "Wormadam-Trash"
-      ]
+      "otherFormes": ["Wormadam-Sandy", "Wormadam-Trash"]
     },
     {
       "id": "wormadamsandy",
@@ -9757,9 +9551,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Cherrim-Sunshine"
-      ]
+      "otherFormes": ["Cherrim-Sunshine"]
     },
     {
       "id": "cherrimsunshine",
@@ -9929,9 +9721,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Lopunny-Mega"
-      ]
+      "otherFormes": ["Lopunny-Mega"]
     },
     {
       "id": "lopunnymega",
@@ -10237,10 +10027,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Garchomp-Mega",
-        "Garchomp-Mega-Z"
-      ]
+      "otherFormes": ["Garchomp-Mega", "Garchomp-Mega-Z"]
     },
     {
       "id": "garchompmega",
@@ -10325,10 +10112,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Lucario-Mega",
-        "Lucario-Mega-Z"
-      ]
+      "otherFormes": ["Lucario-Mega", "Lucario-Mega-Z"]
     },
     {
       "id": "lucariomega",
@@ -10566,9 +10350,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Abomasnow-Mega"
-      ]
+      "otherFormes": ["Abomasnow-Mega"]
     },
     {
       "id": "abomasnowmega",
@@ -10840,9 +10622,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Gallade-Mega"
-      ]
+      "otherFormes": ["Gallade-Mega"]
     },
     {
       "id": "gallademega",
@@ -10910,9 +10690,7 @@
       "gender": "F",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Froslass-Mega"
-      ]
+      "otherFormes": ["Froslass-Mega"]
     },
     {
       "id": "froslassmega",
@@ -10946,13 +10724,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Rotom-Heat",
-        "Rotom-Wash",
-        "Rotom-Frost",
-        "Rotom-Fan",
-        "Rotom-Mow"
-      ]
+      "otherFormes": ["Rotom-Heat", "Rotom-Wash", "Rotom-Frost", "Rotom-Fan", "Rotom-Mow"]
     },
     {
       "id": "rotomheat",
@@ -11105,9 +10877,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Dialga-Origin"
-      ]
+      "otherFormes": ["Dialga-Origin"]
     },
     {
       "id": "dialgaorigin",
@@ -11141,9 +10911,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Palkia-Origin"
-      ]
+      "otherFormes": ["Palkia-Origin"]
     },
     {
       "id": "palkiaorigin",
@@ -11177,9 +10945,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Heatran-Mega"
-      ]
+      "otherFormes": ["Heatran-Mega"]
     },
     {
       "id": "heatranmega",
@@ -11230,9 +10996,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Giratina-Origin"
-      ]
+      "otherFormes": ["Giratina-Origin"]
     },
     {
       "id": "giratinaorigin",
@@ -11317,9 +11081,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Darkrai-Mega"
-      ]
+      "otherFormes": ["Darkrai-Mega"]
     },
     {
       "id": "darkraimega",
@@ -11353,9 +11115,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Shaymin-Sky"
-      ]
+      "otherFormes": ["Shaymin-Sky"]
     },
     {
       "id": "shayminsky",
@@ -11815,9 +11575,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Emboar-Mega"
-      ]
+      "otherFormes": ["Emboar-Mega"]
     },
     {
       "id": "emboarmega",
@@ -11885,9 +11643,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Samurott-Hisui"
-      ]
+      "otherFormes": ["Samurott-Hisui"]
     },
     {
       "id": "samurotthisui",
@@ -12363,9 +12119,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Excadrill-Mega"
-      ]
+      "otherFormes": ["Excadrill-Mega"]
     },
     {
       "id": "excadrillmega",
@@ -12399,9 +12153,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Audino-Mega"
-      ]
+      "otherFormes": ["Audino-Mega"]
     },
     {
       "id": "audinomega",
@@ -12656,9 +12408,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Scolipede-Mega"
-      ]
+      "otherFormes": ["Scolipede-Mega"]
     },
     {
       "id": "scolipedemega",
@@ -12743,9 +12493,7 @@
       "gender": "F",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Lilligant-Hisui"
-      ]
+      "otherFormes": ["Lilligant-Hisui"]
     },
     {
       "id": "lilliganthisui",
@@ -12779,10 +12527,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Basculin-Blue-Striped",
-        "Basculin-White-Striped"
-      ]
+      "otherFormes": ["Basculin-Blue-Striped", "Basculin-White-Striped"]
     },
     {
       "id": "basculinbluestriped",
@@ -12884,9 +12629,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Darumaka-Galar"
-      ]
+      "otherFormes": ["Darumaka-Galar"]
     },
     {
       "id": "darumakagalar",
@@ -12920,11 +12663,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Darmanitan-Zen",
-        "Darmanitan-Galar",
-        "Darmanitan-Galar-Zen"
-      ]
+      "otherFormes": ["Darmanitan-Zen", "Darmanitan-Galar", "Darmanitan-Galar-Zen"]
     },
     {
       "id": "darmanitanzen",
@@ -13060,9 +12799,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Scrafty-Mega"
-      ]
+      "otherFormes": ["Scrafty-Mega"]
     },
     {
       "id": "scraftymega",
@@ -13113,9 +12850,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Yamask-Galar"
-      ]
+      "otherFormes": ["Yamask-Galar"]
     },
     {
       "id": "yamaskgalar",
@@ -13285,9 +13020,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Zorua-Hisui"
-      ]
+      "otherFormes": ["Zorua-Hisui"]
     },
     {
       "id": "zoruahisui",
@@ -13321,9 +13054,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Zoroark-Hisui"
-      ]
+      "otherFormes": ["Zoroark-Hisui"]
     },
     {
       "id": "zoroarkhisui",
@@ -13952,9 +13683,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Eelektross-Mega"
-      ]
+      "otherFormes": ["Eelektross-Mega"]
     },
     {
       "id": "eelektrossmega",
@@ -14056,9 +13785,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Chandelure-Mega"
-      ]
+      "otherFormes": ["Chandelure-Mega"]
     },
     {
       "id": "chandeluremega",
@@ -14228,9 +13955,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Stunfisk-Galar"
-      ]
+      "otherFormes": ["Stunfisk-Galar"]
     },
     {
       "id": "stunfiskgalar",
@@ -14332,9 +14057,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Golurk-Mega"
-      ]
+      "otherFormes": ["Golurk-Mega"]
     },
     {
       "id": "golurkmega",
@@ -14436,9 +14159,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Braviary-Hisui"
-      ]
+      "otherFormes": ["Braviary-Hisui"]
     },
     {
       "id": "braviaryhisui",
@@ -14676,9 +14397,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Tornadus-Therian"
-      ]
+      "otherFormes": ["Tornadus-Therian"]
     },
     {
       "id": "tornadustherian",
@@ -14712,9 +14431,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Thundurus-Therian"
-      ]
+      "otherFormes": ["Thundurus-Therian"]
     },
     {
       "id": "thundurustherian",
@@ -14782,9 +14499,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Landorus-Therian"
-      ]
+      "otherFormes": ["Landorus-Therian"]
     },
     {
       "id": "landorustherian",
@@ -14818,10 +14533,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Kyurem-Black",
-        "Kyurem-White"
-      ]
+      "otherFormes": ["Kyurem-Black", "Kyurem-White"]
     },
     {
       "id": "kyuremblack",
@@ -14872,9 +14584,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Keldeo-Resolute"
-      ]
+      "otherFormes": ["Keldeo-Resolute"]
     },
     {
       "id": "keldeoresolute",
@@ -14908,9 +14618,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Meloetta-Pirouette"
-      ]
+      "otherFormes": ["Meloetta-Pirouette"]
     },
     {
       "id": "meloettapirouette",
@@ -14944,12 +14652,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Genesect-Douse",
-        "Genesect-Shock",
-        "Genesect-Burn",
-        "Genesect-Chill"
-      ]
+      "otherFormes": ["Genesect-Douse", "Genesect-Shock", "Genesect-Burn", "Genesect-Chill"]
     },
     {
       "id": "genesectdouse",
@@ -15068,9 +14771,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Chesnaught-Mega"
-      ]
+      "otherFormes": ["Chesnaught-Mega"]
     },
     {
       "id": "chesnaughtmega",
@@ -15138,9 +14839,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Delphox-Mega"
-      ]
+      "otherFormes": ["Delphox-Mega"]
     },
     {
       "id": "delphoxmega",
@@ -15208,11 +14907,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Greninja-Bond",
-        "Greninja-Ash",
-        "Greninja-Mega"
-      ]
+      "otherFormes": ["Greninja-Bond", "Greninja-Ash", "Greninja-Mega"]
     },
     {
       "id": "greninjabond",
@@ -15399,10 +15094,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Vivillon-Fancy",
-        "Vivillon-Pokeball"
-      ]
+      "otherFormes": ["Vivillon-Fancy", "Vivillon-Pokeball"]
     },
     {
       "id": "vivillonicysnow",
@@ -15759,9 +15451,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Pyroar-Mega"
-      ]
+      "otherFormes": ["Pyroar-Mega"]
     },
     {
       "id": "pyroarmega",
@@ -15812,10 +15502,7 @@
       "gender": "F",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Floette-Eternal",
-        "Floette-Mega"
-      ]
+      "otherFormes": ["Floette-Eternal", "Floette-Mega"]
     },
     {
       "id": "floetteeternal",
@@ -15985,11 +15672,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Meowstic-F",
-        "Meowstic-M-Mega",
-        "Meowstic-F-Mega"
-      ]
+      "otherFormes": ["Meowstic-F", "Meowstic-M-Mega", "Meowstic-F-Mega"]
     },
     {
       "id": "meowsticf",
@@ -16091,9 +15774,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Aegislash-Blade"
-      ]
+      "otherFormes": ["Aegislash-Blade"]
     },
     {
       "id": "aegislashblade",
@@ -16212,9 +15893,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Malamar-Mega"
-      ]
+      "otherFormes": ["Malamar-Mega"]
     },
     {
       "id": "malamarmega",
@@ -16265,9 +15944,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Barbaracle-Mega"
-      ]
+      "otherFormes": ["Barbaracle-Mega"]
     },
     {
       "id": "barbaraclemega",
@@ -16318,9 +15995,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Dragalge-Mega"
-      ]
+      "otherFormes": ["Dragalge-Mega"]
     },
     {
       "id": "dragalgemega",
@@ -16507,9 +16182,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Hawlucha-Mega"
-      ]
+      "otherFormes": ["Hawlucha-Mega"]
     },
     {
       "id": "hawluchamega",
@@ -16594,9 +16267,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Sliggoo-Hisui"
-      ]
+      "otherFormes": ["Sliggoo-Hisui"]
     },
     {
       "id": "sliggoohisui",
@@ -16630,9 +16301,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Goodra-Hisui"
-      ]
+      "otherFormes": ["Goodra-Hisui"]
     },
     {
       "id": "goodrahisui",
@@ -16717,11 +16386,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Pumpkaboo-Small",
-        "Pumpkaboo-Large",
-        "Pumpkaboo-Super"
-      ]
+      "otherFormes": ["Pumpkaboo-Small", "Pumpkaboo-Large", "Pumpkaboo-Super"]
     },
     {
       "id": "pumpkaboosmall",
@@ -16789,11 +16454,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Gourgeist-Small",
-        "Gourgeist-Large",
-        "Gourgeist-Super"
-      ]
+      "otherFormes": ["Gourgeist-Small", "Gourgeist-Large", "Gourgeist-Super"]
     },
     {
       "id": "gourgeistsmall",
@@ -16878,9 +16539,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Avalugg-Hisui"
-      ]
+      "otherFormes": ["Avalugg-Hisui"]
     },
     {
       "id": "avalugghisui",
@@ -16948,9 +16607,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Xerneas-Neutral"
-      ]
+      "otherFormes": ["Xerneas-Neutral"]
     },
     {
       "id": "xerneasneutral",
@@ -17001,11 +16658,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Zygarde-10%",
-        "Zygarde-Complete",
-        "Zygarde-Mega"
-      ]
+      "otherFormes": ["Zygarde-10%", "Zygarde-Complete", "Zygarde-Mega"]
     },
     {
       "id": "zygarde10",
@@ -17038,10 +16691,7 @@
       },
       "gender": "N",
       "forme": "Complete",
-      "battleOnly": [
-        "Zygarde",
-        "Zygarde-10%"
-      ],
+      "battleOnly": ["Zygarde", "Zygarde-10%"],
       "otherFormes": null
     },
     {
@@ -17058,10 +16708,7 @@
       },
       "gender": "N",
       "forme": "Mega",
-      "battleOnly": [
-        "Zygarde",
-        "Zygarde-10%"
-      ],
+      "battleOnly": ["Zygarde", "Zygarde-10%"],
       "otherFormes": null
     },
     {
@@ -17079,9 +16726,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Diancie-Mega"
-      ]
+      "otherFormes": ["Diancie-Mega"]
     },
     {
       "id": "dianciemega",
@@ -17115,9 +16760,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Hoopa-Unbound"
-      ]
+      "otherFormes": ["Hoopa-Unbound"]
     },
     {
       "id": "hoopaunbound",
@@ -17202,9 +16845,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Decidueye-Hisui"
-      ]
+      "otherFormes": ["Decidueye-Hisui"]
     },
     {
       "id": "decidueyehisui",
@@ -17408,9 +17049,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Gumshoos-Totem"
-      ]
+      "otherFormes": ["Gumshoos-Totem"]
     },
     {
       "id": "gumshoostotem",
@@ -17478,9 +17117,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Vikavolt-Totem"
-      ]
+      "otherFormes": ["Vikavolt-Totem"]
     },
     {
       "id": "vikavolttotem",
@@ -17531,9 +17168,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Crabominable-Mega"
-      ]
+      "otherFormes": ["Crabominable-Mega"]
     },
     {
       "id": "crabominablemega",
@@ -17567,11 +17202,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Oricorio-Pom-Pom",
-        "Oricorio-Pa'u",
-        "Oricorio-Sensu"
-      ]
+      "otherFormes": ["Oricorio-Pom-Pom", "Oricorio-Pa'u", "Oricorio-Sensu"]
     },
     {
       "id": "oricoriopompom",
@@ -17656,9 +17287,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Ribombee-Totem"
-      ]
+      "otherFormes": ["Ribombee-Totem"]
     },
     {
       "id": "ribombeetotem",
@@ -17692,9 +17321,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Rockruff-Dusk"
-      ]
+      "otherFormes": ["Rockruff-Dusk"]
     },
     {
       "id": "rockruffdusk",
@@ -17728,10 +17355,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Lycanroc-Midnight",
-        "Lycanroc-Dusk"
-      ]
+      "otherFormes": ["Lycanroc-Midnight", "Lycanroc-Dusk"]
     },
     {
       "id": "lycanrocmidnight",
@@ -17782,9 +17406,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Wishiwashi-School"
-      ]
+      "otherFormes": ["Wishiwashi-School"]
     },
     {
       "id": "wishiwashischool",
@@ -17903,9 +17525,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Araquanid-Totem"
-      ]
+      "otherFormes": ["Araquanid-Totem"]
     },
     {
       "id": "araquanidtotem",
@@ -17956,9 +17576,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Lurantis-Totem"
-      ]
+      "otherFormes": ["Lurantis-Totem"]
     },
     {
       "id": "lurantistotem",
@@ -18043,9 +17661,7 @@
       "gender": "F",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Salazzle-Totem"
-      ]
+      "otherFormes": ["Salazzle-Totem"]
     },
     {
       "id": "salazzletotem",
@@ -18232,9 +17848,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Golisopod-Mega"
-      ]
+      "otherFormes": ["Golisopod-Mega"]
     },
     {
       "id": "golisopodmega",
@@ -18660,9 +18274,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Minior-Meteor"
-      ]
+      "otherFormes": ["Minior-Meteor"]
     },
     {
       "id": "miniororange",
@@ -18832,9 +18444,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Togedemaru-Totem"
-      ]
+      "otherFormes": ["Togedemaru-Totem"]
     },
     {
       "id": "togedemarutotem",
@@ -18868,11 +18478,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Mimikyu-Busted",
-        "Mimikyu-Totem",
-        "Mimikyu-Busted-Totem"
-      ]
+      "otherFormes": ["Mimikyu-Busted", "Mimikyu-Totem", "Mimikyu-Busted-Totem"]
     },
     {
       "id": "mimikyubusted",
@@ -18957,9 +18563,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Drampa-Mega"
-      ]
+      "otherFormes": ["Drampa-Mega"]
     },
     {
       "id": "drampamega",
@@ -19044,9 +18648,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Kommo-o-Totem"
-      ]
+      "otherFormes": ["Kommo-o-Totem"]
     },
     {
       "id": "kommoototem",
@@ -19335,11 +18937,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Necrozma-Dusk-Mane",
-        "Necrozma-Dawn-Wings",
-        "Necrozma-Ultra"
-      ]
+      "otherFormes": ["Necrozma-Dusk-Mane", "Necrozma-Dawn-Wings", "Necrozma-Ultra"]
     },
     {
       "id": "necrozmaduskmane",
@@ -19389,10 +18987,7 @@
       },
       "gender": "N",
       "forme": "Ultra",
-      "battleOnly": [
-        "Necrozma-Dawn-Wings",
-        "Necrozma-Dusk-Mane"
-      ],
+      "battleOnly": ["Necrozma-Dawn-Wings", "Necrozma-Dusk-Mane"],
       "otherFormes": null
     },
     {
@@ -19410,11 +19005,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Magearna-Original",
-        "Magearna-Mega",
-        "Magearna-Original-Mega"
-      ]
+      "otherFormes": ["Magearna-Original", "Magearna-Mega", "Magearna-Original-Mega"]
     },
     {
       "id": "magearnaoriginal",
@@ -19567,9 +19158,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Zeraora-Mega"
-      ]
+      "otherFormes": ["Zeraora-Mega"]
     },
     {
       "id": "zeraoramega",
@@ -20419,10 +20008,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Cramorant-Gulping",
-        "Cramorant-Gorging"
-      ]
+      "otherFormes": ["Cramorant-Gulping", "Cramorant-Gorging"]
     },
     {
       "id": "cramorantgulping",
@@ -20524,9 +20110,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Toxtricity-Low-Key"
-      ]
+      "otherFormes": ["Toxtricity-Low-Key"]
     },
     {
       "id": "toxtricitylowkey",
@@ -20679,9 +20263,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Sinistea-Antique"
-      ]
+      "otherFormes": ["Sinistea-Antique"]
     },
     {
       "id": "sinisteaantique",
@@ -20715,9 +20297,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Polteageist-Antique"
-      ]
+      "otherFormes": ["Polteageist-Antique"]
     },
     {
       "id": "polteageistantique",
@@ -21159,9 +20739,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Falinks-Mega"
-      ]
+      "otherFormes": ["Falinks-Mega"]
     },
     {
       "id": "falinksmega",
@@ -21263,9 +20841,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Eiscue-Noice"
-      ]
+      "otherFormes": ["Eiscue-Noice"]
     },
     {
       "id": "eiscuenoice",
@@ -21299,9 +20875,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Indeedee-F"
-      ]
+      "otherFormes": ["Indeedee-F"]
     },
     {
       "id": "indeedeef",
@@ -21335,9 +20909,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Morpeko-Hangry"
-      ]
+      "otherFormes": ["Morpeko-Hangry"]
     },
     {
       "id": "morpekohangry",
@@ -21575,9 +21147,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Zacian-Crowned"
-      ]
+      "otherFormes": ["Zacian-Crowned"]
     },
     {
       "id": "zaciancrowned",
@@ -21611,9 +21181,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Zamazenta-Crowned"
-      ]
+      "otherFormes": ["Zamazenta-Crowned"]
     },
     {
       "id": "zamazentacrowned",
@@ -21647,9 +21215,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Eternatus-Eternamax"
-      ]
+      "otherFormes": ["Eternatus-Eternamax"]
     },
     {
       "id": "eternatuseternamax",
@@ -21700,9 +21266,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Urshifu-Rapid-Strike"
-      ]
+      "otherFormes": ["Urshifu-Rapid-Strike"]
     },
     {
       "id": "urshifurapidstrike",
@@ -21770,9 +21334,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Zarude-Dada"
-      ]
+      "otherFormes": ["Zarude-Dada"]
     },
     {
       "id": "zarudedada",
@@ -21874,10 +21436,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Calyrex-Ice",
-        "Calyrex-Shadow"
-      ]
+      "otherFormes": ["Calyrex-Ice", "Calyrex-Shadow"]
     },
     {
       "id": "calyrexice",
@@ -21962,9 +21521,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Ursaluna-Bloodmoon"
-      ]
+      "otherFormes": ["Ursaluna-Bloodmoon"]
     },
     {
       "id": "ursalunabloodmoon",
@@ -21998,9 +21555,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Basculegion-F"
-      ]
+      "otherFormes": ["Basculegion-F"]
     },
     {
       "id": "basculegionf",
@@ -22068,9 +21623,7 @@
       "gender": "F",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Enamorus-Therian"
-      ]
+      "otherFormes": ["Enamorus-Therian"]
     },
     {
       "id": "enamorustherian",
@@ -22274,9 +21827,7 @@
       "gender": "M",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Oinkologne-F"
-      ]
+      "otherFormes": ["Oinkologne-F"]
     },
     {
       "id": "oinkolognef",
@@ -22446,9 +21997,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Maushold-Four"
-      ]
+      "otherFormes": ["Maushold-Four"]
     },
     {
       "id": "mausholdfour",
@@ -22567,11 +22116,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Squawkabilly-Blue",
-        "Squawkabilly-Yellow",
-        "Squawkabilly-White"
-      ]
+      "otherFormes": ["Squawkabilly-Blue", "Squawkabilly-Yellow", "Squawkabilly-White"]
     },
     {
       "id": "squawkabillyblue",
@@ -22979,9 +22524,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Scovillain-Mega"
-      ]
+      "otherFormes": ["Scovillain-Mega"]
     },
     {
       "id": "scovillainmega",
@@ -23202,9 +22745,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Palafin-Hero"
-      ]
+      "otherFormes": ["Palafin-Hero"]
     },
     {
       "id": "palafinhero",
@@ -23323,9 +22864,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Glimmora-Mega"
-      ]
+      "otherFormes": ["Glimmora-Mega"]
     },
     {
       "id": "glimmoramega",
@@ -23637,9 +23176,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Dudunsparce-Three-Segment"
-      ]
+      "otherFormes": ["Dudunsparce-Three-Segment"]
     },
     {
       "id": "dudunsparcethreesegment",
@@ -23928,9 +23465,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Baxcalibur-Mega"
-      ]
+      "otherFormes": ["Baxcalibur-Mega"]
     },
     {
       "id": "baxcaliburmega",
@@ -23964,9 +23499,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Gimmighoul-Roaming"
-      ]
+      "otherFormes": ["Gimmighoul-Roaming"]
     },
     {
       "id": "gimmighoulroaming",
@@ -24204,9 +23737,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Poltchageist-Artisan"
-      ]
+      "otherFormes": ["Poltchageist-Artisan"]
     },
     {
       "id": "poltchageistartisan",
@@ -24240,9 +23771,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Sinistcha-Masterpiece"
-      ]
+      "otherFormes": ["Sinistcha-Masterpiece"]
     },
     {
       "id": "sinistchamasterpiece",
@@ -24573,10 +24102,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Terapagos-Terastal",
-        "Terapagos-Stellar"
-      ]
+      "otherFormes": ["Terapagos-Terastal", "Terapagos-Stellar"]
     },
     {
       "id": "terapagosterastal",
@@ -25307,9 +24833,7 @@
       "gender": null,
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Crucibelle-Mega"
-      ]
+      "otherFormes": ["Crucibelle-Mega"]
     },
     {
       "id": "crucibellemega",
@@ -25785,9 +25309,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Venomicon-Epilogue"
-      ]
+      "otherFormes": ["Venomicon-Epilogue"]
     },
     {
       "id": "venomiconepilogue",
@@ -26008,9 +25530,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Ramnarok-Radiant"
-      ]
+      "otherFormes": ["Ramnarok-Radiant"]
     },
     {
       "id": "ramnarokradiant",
@@ -26095,10 +25615,7 @@
       "gender": "N",
       "forme": "",
       "battleOnly": null,
-      "otherFormes": [
-        "Pokestar UFO-2",
-        "Pokestar UFO-PropU2"
-      ]
+      "otherFormes": ["Pokestar UFO-2", "Pokestar UFO-PropU2"]
     },
     {
       "id": "pokestarufo2",

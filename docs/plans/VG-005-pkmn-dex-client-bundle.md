@@ -229,3 +229,40 @@ Run each step in the ticket's worktree and commit after each numbered step.
   (b) after VG-036 lands, consider a server-only import surface for
   `@pkmn/dex` so a client import fails at review time rather than in the
   bundle.
+
+## Completion log
+
+Executed 2026-12-21 on branch `VG-005-pkmn-dex-client-bundle` in the manual
+worktree `vgclaw.worktrees/VG-005-pkmn-dex-client-bundle`.
+
+### What changed
+
+- Added `scripts/generate-dex-client-data.ts`. It reads `Dex.forGen(9)` in Node and writes `src/lib/teams/data/dex-gen9.json` with the client-facing species, natures, abilities, items, moves, types, and aliases tables.
+- Added `src/lib/teams/dex-reference.ts`. It imports the generated JSON once and exports `getSpecies`, `getNature`, `getAbility`, `getItem`, `getMove`, `getType`, `listNatures`, and `getShowdownData`. Lookups normalize ids with the same `toID` rule and fall back through the generated alias table. Misses return shared `exists: false` singletons.
+- Updated `src/lib/teams/identifiers.ts`. `getRosterReference` now uses the accessor instead of `Dex.forGen(9)`.
+- Updated `src/components/teams/party-slot-helpers.ts`. `natureOptions` comes from `listNatures()`, and species and nature lookups use the accessor. `@pkmn/img` sprites are unchanged.
+- Updated `src/components/teams/TeamCard.tsx`. `getSpeciesName` uses the accessor.
+- Updated `src/lib/teams/champions-species.ts`. Species lookups and the `Species` type now use the accessor and its `SpeciesReference` type; `FormatsData` still comes from `@pkmn/mods/champions`.
+- Updated `src/lib/teams/showdown.ts`. All lookups use the accessor, and the `Data` argument to `Team.export` and `Teams.importTeams` is `getShowdownData()`. `@pkmn/sets` is unchanged.
+- `package.json` was not changed. `@pkmn/dex` remains a dependency for the server-side advisor dataset.
+- Updated the ticket status from `defined` to `in-progress`, then to `completed`, and recorded the before and after bundle measurements and the marker proof.
+
+### Deviations and why
+
+- **Generated tables clean up two runtime quirks.** The runtime `dex.data.Aliases` object also exposes a `default` member that repeats the whole table as an object; the generator keeps only string entries. `dex.moves.all()` returns 954 entries but only 938 ids because Hidden Power type placeholders all normalize to `hiddenpower`; the generator keeps the first entry per id (the base Hidden Power) and the accessor maps any `hiddenpower`-prefixed move name to `hiddenpower` and applies the item `-berry` fallback that `@pkmn/dex` uses. Without this, the generated JSON had duplicate move ids and the existing Hidden Power import test failed.
+- **Showdown data misses are objects, not undefined.** The existing import path reads `.name` from `data.species.get(...)` even on a miss; `@pkmn/dex` returned a miss object with a lowercased name, so the existing test expects `unknown species "notamon"`. The `getShowdownData()` tables return normalized `exists: false` objects on misses to keep that behavior; the plain accessor functions still return the shared miss singletons.
+- **Focused accessor type tweak.** `SpeciesReference.gender` is typed as `"M" | "F" | "N"` so `createRosterSlot` keeps its roster schema type without a cast.
+- **Bundle drop is smaller than the plan guessed.** The minified shared chunk fell from 1,981.71 kB to 538.61 kB (down 1.44 MB) and the 3,199.53 kB lazy learnsets chunk is no longer emitted, for 4.64 MB less client JavaScript in total. The plan's "tens of MB" referred to the 51 MB on-disk package; the bundler had already minified and split the package. The marker proves no learnset data remains.
+- **Formatting touched the generated JSON.** `pnpm exec oxfmt` compacted short arrays in `dex-gen9.json`; `pnpm build` was re-run after formatting with the same chunk sizes.
+- **Manual browser walk-through not run.** It needs a running Aspire stack, real Discord OAuth credentials, and an approved signed-in account. This lane created a gitignored `.env.local` with non-secret placeholders so `pnpm build` could validate env vars; that placeholder cannot sign in. The developer should run step 11 during accept review.
+- **Follow-up tickets from the risks section were not filed.** Regenerating the static JSON on `@pkmn/dex` or `@pkmn/mods` bumps and a later server-only import surface after VG-036 remain for the developer or a separate grooming pass.
+
+### Verification evidence
+
+- `pnpm build` (baseline before changes) — exit 0; `/teams` route chunk 12.90 kB and shared data chunk 1,981.71 kB plus lazy learnsets chunk 3,199.53 kB.
+- `pnpm build` (final tree after changes and formatting) — exit 0; `/teams` route chunk 12.89 kB, shared chunk 538.61 kB, no learnsets chunk.
+- Marker search over `src/` (including `dex-gen9.json`), `dist/client`, and `dist/server` — exit 0; marker found in the normalized `@pkmn/dex` learnsets source and absent from all three locations.
+- `pnpm exec tsx --test --tsconfig tsconfig.app.json src/components/teams/PartySlotCard.test.tsx src/lib/teams/showdown.test.ts src/lib/teams/champions-species.test.ts` — exit 0; 25 tests passed, 0 failed.
+- `pnpm lint` — exit 0; oxlint clean, react-doctor "No issues found".
+- `pnpm exec oxfmt scripts/generate-dex-client-data.ts src/lib/teams/data/dex-gen9.json src/lib/teams/dex-reference.ts src/lib/teams/identifiers.ts src/components/teams/party-slot-helpers.ts src/components/teams/TeamCard.tsx src/lib/teams/champions-species.ts src/lib/teams/showdown.ts docs/tickets/05-pkmn-dex-client-bundle.md docs/plans/VG-005-pkmn-dex-client-bundle.md` — exit 0.
+- Manual step 11 walk-through — skipped; reason recorded above.
