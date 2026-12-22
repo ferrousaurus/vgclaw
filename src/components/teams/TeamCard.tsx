@@ -1,6 +1,6 @@
 import classes from "#vgclaw/components/teams/TeamsIndex.module.css";
+import { getSpecies } from "#vgclaw/lib/teams/dex-reference.ts";
 import type { Roster, RosterSlot } from "#vgclaw/lib/teams/roster.ts";
-import { Dex } from "@pkmn/dex";
 import { Sprites } from "@pkmn/img";
 import { Link } from "@tanstack/react-router";
 
@@ -17,7 +17,7 @@ export type DeleteTarget = {
 };
 
 function getSpeciesName(slot: NonNullable<RosterSlot>): string {
-  const species = Dex.species.get(slot.id);
+  const species = getSpecies(slot.id);
   return species.exists ? species.name : slot.id;
 }
 
