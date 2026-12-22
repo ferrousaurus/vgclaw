@@ -7,6 +7,18 @@ const outputPath = fileURLToPath(new URL("../src/lib/teams/data/dex-gen9.json", 
 
 const dex = Dex.forGen(9);
 
+function uniqueById<T extends { id: string }>(entries: readonly T[]): T[] {
+  const seen = new Set<string>();
+  const unique: T[] = [];
+  for (const entry of entries) {
+    if (!seen.has(entry.id)) {
+      seen.add(entry.id);
+      unique.push(entry);
+    }
+  }
+  return unique;
+}
+
 const data = {
   species: dex.species.all().map((species) => ({
     id: species.id,
@@ -26,9 +38,11 @@ const data = {
   })),
   abilities: dex.abilities.all().map(({ id, name }) => ({ id, name })),
   items: dex.items.all().map(({ id, name }) => ({ id, name })),
-  moves: dex.moves.all().map(({ id, name }) => ({ id, name })),
+  moves: uniqueById(dex.moves.all()).map(({ id, name }) => ({ id, name })),
   types: dex.types.all().map(({ id, name }) => ({ id, name })),
-  aliases: dex.data.Aliases,
+  aliases: Object.fromEntries(
+    Object.entries(dex.data.Aliases).filter(([, value]) => typeof value === "string"),
+  ),
 };
 
 await mkdir(dirname(outputPath), { recursive: true });
