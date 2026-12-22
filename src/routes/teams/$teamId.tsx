@@ -179,7 +179,6 @@ function TeamEditor({
       </div>
 
       <TeamEditorAdvisor
-        isMobile={editor.isMobile}
         isSmallViewport={editor.isSmallViewport}
         advisorOpen={advisorPanel.advisorOpen}
         advisorDialogId={advisorPanel.advisorDialogId}

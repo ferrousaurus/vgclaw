@@ -7,7 +7,7 @@ severity: low
 priority: 3
 urgency: 3
 effort: S
-status: defined
+status: completed
 files:
   - src/components/chat/index.tsx:110-117
   - src/routes/teams/$teamId.tsx:183-184
