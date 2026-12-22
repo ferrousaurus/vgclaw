@@ -40,15 +40,16 @@ type LookupFailure = {
   reason: string;
 };
 
-function isSearchRequest(input: LookupBattleDataInput): boolean {
-  return (
-    input.query === undefined ||
-    input.types !== undefined ||
-    input.category !== undefined ||
-    input.learnsMove !== undefined ||
-    input.ability !== undefined ||
-    input.limit !== undefined
-  );
+const EXACT_QUERY_FILTER_FIELDS = ["types", "category", "learnsMove", "ability", "limit"] as const;
+
+function findExactQueryFilterConflicts(input: LookupBattleDataInput): string[] {
+  const conflicts: string[] = [];
+  for (const field of EXACT_QUERY_FILTER_FIELDS) {
+    if (input[field] !== undefined) {
+      conflicts.push(field);
+    }
+  }
+  return conflicts;
 }
 
 function buildLookupBaseMeta() {
@@ -82,6 +83,7 @@ function resolveLookupKinds(
     return {
       response: {
         status: "unknown_reference",
+        mode: "lookup",
         query,
         reason: "unsupported_url_reference",
         meta: baseMeta,
@@ -166,6 +168,7 @@ function buildAmbiguousResponse(
 ): Record<string, unknown> {
   return {
     status: "ambiguous",
+    mode: "lookup",
     query,
     matches: matches.map((match) => ({
       kind: match.kind,
@@ -185,6 +188,7 @@ function buildLookupSingleMatchResponse(
   const regulationCheck = lookupRegulationCheck(match, regulation);
   return {
     status: "found",
+    mode: "lookup",
     kind: match.kind,
     canonicalName: match.canonicalName,
     regulationCheck,
@@ -204,11 +208,18 @@ function buildNoMatchResponse(
     failures.find((failure) => failure.status === "unknown_reference") ??
     failures[0];
   if (!prioritized) {
-    return { status: "unknown_reference", query, reason: "no_lookup_candidates", meta: baseMeta };
+    return {
+      status: "unknown_reference",
+      mode: "lookup",
+      query,
+      reason: "no_lookup_candidates",
+      meta: baseMeta,
+    };
   }
   if (prioritized.status === "not_in_reference_snapshot") {
     return {
       status: "not_in_reference_snapshot",
+      mode: "lookup",
       query,
       kind: input.kind,
       ...(prioritized.canonicalName ? { canonicalName: prioritized.canonicalName } : {}),
@@ -220,6 +231,7 @@ function buildNoMatchResponse(
   if (prioritized.status === "resolution_unavailable") {
     return {
       status: "resolution_unavailable",
+      mode: "lookup",
       query,
       kind: input.kind,
       reason: prioritized.reason,
@@ -228,6 +240,7 @@ function buildNoMatchResponse(
   }
   return {
     status: "unknown_reference",
+    mode: "lookup",
     query,
     kind: input.kind,
     reason: prioritized.reason,
@@ -241,14 +254,29 @@ export async function lookupBattleData(
   budgetOptions: ResolutionBudgetOptions = {},
 ): Promise<Record<string, unknown>> {
   const resolver = ensureBoundedReferenceResolver(providedResolver, budgetOptions);
-  if (isSearchRequest(input)) {
+  if (input.query === undefined) {
     return runSearchBattleData(input, resolver);
   }
 
   const baseMeta = buildLookupBaseMeta();
+  const conflictingFilters = findExactQueryFilterConflicts(input);
+  if (conflictingFilters.length > 0) {
+    return {
+      status: "invalid_input",
+      reason: "filters_with_exact_query",
+      message: `Exact lookup with a query does not accept search filters (${conflictingFilters.join(", ")}). Remove them to keep the lookup exact, or omit query to run a search.`,
+      meta: baseMeta,
+    };
+  }
   const query = (input.query ?? "").trim();
   if (query === "") {
-    return { status: "unknown_reference", query: "", reason: "empty_query", meta: baseMeta };
+    return {
+      status: "unknown_reference",
+      mode: "lookup",
+      query: "",
+      reason: "empty_query",
+      meta: baseMeta,
+    };
   }
 
   const kindsResult = resolveLookupKinds(input, query, baseMeta);

@@ -170,9 +170,13 @@ test("lookup_battle_data search mode filters Ice learners, special Ice moves, li
     assert.ok(movesByKey[result.canonicalName]);
   }
 
-  const limited = await lookupBattleData({ kind: "species", query: "a", limit: 2 }, resolver);
+  const limited = await lookupBattleData(
+    { kind: "species", learnsMove: "Ice Beam", limit: 2 },
+    resolver,
+  );
   for (const [actual, expected] of [
     [limited.status, "search_results"],
+    [limited.mode, "search"],
     [limited.limit, 2],
     [limited.resultCount, 2],
     [limited.truncated, true],
@@ -181,6 +185,10 @@ test("lookup_battle_data search mode filters Ice learners, special Ice moves, li
   ] as const) {
     assert.equal(actual, expected);
   }
+
+  const filtersWithExactQuery = await lookupBattleData({ query: "a", limit: 2 }, resolver);
+  assert.equal(filtersWithExactQuery.status, "invalid_input");
+  assert.equal(filtersWithExactQuery.reason, "filters_with_exact_query");
 
   for (const input of unknownRegulationLookups) {
     const result = await lookupBattleData(input, resolver);
