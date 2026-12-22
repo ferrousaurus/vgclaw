@@ -138,6 +138,32 @@ export async function getOwnedTeamChat(
   return found ?? null;
 }
 
+export async function deleteOwnedTeamChat(
+  userId: string,
+  teamId: string,
+  chatId: string,
+): Promise<boolean> {
+  if (!isUuid(teamId) || !isUuid(chatId)) {
+    return false;
+  }
+
+  // The ownership exists-check keeps authorization and removal in one
+  // statement, so a chat the user cannot delete is indistinguishable from a
+  // missing one.
+  const [deleted] = await db
+    .delete(teamChat)
+    .where(
+      and(
+        eq(teamChat.id, chatId),
+        eq(teamChat.teamId, teamId),
+        exists(isOwnedTeamQuery(userId, teamId)),
+      ),
+    )
+    .returning({ id: teamChat.id });
+
+  return deleted !== undefined;
+}
+
 export async function saveOwnedTeamChat(
   userId: string,
   teamId: string,

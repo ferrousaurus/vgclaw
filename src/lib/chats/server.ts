@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getAccountAccess } from "#vgclaw/lib/account-access.ts";
 import {
   createTeamChatForUser,
+  deleteOwnedTeamChat,
   getOwnedTeamChat,
   isUuid,
   listTeamChatsForUser,
@@ -77,6 +78,29 @@ export const createTeamChat = createServerFn({ method: "POST" })
         messagesJson: JSON.stringify(created.messages),
       },
     } as const;
+  });
+
+export const deleteTeamChat = createServerFn({ method: "POST" })
+  .validator(teamChatIdValidator)
+  .handler(async ({ data }) => {
+    const userId = await currentApprovedUserId();
+
+    if (userId === null) {
+      return { status: "unauthenticated" } as const;
+    }
+
+    if (!isUuid(data.teamId) || !isUuid(data.chatId)) {
+      return { status: "forbidden" } as const;
+    }
+
+    const deleted = await deleteOwnedTeamChat(userId, data.teamId, data.chatId);
+
+    // A chat the user cannot access is indistinguishable from a missing one.
+    if (!deleted) {
+      return { status: "forbidden" } as const;
+    }
+
+    return { status: "ok" } as const;
   });
 
 export const getTeamChat = createServerFn({ method: "GET" })

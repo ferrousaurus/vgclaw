@@ -22,6 +22,7 @@ export function useTeamEditor(
     initialBattleFormat,
   );
   const [teamNotesModalOpen, setTeamNotesModalOpen] = useState(false);
+  const [chatDeleteModalOpen, setChatDeleteModalOpen] = useState(false);
   const [activeNotesSlotIndex, setActiveNotesSlotIndex] = useState<number | null>(null);
 
   const isMobile = useMediaQuery("(max-width: 1120px)", false);
@@ -43,6 +44,7 @@ export function useTeamEditor(
     importModalOpen: importModal.importModalOpen,
     exportModalOpen: exportModal.exportModalOpen,
     teamNotesModalOpen,
+    chatDeleteModalOpen,
     activeNotesSlotIndex: effectiveActiveNotesSlotIndex,
   });
 
@@ -69,6 +71,8 @@ export function useTeamEditor(
     advisorPanel,
     teamNotesModalOpen,
     setTeamNotesModalOpen,
+    chatDeleteModalOpen,
+    setChatDeleteModalOpen,
     activeNotesSlotIndex,
     setActiveNotesSlotIndex,
     effectiveActiveNotesSlotIndex,

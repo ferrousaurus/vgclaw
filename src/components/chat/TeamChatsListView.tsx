@@ -1,3 +1,6 @@
+import DeleteChatModal, {
+  type ChatDeleteTarget,
+} from "#vgclaw/components/chat/DeleteChatModal.tsx";
 import classes from "#vgclaw/components/chat/TeamChats.module.css";
 import type { RefObject } from "react";
 
@@ -28,6 +31,7 @@ type ChatListRowProps = {
   disabled: boolean;
   chatRowRefs: RefObject<Map<string, HTMLButtonElement>>;
   onOpenChat: (chatId: string) => void;
+  onDeleteChat: (target: ChatDeleteTarget) => void;
 };
 
 function ChatListRow({
@@ -36,12 +40,13 @@ function ChatListRow({
   disabled,
   chatRowRefs,
   onOpenChat,
+  onDeleteChat,
 }: Readonly<ChatListRowProps>) {
   const title = chat.title.trim() || "Untitled chat";
   const timestamp = formatChatTimestamp(chat.updatedAt);
 
   return (
-    <li>
+    <li className={classes.chatRowItem}>
       <button
         ref={(node) => {
           if (node) {
@@ -67,6 +72,18 @@ function ChatListRow({
           </span>
         </span>
       </button>
+      <button
+        type="button"
+        className={classes.deleteChatButton}
+        disabled={disabled}
+        aria-label={`Delete chat: ${title}`}
+        title={`Delete chat: ${title}`}
+        onClick={() => {
+          onDeleteChat({ id: chat.id, title });
+        }}
+      >
+        DEL
+      </button>
     </li>
   );
 }
@@ -76,17 +93,23 @@ type TeamChatsListViewProps = {
   isListReady: boolean;
   isListLoading: boolean;
   isCreating: boolean;
+  isDeleting: boolean;
   chats: ChatListEntry[];
   openFailure: string | null;
   createError: string | null;
   listError: string | null;
+  deleteError: string | null;
   openingChatId: string | null;
+  chatToDelete: ChatDeleteTarget | null;
   createButtonRef: RefObject<HTMLButtonElement | null>;
   chatRowRefs: RefObject<Map<string, HTMLButtonElement>>;
   onCreateNew: () => void;
   onOpenChat: (chatId: string) => void;
+  onDeleteChat: (target: ChatDeleteTarget) => void;
   onRetryOpen: () => void;
   onRetryList: () => void;
+  onCloseDelete: () => void;
+  onConfirmDelete: () => void;
 };
 
 export default function TeamChatsListView({
@@ -94,17 +117,23 @@ export default function TeamChatsListView({
   isListReady,
   isListLoading,
   isCreating,
+  isDeleting,
   chats,
   openFailure,
   createError,
   listError,
+  deleteError,
   openingChatId,
+  chatToDelete,
   createButtonRef,
   chatRowRefs,
   onCreateNew,
   onOpenChat,
+  onDeleteChat,
   onRetryOpen,
   onRetryList,
+  onCloseDelete,
+  onConfirmDelete,
 }: Readonly<TeamChatsListViewProps>) {
   return (
     <div className={rootClassName}>
@@ -167,14 +196,24 @@ export default function TeamChatsListView({
                 key={chat.id}
                 chat={chat}
                 isOpeningThis={openingChatId === chat.id}
-                disabled={isCreating || openingChatId !== null}
+                disabled={isCreating || isDeleting || openingChatId !== null}
                 chatRowRefs={chatRowRefs}
                 onOpenChat={onOpenChat}
+                onDeleteChat={onDeleteChat}
               />
             ))}
           </ul>
         )}
       </div>
+
+      <DeleteChatModal
+        opened={chatToDelete !== null}
+        chatToDelete={chatToDelete}
+        isDeleting={isDeleting}
+        deleteError={deleteError}
+        onClose={onCloseDelete}
+        onConfirmDelete={onConfirmDelete}
+      />
     </div>
   );
 }

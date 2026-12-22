@@ -103,8 +103,15 @@
   list-style: none;
 }
 
+.chatRowItem {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
 .chatRow {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -172,6 +179,83 @@
   font-size: 0.88rem;
   line-height: 1.2;
   color: var(--ui-ink-muted);
+}
+
+.deleteChatButton {
+  flex-shrink: 0;
+  border-radius: 0;
+  border: 2px solid var(--ui-border);
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  background-color: var(--ui-danger);
+  color: var(--ui-ink-light);
+  box-shadow: var(--ui-bevel-danger);
+  text-shadow: var(--ui-text-shadow-button);
+  cursor: pointer;
+}
+
+.deleteChatButton:hover:not(:disabled) {
+  background-color: var(--ui-danger-hover);
+}
+
+.deleteChatButton:focus-visible {
+  outline: 3px solid var(--ui-focus-on-dark);
+  outline-offset: 1px;
+}
+
+.deleteChatButton:disabled {
+  background-color: var(--ui-disabled-bg);
+  box-shadow: inset 1px 1px 0 var(--ui-disabled-hi);
+  color: var(--ui-disabled-ink);
+  cursor: not-allowed;
+  text-shadow: none;
+}
+
+:global([data-theme="red-blue"]) .deleteChatButton:disabled {
+  box-shadow: none;
+}
+
+.deletePrompt {
+  margin: 0;
+  font-size: 1.12rem;
+  color: var(--ui-ink);
+  line-height: 1.35;
+}
+
+.deleteChatId {
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-ink-muted);
+}
+
+.deleteWarning {
+  border-color: var(--ui-warning-border);
+  background-color: var(--ui-warning-bg);
+  color: var(--ui-warning-ink);
+  box-shadow:
+    inset 2px 2px 0 var(--ui-paper-white),
+    inset -2px -2px 0 var(--ui-warning-bg-lo);
+}
+
+:global([data-theme="red-blue"]) .deleteWarning {
+  box-shadow: none;
+}
+
+.dangerButton {
+  background-color: var(--ui-danger);
+  color: var(--ui-ink-light);
+  box-shadow: var(--ui-bevel-danger);
+}
+
+.dangerButton:hover:not(:disabled) {
+  background-color: var(--ui-danger-hover);
+}
+
+.dangerButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .noticeBox {

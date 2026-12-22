@@ -5,12 +5,14 @@ export function useTeamAdvisorPanel({
   importModalOpen,
   exportModalOpen,
   teamNotesModalOpen,
+  chatDeleteModalOpen,
   activeNotesSlotIndex,
 }: Readonly<{
   isMobile: boolean;
   importModalOpen: boolean;
   exportModalOpen: boolean;
   teamNotesModalOpen: boolean;
+  chatDeleteModalOpen: boolean;
   activeNotesSlotIndex: number | null;
 }>) {
   const [advisorOpen, setAdvisorOpen] = useState(false);
@@ -57,6 +59,7 @@ export function useTeamAdvisorPanel({
       importModalOpen ||
       exportModalOpen ||
       teamNotesModalOpen ||
+      chatDeleteModalOpen ||
       activeNotesSlotIndex !== null
     ) {
       return;
@@ -81,6 +84,7 @@ export function useTeamAdvisorPanel({
     importModalOpen,
     exportModalOpen,
     teamNotesModalOpen,
+    chatDeleteModalOpen,
     activeNotesSlotIndex,
   ]);
 

@@ -1,8 +1,14 @@
 import TeamChatsDetailView from "#vgclaw/components/chat/TeamChatsDetailView.tsx";
 import TeamChatsListView from "#vgclaw/components/chat/TeamChatsListView.tsx";
+import type { ChatDeleteTarget } from "#vgclaw/components/chat/DeleteChatModal.tsx";
 import { type TeamAdvisorContext, type TeamChatRef } from "#vgclaw/components/chat/ChatSession.tsx";
 import classes from "#vgclaw/components/chat/TeamChats.module.css";
-import { createTeamChat, type getTeamChat, type listTeamChats } from "#vgclaw/lib/chats/server.ts";
+import {
+  createTeamChat,
+  deleteTeamChat,
+  type getTeamChat,
+  type listTeamChats,
+} from "#vgclaw/lib/chats/server.ts";
 import { queryKeys } from "#vgclaw/lib/query-keys.ts";
 import { teamChatDetailOptions, teamChatsOptions } from "#vgclaw/lib/queries.ts";
 import type { TeamSuggestionControls } from "#vgclaw/lib/teams/advisor-suggest.ts";
@@ -13,7 +19,15 @@ import {
   useQueryClient,
   type UseMutationOptions,
 } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+} from "react";
 
 export type TeamChatSummary = {
   id: string;
@@ -44,9 +58,10 @@ export type TeamChatsProps = {
   emptyHint?: string;
   teamAdvisor?: TeamAdvisorContext;
   teamSuggestions?: TeamSuggestionControls;
+  onDeleteModalOpenChange?: (open: boolean) => void;
 };
 
-function getFailureMessage(status: string, action: "list" | "create" | "open"): string {
+function getFailureMessage(status: string, action: "list" | "create" | "open" | "delete"): string {
   if (status === "unauthenticated") {
     return "Please log in to view and save team chats.";
   }
@@ -58,6 +73,9 @@ function getFailureMessage(status: string, action: "list" | "create" | "open"): 
   }
   if (action === "open") {
     return "Could not load that chat. Please try again.";
+  }
+  if (action === "delete") {
+    return "Could not delete that chat. It may have already been removed.";
   }
   return "Could not load saved chats. Please try again.";
 }
@@ -139,12 +157,158 @@ function createCreateChatMutationOptions(
   };
 }
 
+function createDeleteChatMutationOptions(
+  teamId: string,
+  queryClient: ReturnType<typeof useQueryClient>,
+  setActiveChatId: Dispatch<SetStateAction<string | null>>,
+  setChatToDelete: Dispatch<SetStateAction<ChatDeleteTarget | null>>,
+  onModalOpenChange?: (open: boolean) => void,
+): UseMutationOptions<"ok", Error, string> {
+  return {
+    mutationFn: async (chatId: string) => {
+      const result = await deleteTeamChat({ data: { teamId, chatId } });
+      if (result.status !== "ok") {
+        throw new Error(getFailureMessage(result.status, "delete"));
+      }
+      return result.status;
+    },
+    onSuccess: (_status, chatId) => {
+      setChatToDelete(null);
+      onModalOpenChange?.(false);
+      // A delete can target the chat a failed detail load was retrying, so
+      // drop that pending open state along with the cached row.
+      setActiveChatId((current) => (current === chatId ? null : current));
+      queryClient.removeQueries({ queryKey: queryKeys.teamChat(teamId, chatId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.teamChats(teamId) });
+    },
+  };
+}
+
+type ChatListFocus = {
+  lastChatIdRef: RefObject<string | null>;
+  createButtonRef: RefObject<HTMLButtonElement | null>;
+  chatRowRefs: RefObject<Map<string, HTMLButtonElement>>;
+};
+
+// Returning to the list moves focus to the row just visited (or Create New);
+// entering the detail view focuses Back inside ChatDetailHeader.
+function useChatListFocus(activeChatId: string | null): ChatListFocus {
+  const lastChatIdRef = useRef<string | null>(null);
+  const createButtonRef = useRef<HTMLButtonElement | null>(null);
+  const chatRowRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const isListModeRef = useRef(true);
+
+  useEffect(() => {
+    const wasListMode = isListModeRef.current;
+    isListModeRef.current = activeChatId === null;
+    if (wasListMode || activeChatId !== null) {
+      return;
+    }
+
+    const frameId = requestAnimationFrame(() => {
+      const lastId = lastChatIdRef.current;
+      const rowButton = lastId ? chatRowRefs.current.get(lastId) : undefined;
+      if (rowButton) {
+        rowButton.focus();
+      } else {
+        createButtonRef.current?.focus();
+      }
+    });
+
+    return () => cancelAnimationFrame(frameId);
+  }, [activeChatId]);
+
+  return { lastChatIdRef, createButtonRef, chatRowRefs };
+}
+
+type TeamChatDeletion = {
+  chatToDelete: ChatDeleteTarget | null;
+  isDeleting: boolean;
+  deleteError: string | null;
+  handleDeleteChat: (target: ChatDeleteTarget) => void;
+  handleCloseDelete: () => void;
+  handleConfirmDelete: () => void;
+};
+
+function useTeamChatDeletion({
+  teamId,
+  queryClient,
+  setActiveChatId,
+  isCreating,
+  openingChatId,
+  onModalOpenChange,
+}: Readonly<{
+  teamId: string;
+  queryClient: ReturnType<typeof useQueryClient>;
+  setActiveChatId: Dispatch<SetStateAction<string | null>>;
+  isCreating: boolean;
+  openingChatId: string | null;
+  onModalOpenChange?: (open: boolean) => void;
+}>): TeamChatDeletion {
+  // The chat pending deletion confirmation, or null when the modal is closed.
+  const [chatToDelete, setChatToDelete] = useState<ChatDeleteTarget | null>(null);
+
+  const deleteChatMutation = useMutation(
+    createDeleteChatMutationOptions(
+      teamId,
+      queryClient,
+      setActiveChatId,
+      setChatToDelete,
+      onModalOpenChange,
+    ),
+  );
+
+  const isDeleting = deleteChatMutation.isPending;
+  const deleteError = deleteChatMutation.isError
+    ? getErrorMessage(deleteChatMutation.error, "Could not delete that chat. Please try again.")
+    : null;
+
+  // Modal-open changes are reported to the host page (the team editor), which
+  // suppresses its own Escape handling for the mobile advisor dialog while a
+  // modal inside the advisor is open.
+  function handleDeleteChat(target: ChatDeleteTarget) {
+    if (isCreating || isDeleting || openingChatId !== null) {
+      return;
+    }
+    // Clear any stale delete error so the modal opens clean.
+    deleteChatMutation.reset();
+    setChatToDelete(target);
+    onModalOpenChange?.(true);
+  }
+
+  function handleCloseDelete() {
+    if (isDeleting) {
+      return;
+    }
+    deleteChatMutation.reset();
+    setChatToDelete(null);
+    onModalOpenChange?.(false);
+  }
+
+  function handleConfirmDelete() {
+    if (isDeleting || chatToDelete === null) {
+      return;
+    }
+    deleteChatMutation.mutate(chatToDelete.id);
+  }
+
+  return {
+    chatToDelete,
+    isDeleting,
+    deleteError,
+    handleDeleteChat,
+    handleCloseDelete,
+    handleConfirmDelete,
+  };
+}
+
 export default function TeamChats({
   teamId,
   className,
   emptyHint,
   teamAdvisor,
   teamSuggestions,
+  onDeleteModalOpenChange,
 }: Readonly<TeamChatsProps>) {
   // Null chat id means the list view; a set chat id opens (or is opening) that chat.
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
@@ -177,37 +341,21 @@ export default function TeamChats({
   const isDetailPending = activeChatId !== null && detailQuery.isPending;
   const openingChatId = isDetailPending ? activeChatId : null;
 
+  const deletion = useTeamChatDeletion({
+    teamId,
+    queryClient,
+    setActiveChatId,
+    isCreating,
+    openingChatId,
+    onModalOpenChange: onDeleteModalOpenChange,
+  });
+
   const openFailure = getOpenFailure(activeChatId, detailQuery, detailResult);
   const listError = getListError(chatsQuery, chatsResult);
   const isListLoading = chatsQuery.isPending;
   const isListReady = !isListLoading && listError === null;
 
-  const lastChatIdRef = useRef<string | null>(null);
-  const createButtonRef = useRef<HTMLButtonElement | null>(null);
-  const chatRowRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const isListModeRef = useRef(true);
-
-  // Returning to the list moves focus to the row just visited (or Create New);
-  // entering the detail view focuses Back inside ChatDetailHeader.
-  useEffect(() => {
-    const wasListMode = isListModeRef.current;
-    isListModeRef.current = activeChatId === null;
-    if (wasListMode || activeChatId !== null) {
-      return;
-    }
-
-    const frameId = requestAnimationFrame(() => {
-      const lastId = lastChatIdRef.current;
-      const rowButton = lastId ? chatRowRefs.current.get(lastId) : undefined;
-      if (rowButton) {
-        rowButton.focus();
-      } else {
-        createButtonRef.current?.focus();
-      }
-    });
-
-    return () => cancelAnimationFrame(frameId);
-  }, [activeChatId]);
+  const { lastChatIdRef, createButtonRef, chatRowRefs } = useChatListFocus(activeChatId);
 
   function handleCreateNew() {
     if (isCreating) {
@@ -219,7 +367,7 @@ export default function TeamChats({
   }
 
   function handleOpenChat(chatId: string) {
-    if (isCreating || openingChatId !== null) {
+    if (isCreating || deletion.isDeleting || openingChatId !== null) {
       return;
     }
     // Match the old behavior of clearing a stale create error when opening a chat.
@@ -273,17 +421,23 @@ export default function TeamChats({
       isListReady={isListReady}
       isListLoading={isListLoading}
       isCreating={isCreating}
+      isDeleting={deletion.isDeleting}
       chats={chats}
       openFailure={openFailure}
       createError={createError}
       listError={listError}
+      deleteError={deletion.deleteError}
       openingChatId={openingChatId}
+      chatToDelete={deletion.chatToDelete}
       createButtonRef={createButtonRef}
       chatRowRefs={chatRowRefs}
       onCreateNew={handleCreateNew}
       onOpenChat={handleOpenChat}
+      onDeleteChat={deletion.handleDeleteChat}
       onRetryOpen={() => void detailQuery.refetch()}
       onRetryList={() => void chatsQuery.refetch()}
+      onCloseDelete={deletion.handleCloseDelete}
+      onConfirmDelete={deletion.handleConfirmDelete}
     />
   );
 }

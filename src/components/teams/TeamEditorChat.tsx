@@ -13,6 +13,7 @@ export default function TeamEditorChat({
   saveError,
   onApply,
   onRetrySave,
+  onDeleteModalOpenChange,
 }: Readonly<{
   teamId: string;
   roster: Roster;
@@ -22,6 +23,7 @@ export default function TeamEditorChat({
   saveError: string | null;
   onApply: TeamSuggestionControls["onApply"];
   onRetrySave: () => void;
+  onDeleteModalOpenChange?: (open: boolean) => void;
 }>) {
   return (
     <TeamChats
@@ -35,6 +37,7 @@ export default function TeamEditorChat({
         saveError,
         onRetrySave,
       }}
+      onDeleteModalOpenChange={onDeleteModalOpenChange}
       emptyHint="Ask for a team review, a slot candidate, or a moveset comparison. The Advisor can check your current party, including unsaved edits, and offer changes you can apply with a suggestion button. Nothing changes until you choose an option. Reference-data checks do not guarantee current regulation legality."
     />
   );

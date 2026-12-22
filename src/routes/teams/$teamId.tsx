@@ -209,6 +209,7 @@ function TeamEditor({
             onRetrySave={() => {
               void autosave.flushSave();
             }}
+            onDeleteModalOpenChange={(open) => editor.setChatDeleteModalOpen(open)}
           />
         }
       />
