@@ -7,7 +7,7 @@ severity: medium
 priority: 5
 urgency: 5
 effort: S
-status: defined
+status: in-progress
 files:
   - apphost.mts:5-13
   - apphost.mts:15-35
@@ -43,3 +43,10 @@ The fix is a root `docker-compose.yml` that mirrors what apphost.mts provisions 
 - mise.toml:6 — `url = "https://ci.dot.net/public/aspire/{{ version }}/aspire-cli-osx-{{ arch() }}-{{ version }}.tar.gz"`: the pinned Aspire CLI only distributes to macOS.
 - No `docker-compose*`, `compose.y*ml`, `Dockerfile*`, or `.dockerignore` exists anywhere in the repo (glob-verified).
 - README.md:17 — "If you start the app without Aspire, run `pnpm db:migrate` against your database first." — the only documented fragment of the Aspire-free path.
+
+## Pending verification (2026-12-21)
+
+- README walk-through sign-in step: needs real Discord credentials and the registered `http://localhost:5173/api/auth/callback/discord` callback; pending the developer's accept review.
+- Aspire regression (`pnpm dev`): not run because the worktree has no real `@required` Discord/OpenRouter env values and the developer's existing Aspire stack holds port 5173; pending the developer's accept review.
+
+See `docs/plans/VG-046-docker-compose-aspire-free-dev.md` for the completion log and verification evidence.
