@@ -33,3 +33,7 @@ Ship the small derived data as static JSON generated at build time: species id â
 
 - Run `pnpm build` and confirm the teams route chunk no longer contains the dex data (compare chunk sizes before/after).
 - Confirm the teams index still renders species names and the editor still shows natures.
+
+### Build sizes
+
+Baseline `pnpm build` (2026-12-21, before changes; exit 0): the `/teams` route chunk is `dist/client/assets/teams-88y5SKTM.js` (12.90 kB, gzip 4.76 kB). It imports the shared `dist/client/assets/build-rUkEDNxW.js` chunk (1,981.71 kB, gzip 392.25 kB), which contains the `@pkmn/dex` data (species, moves, items, abilities, natures), and the entry `dist/client/assets/index-D2sGEeX0.js` (734.18 kB, gzip 230.83 kB). The editor route chunk `dist/client/assets/_teamId-DXV-kfS6.js` (761.72 kB, gzip 208.36 kB) also imports the same data chunk. A lazy `dist/client/assets/learnsets-RFS6L6QL-CoNdxPXf.js` chunk (3,199.53 kB, gzip 406.85 kB) is emitted for `@pkmn/dex` learnsets.
