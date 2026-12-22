@@ -35,7 +35,12 @@ export const user = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (table) => [check("user_theme_check", sql`${table.theme} in ('emerald', 'red-blue')`)],
+  (table) => [
+    check("user_theme_check", sql`${table.theme} in ('emerald', 'red-blue')`),
+    index("user_approved_idx")
+      .on(table.createdAt, table.id)
+      .where(sql`${table.approved} = false`),
+  ],
 );
 
 export const userChatCaps = pgTable("user_chat_caps", {
@@ -96,7 +101,10 @@ export const account = pgTable(
       .notNull()
       .$onUpdate(() => new Date()),
   },
-  (table) => [index("account_userId_idx").on(table.userId)],
+  (table) => [
+    index("account_userId_idx").on(table.userId),
+    index("account_providerId_idx").on(table.providerId),
+  ],
 );
 
 export const verification = pgTable(
