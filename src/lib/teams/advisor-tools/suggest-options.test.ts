@@ -146,6 +146,42 @@ test("species replacement resets the slot before applying a full moveset or expl
   assert.equal(JSON.stringify(context.roster), originalJson);
 });
 
+test("suggest omits pre-existing error-severity issues from option warnings", async () => {
+  const baselineErrorSlot = canonicalSlot(
+    makeSlot("Venusaur", {
+      ability: "Overgrow",
+      item: "Leftovers",
+      moves: ["Protect", "Fake Out", "Giga Drain", "Sleep Powder"],
+      nature: "Modest",
+      points: { hp: 2, spa: 32 },
+    }),
+  );
+  const duplicateItemSlot = canonicalSlot(makeSlot("Whimsicott", { item: "Leftovers" }));
+  const context = doublesContext(makeRoster([baselineErrorSlot, duplicateItemSlot]));
+  const result = await suggestTeamChange(
+    context,
+    {
+      slot: 1,
+      options: [{ label: "Change nature to Bold", patch: { nature: "Bold" } }],
+    },
+    { resolver },
+  );
+  assert.equal(result.status, "ready");
+  if (result.status !== "ready") {
+    return;
+  }
+  const option = result.options[0]!;
+  assert.equal(option.afterSlot.nature, "bold");
+  assert.ok(
+    option.warnings.every((warning) => !warning.includes("Fake Out")),
+    `expected the pre-existing learnset error to be omitted, got: ${JSON.stringify(option.warnings)}`,
+  );
+  assert.ok(
+    option.warnings.some((warning) => /Held item Leftovers appears in slots/.test(warning)),
+    `expected the non-error warning to stay visible, got: ${JSON.stringify(option.warnings)}`,
+  );
+});
+
 test("incomplete baseline teams and partial new sets are accepted with warnings", async () => {
   const incompleteBaseline = canonicalSlot(
     makeSlot("Venusaur", { ability: null, item: null, moves: [] }),

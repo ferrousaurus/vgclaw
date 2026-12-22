@@ -141,7 +141,11 @@ export async function suggestTeamChange(
     }
     const slotInspection = afterInspection.slots[input.slot - 1];
     const warnings = [
-      ...new Set((slotInspection?.issues ?? []).map((issue) => issue.message.slice(0, 400))),
+      ...new Set(
+        (slotInspection?.issues ?? [])
+          .filter((issue) => issue.severity !== "error")
+          .map((issue) => issue.message.slice(0, 400)),
+      ),
     ].slice(0, 16);
     readyOptions.push({
       label: option.label,

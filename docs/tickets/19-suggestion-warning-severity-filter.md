@@ -7,7 +7,7 @@ severity: low
 priority: 3
 urgency: 3
 effort: S
-status: defined
+status: completed
 files:
   - src/lib/teams/advisor-tools/suggest.ts:148
 related: []
