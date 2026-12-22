@@ -237,8 +237,12 @@ test("held item reference queries freeze client-side cache policy", () => {
   ]) {
     const query = client.getQueryCache().find({ queryKey: options.queryKey });
     assert.ok(query, "the rendered select must register its reference queries");
-    assert.equal(query.options.staleTime, Infinity);
-    assert.equal(query.options.refetchOnWindowFocus, false);
+    const { staleTime, refetchOnWindowFocus } = query.options as {
+      staleTime?: number;
+      refetchOnWindowFocus?: boolean;
+    };
+    assert.equal(staleTime, Infinity);
+    assert.equal(refetchOnWindowFocus, false);
   }
   client.clear();
 });

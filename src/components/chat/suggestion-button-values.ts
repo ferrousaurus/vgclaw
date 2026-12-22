@@ -179,3 +179,12 @@ export function extractMessageDisplayItems(parts: UIMessage["parts"]): MessageDi
 
   return [...textItems, ...suggestItems];
 }
+
+export function seedInputAndFocus(
+  inputId: string,
+  setInput: (value: string) => void,
+  prompt: string,
+) {
+  setInput(prompt);
+  document.querySelector<HTMLInputElement>(`[id="${inputId}"]`)?.focus();
+}

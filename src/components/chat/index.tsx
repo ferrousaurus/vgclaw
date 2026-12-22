@@ -1,4 +1,5 @@
 import classes from "#vgclaw/components/chat/Chat.module.css";
+import { ChatNotices } from "#vgclaw/components/chat/ChatNotices.tsx";
 import {
   useChatSession,
   type TeamAdvisorContext,
@@ -7,7 +8,10 @@ import {
 import SuggestionButtons, {
   type AppliedSuggestionAck,
 } from "#vgclaw/components/chat/SuggestionButtons.tsx";
-import { extractMessageDisplayItems } from "#vgclaw/components/chat/suggestion-button-values.ts";
+import {
+  extractMessageDisplayItems,
+  seedInputAndFocus,
+} from "#vgclaw/components/chat/suggestion-button-values.ts";
 import { isAnchoredToBottom } from "#vgclaw/components/chat/scroll-anchor.ts";
 import {
   getSuggestionState,
@@ -29,19 +33,6 @@ export type ChatProps = {
   teamChat?: TeamChatRef;
   teamSuggestions?: TeamSuggestionControls;
 };
-
-function formatAppliedStatus(
-  slot: number,
-  saveStatus: TeamSuggestionControls["saveStatus"] | undefined,
-): string {
-  if (saveStatus === "saving") {
-    return `Applied to Slot ${slot} in editor — saving…`;
-  }
-  if (saveStatus === "error") {
-    return `Applied to Slot ${slot} in editor (not saved yet).`;
-  }
-  return `Applied to Slot ${slot} in editor.`;
-}
 
 type ChatMessageProps = {
   message: UIMessage;
@@ -250,51 +241,6 @@ function ChatLog({
   );
 }
 
-type ChatNoticesProps = {
-  confirmedAppliedAck: AppliedSuggestionAck | null;
-  saveStatus: TeamSuggestionControls["saveStatus"] | undefined;
-  saveError: string | null | undefined;
-  onRetrySave: (() => void) | undefined;
-  hasError: boolean;
-  teamChat: TeamChatRef | undefined;
-};
-
-function ChatNotices({
-  confirmedAppliedAck,
-  saveStatus,
-  saveError,
-  onRetrySave,
-  hasError,
-  teamChat,
-}: Readonly<ChatNoticesProps>) {
-  return (
-    <>
-      {confirmedAppliedAck && (
-        <div role="status" aria-live="polite" className={classes.applyStatus}>
-          {formatAppliedStatus(confirmedAppliedAck.slot, saveStatus)}
-        </div>
-      )}
-
-      {saveStatus === "error" && (
-        <div role="alert" className={`${classes.error} ${classes.saveErrorRow}`}>
-          <span>{saveError ? `Save failed: ${saveError}` : "Could not save team changes."}</span>
-          <button type="button" className={classes.retryButton} onClick={onRetrySave}>
-            Retry
-          </button>
-        </div>
-      )}
-
-      {hasError && (
-        <div role="alert" className={classes.error}>
-          {teamChat === undefined
-            ? "Could not get a reply right now. Please try again."
-            : "Could not get a reply or save this chat. Go Back and reopen it before trying again."}
-        </div>
-      )}
-    </>
-  );
-}
-
 type ChatComposerProps = {
   inputId: string;
   input: string;
@@ -348,11 +294,6 @@ function ChatComposer({
   );
 }
 
-function seedInputAndFocus(inputId: string, setInput: (value: string) => void, prompt: string) {
-  setInput(prompt);
-  document.querySelector<HTMLInputElement>(`[id="${inputId}"]`)?.focus();
-}
-
 export default function Chat({
   className,
   emptyHint,
@@ -368,9 +309,7 @@ export default function Chat({
   const anchoredRef = useRef(true);
   const [anchored, setAnchored] = useState(true);
 
-  // The chat session (messages, streaming state, send/stop) is owned by the
-  // enclosing ChatSessionProvider, so loading state has a single owner instead
-  // of being mirrored into the parent through a callback.
+  // ChatSessionProvider owns the session (messages, streaming, send/stop), giving loading state a single owner.
   const { messages, sendMessage, isLoading, error, stop } = useChatSession();
 
   const isBlank = input.trim() === "";
