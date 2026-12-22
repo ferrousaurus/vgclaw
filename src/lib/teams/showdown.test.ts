@@ -270,6 +270,36 @@ test("Showdown parses exported text and its exported text imports into our model
   ]);
 });
 
+test("floors non-canonical EVs on import and exports the rounded value", () => {
+  const roster = importRoster("Pikachu\nEVs: 248 HP");
+  assert.deepEqual(roster, [
+    {
+      id: "pikachu",
+      ability: null,
+      moves: [null, null, null, null],
+      item: null,
+      nature: "hardy",
+      nickname: "",
+      gender: null,
+      shiny: false,
+      hp: 31,
+      atk: 0,
+      def: 0,
+      spa: 0,
+      spd: 0,
+      spe: 0,
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+  ]);
+
+  const exported = exportRoster(roster);
+  assert.match(exported, /EVs: 244 HP/);
+});
+
 test("imports minimal sets, defaults, and compacted slots", () => {
   const roster = importRoster("Pikachu\n\nCharizard (M) @ Leftovers\nShiny: no\n- Flamethrower");
   assert.equal(roster[0]?.id, "pikachu");

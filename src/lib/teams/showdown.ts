@@ -58,6 +58,10 @@ export function exportRoster(roster: Roster): string {
  * Tera Type, IVs, Level, Happiness, Pokeball, and Dynamax Level values when @pkmn/sets parses
  * them. Callers must tell users that unrepresented metadata is not retained before importing.
  *
+ * EVs are converted to stat points with Math.floor((ev + 4) / 8), so values not of the form
+ * 8n - 4 round down and export shows the rounded value (for example, 248 becomes 31 stat
+ * points and exports as 244).
+ *
  * Throws an Error for malformed text, multiple teams, more than 6 sets, more than 4 moves,
  * duplicate base species or move IDs, unknown species, items, abilities, moves, or natures,
  * invalid parsed metadata, nicknames over 12 characters, EV values over 252, or stat points
