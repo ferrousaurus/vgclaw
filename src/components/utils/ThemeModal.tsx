@@ -47,10 +47,17 @@ type ThemeCardProps = {
   item: ThemeDefinition;
   isSelected: boolean;
   selectionDisabled: boolean;
+  isSaving: boolean;
   onSelect: (nextTheme: ThemeId) => void;
 };
 
-function ThemeCard({ item, isSelected, selectionDisabled, onSelect }: Readonly<ThemeCardProps>) {
+export function ThemeCard({
+  item,
+  isSelected,
+  selectionDisabled,
+  isSaving,
+  onSelect,
+}: Readonly<ThemeCardProps>) {
   const cardClasses = [
     classes.themeCard,
     isSelected ? classes.themeCardSelected : "",
@@ -66,6 +73,7 @@ function ThemeCard({ item, isSelected, selectionDisabled, onSelect }: Readonly<T
         name="ui-theme"
         value={item.id}
         checked={isSelected}
+        disabled={isSaving || undefined}
         aria-disabled={selectionDisabled || undefined}
         onChange={() => {
           if (selectionDisabled) {
@@ -170,6 +178,7 @@ export default function ThemeModal({ opened, onClose }: Readonly<ThemeModalProps
               item={item}
               isSelected={theme === item.id}
               selectionDisabled={selectionDisabled}
+              isSaving={isSaving}
               onSelect={(nextTheme) => void handleSelect(nextTheme)}
             />
           ))}

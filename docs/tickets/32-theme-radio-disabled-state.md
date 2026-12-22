@@ -7,7 +7,7 @@ severity: medium
 priority: 4
 urgency: 3
 effort: S
-status: defined
+status: completed
 files:
   - src/components/utils/ThemeModal.tsx:100-109
 related: [VG-022]
