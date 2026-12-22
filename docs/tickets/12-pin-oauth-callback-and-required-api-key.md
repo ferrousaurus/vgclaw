@@ -7,9 +7,9 @@ severity: low
 priority: 3
 urgency: 4
 effort: S
-status: defined
+status: in-progress
 files:
-  - src/components/utils/AuthModal.tsx:15-18
+  - src/components/utils/AuthModal.tsx:14-22
   - .env.schema:7-8
 related: [VG-008]
 dependencies: []
@@ -32,3 +32,4 @@ Pass a fixed same-origin path (e.g. `/`) as `callbackURL`, and mark `OPENROUTER_
 
 - Sign in from a deep team URL and confirm you land on the pinned path with the session intact.
 - `pnpm dev` without the key fails at boot with a clear varlock message.
+- Pending the developer's accept review: manual Discord sign-in from a deep URL, boot failure without the key, and the failed sign-in error with retry.

@@ -9,6 +9,9 @@ export type AuthModalProps = {
 };
 
 const DISCORD_SIGN_IN_ERROR = "Unable to sign in with Discord. Please try again.";
+// Pinned same-origin callback path. better-auth validates it server-side
+// against its baseURL (hardening that baseURL is VG-008's scope).
+export const DISCORD_SIGN_IN_CALLBACK_URL = "/";
 
 export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>) {
   const queryClient = useQueryClient();
@@ -16,7 +19,7 @@ export default function AuthModal({ opened, onClose }: Readonly<AuthModalProps>)
     mutationFn: async () => {
       const result = await authClient.signIn.social({
         provider: "discord",
-        callbackURL: globalThis.location.href,
+        callbackURL: DISCORD_SIGN_IN_CALLBACK_URL,
       });
 
       const hasRedirect = Boolean(result?.data?.redirect && result.data.url);
